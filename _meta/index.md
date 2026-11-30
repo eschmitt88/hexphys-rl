@@ -64,6 +64,8 @@ Eulerian track:
 
 (list of `experiments/YYYY-MM-DD-<slug>/` folders currently in flight)
 
+- `experiments/2026-11-30-gather-rung3-buy-workers/`
+
 
 ## Open questions
 

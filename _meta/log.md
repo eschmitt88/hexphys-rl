@@ -77,3 +77,4 @@ skills; read by `/lint`.
 2026-11-30 04:39 new-experiment gather-rung3-buy-workers
 2026-11-30 wrap hex gather rung 3: base buys workers (score = bank, ADR 0005); trained base 1073 vs never 662 / ASAP 349 at T=1024; dead patches marked on every viewer tab
 2026-11-30 05:36 new-experiment gather-rung3b-threshold-game
+2026-11-30 06:19 rung 3b (ADR 0006): one buying game, start 1 / T=1024 / cost 20 / 3 patches; best buy-to-N Careful 8 (905), trained 4 (843); trained base 893 vs 841 / never 367 / ASAP 58; base sizes workforce to map richness

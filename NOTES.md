@@ -75,3 +75,23 @@ SessionEnd hook backstops this if you forget.
 - Team-paid workers under the learned base: does a conserving workforce let the base buy more and beat 1073?
 - One base for mixed horizons (T ∈ {256, 1024}), rather than one run per horizon.
 - Rung 4 (a second faction) inherits the bank as its score.
+
+## 2026-11-30 — Rung 3b: one standard buying game that reaches the threshold
+
+### Did
+- Re-set up the buying game on Eric's brief (relayed; he was on a call): start with 1 worker, one standard 1024-turn game, drop the 256-turn game from the standard set, cheaper workers, and a map where one more worker starts to hurt. Experiment `experiments/2026-11-30-gather-rung3b-threshold-game/`, ADR `docs/decisions/0006-one-standard-buying-game.md`. It supersedes ADR 0005's constants; the bank score stands.
+- New `hexgather/tune.py` measures the final-bank-versus-"buy to N" curve for every N at once, for scripted or trained gatherers. Ten setups were measured over cost, patches and radius.
+- Chose **start 1, T=1024, cost 20, radius 10, 3 patches, cap 32**. Retrained the base and fine-tuned the selfish workers (314 s). Evaluated on 1024 held-out maps.
+- Viewer: one **"Buy workers"** tab with the new game, including "▶ You run the base" from one worker. The old rung-3 tabs are hidden, and their recordings are kept and still parity-checked. Recordings drop never-alive worker slots. The headless tolerance now matches the parity test.
+
+### Findings
+- **The game reaches the threshold.** Bank vs N (tuning maps): Careful 351 (N=1) → **905 (N=8)** → 791 (16) → 475 (32). Trained selfish workers 364 → **843 (N=4)** → 354 (16) → 64 (32); the patches are dead by N≈7. "How much the decision matters": Careful never −61%, ASAP −48%; trained never −57%, ASAP −92%. The first purchase comes at turn ~60.
+- **Trained base on held-out maps: 893** vs tuned buy-to-4 841, never 367, buy-ASAP 58. It buys ~3.3 workers in the first quarter, ~0.9 after, and ends with 5.2. It lets patches die late (1.3/3 alive at the end vs 2.0 for buy-to-4; ASAP kills all three in the first quarter).
+- **Its edge is reading the map, not timing.** Final workforce correlates 0.65 with starting stock (4.2 / 5.2 / 6.1 workers on poor / mid / rich maps), and it beats the best fixed N on each third. A scripted late top-up adds only ~+10.
+- With Careful workers it never trained with, it buys 7.5 and ties buy-to-8 (902 vs 896). The optimum depends on how the workers gather: about 8 for careful ones, about 4 for strippers.
+
+### Next
+- **Eric:** play "Buy workers" → "▶ You run the base". Is finding the number fun? Confirm ADR 0006.
+- Team-paid workers under the learned base: careful-like gathering supports ~8 workers, so the bank could go above 893.
+- Hide map richness from the threshold (per-map regrowth rate, unobserved) so the base has to infer saturation from returns.
+- Rung 4 (second faction) starts from this game. Not started, per Eric.

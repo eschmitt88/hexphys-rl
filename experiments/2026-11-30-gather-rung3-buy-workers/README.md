@@ -97,17 +97,6 @@ What the trained base does (`metrics.json:<run>.base.ppo/ppo`):
 
 ## Diagnostics
 
-Fill in after the run. One line per field; leave `n/a` rather than
-blank. `next_candidates` must list ≥2 concrete one-sentence proposals.
-Every concrete claim below needs a **citation anchor** — a code
-reference like `train.py:42-58`, a metrics file path like
-`metrics.json:val_acc`, or a wikilink into `literature/`. Unanchored
-assertions are flagged by `/lint` (Kosmos, arXiv 2511.02824).
-
-Unless otherwise noted, metric numbers here reference `metrics.json`
-(validation split). Cite `final_metrics.json` only if this experiment
-is itself the final-scoring pass.
-
 - intended_effect_confirmed: yes. Trained base 1073 vs never 662 and ASAP 349 at T=1024 (`metrics.json:long.base.ppo/ppo.bank`, `metrics.json:long.base.ppo/never.bank`, `metrics.json:long.base.ppo/asap.bank`); at T=256 it buys ~1.4 workers and ties the tuned rule (201 vs 204, `metrics.json:short.base`).
 - leakage_check: eval maps (seed 777) are disjoint from training (`seed*1e6+k`, `hexgather/ppo.py`) and from rule-tuning maps (seed 555, `hexgather/economy.py`). Both tuned rules were chosen on seed 555 only.
 - overfitting_signal: train=197/1080 (short/long, last training game, `results/*/train_curve.json`), val=201/1073, gap<2%. No overfitting.

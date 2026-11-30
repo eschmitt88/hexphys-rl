@@ -75,3 +75,4 @@ skills; read by `/lint`.
 2026-11-30 04:03 hex gather pivot (ADR 0004): hexgather/ env + PPO + baselines; rung 1 (one worker: PPO 102.4 vs greedy 99.3 / careful 98.2 / random 0.2) and rung 2 (8 workers: selfish pay strips patches, team pay keeps them alive; T=1024 careful bot 1312 > team 1236 > selfish 1154); docs/gather.html replay + play viewer, JS rules verified against Python
 2026-11-30 wrap hex gather pivot: env + PPO rungs 1-2 + gather.html viewer; commons finding (team pay keeps patches alive)
 2026-11-30 04:39 new-experiment gather-rung3-buy-workers
+2026-11-30 wrap hex gather rung 3: base buys workers (score = bank, ADR 0005); trained base 1073 vs never 662 / ASAP 349 at T=1024; dead patches marked on every viewer tab

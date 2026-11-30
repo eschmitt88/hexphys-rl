@@ -56,3 +56,22 @@ SessionEnd hook backstops this if you forget.
 - Team pay with a centralised critic, or longer training, to beat the careful rule (1236 → 1312+). Mix T and scarcity in training so one policy learns when to strip and when to conserve.
 - Rung 3, once Eric is happy with rung 2: the base buys workers or banks minerals, using the `alive[B,W]` mask the env already has.
 - Optional: slow terrain, a D₆ symmetry augmentation, and a live JS policy so the AI can play fresh maps in the browser.
+
+### Did (later, rung 3: the base buys workers)
+- Rung 3 in `experiments/2026-11-30-gather-rung3-buy-workers/`. The env gained `n_start`, `worker_cost`, a bank, a buy step and `base_obs` (`hexgather/env.py`). Added scripted base rules and a sweep (`hexgather/economy.py`) and a base buy/bank head in `hexgather/ppo.py`. The eval now pairs a gatherer with a base (`hexgather/evaluate.py`).
+- Chose the constants by measurement before training: cost 40, start 2, cap 16. Recorded the score rule (score = the bank at the end) in ADR `docs/decisions/0005-rung3-score-is-the-bank.md`.
+- Viewer `docs/gather.html`: two new tabs, "Buy workers (256 / 1024 turns)", with bank, worker and patches-alive timelines, a purchase flash, and "▶ You run the base" (Careful-bot workers, B to buy). Dead patches are now red with a DEAD label, a "patch died" flash and a patches-alive tile on **every** tab. Old recordings got per-cell patch ids (`hexgather/viewer_data.py add-pid`, maps regenerated and checked identical).
+- `tests/viewer_check.mjs` now also checks the bank and every buy, and that the JS port of the scripted bots reproduces Python live: 202 + 88 episodes, 0 mismatches. Verified headless locally and on the live site.
+
+### Findings
+- **The trained base learns invest-then-bank.** Long game (1024 turns, held-out maps): 1073, against 1029 for the rule tuned for its workers (buy to 5), 662 never-buy, 349 buy-ASAP. Short game: 201 against 204 / 185 / 23, a tie with the tuned rule. In the long game it buys ~4 workers, mostly before turn 250, and ends with 5.9. In the short game it buys ~1.4 around turns 60–80.
+- **Over-buying kills the map only with stripping workers.** The rung-2 selfish workers, bought to 16 (ASAP), leave 0/4 patches alive by mid-game. Careful-bot workers never kill a patch, even at 16. The trained base throttles the workforce rather than protecting patches: 2.2/4 alive at the end of the long game, with most of the loss late.
+- The base transfers to gatherers it never trained with. With Careful-bot workers it scores 1001, beating the rule tuned for the Careful bot (973).
+- **RL lesson:** a buy decision whose payback is 100+ turns away cannot be learned from rollout-truncated advantages. Four variants (GAE 0.95; λ=1 per rollout; a 16-turn decision interval; value warm-up) all collapsed to never-buy. Training the base on whole-game returns fixed it. A dropped `optimizer.step()` was caught because the base entropy sat at exactly its initial value.
+- With cost 40, the short game is nearly pure banking (best scripted rule +6% over never-buy). The horizon decides whether to invest, as it decided whether to strip in rung 2.
+
+### Next
+- **Eric:** confirm ADR 0005 (bank score; cost 40 / start 2 / cap 16) and look at the "Buy workers (1024 turns)" tab. Compare "Trained workers: buys ASAP" (the map dies) with the Trained AI.
+- Team-paid workers under the learned base: does a conserving workforce let the base buy more and beat 1073?
+- One base for mixed horizons (T ∈ {256, 1024}), rather than one run per horizon.
+- Rung 4 (a second faction) inherits the bank as its score.

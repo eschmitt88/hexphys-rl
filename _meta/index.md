@@ -59,6 +59,8 @@ Eulerian track:
 
 (list of `experiments/YYYY-MM-DD-<slug>/` folders currently in flight)
 
+- `experiments/2026-11-30-gather-rung1-single-worker/` — one worker, PPO, regrowing patches
+
 ## Open questions
 
 - Jacobi-XPBD error/divergence at 1-8 iterations on the hex lattice — first

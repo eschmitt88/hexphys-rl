@@ -24,6 +24,20 @@ the curriculum. Shared lessons throughout: fixed computation graphs vectorize
 into fleets, deliberate under-convergence is the speed dial, and hex symmetry
 is free augmentation.
 
+## Current track: Hex Gather (RL first)
+
+▶ **[Play / watch it →](https://eschmitt88.github.io/hexphys-rl/gather.html)**: one top-down
+hex map, a base, regrowing mineral patches, and workers that step, pick up and drop off
+(ADR 0004). The env is `hexgather/env.py` (PyTorch, ~1M agent-steps/s on one GPU), with PPO in
+`hexgather/ppo.py` and baselines in `hexgather/baselines.py`. Train and evaluate:
+
+```sh
+make env
+uv run python -u -m hexgather.ppo --config experiments/2026-11-30-gather-rung1-single-worker/config.yaml
+uv run python -u -m hexgather.evaluate --exp experiments/2026-11-30-gather-rung1-single-worker
+node tests/viewer_check.mjs        # JS viewer rules == Python env
+```
+
 ## How it's organized
 
 Plain Markdown + flat YAML frontmatter, cross-linked with `[[wikilinks]]`:

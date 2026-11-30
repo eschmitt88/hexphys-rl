@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hex Gather: one worker, one hex map</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--panel2:#1d212b;--ink:#e6e9ef;--mut:#9aa4b2;--line:#2a2f3a;
+    --gold:#e0af68;--base:#3987e5;--ai:#3987e5;--greedy:#d95926;--careful:#199e70;--random:#8a8f99;--you:#d55181}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  a{color:var(--base)}
+  header{padding:14px 22px 4px;display:flex;gap:18px;align-items:baseline;flex-wrap:wrap}
+  header h1{font-size:22px;margin:0}
+  header .back{font-size:13px;color:var(--mut)}
+  .rules{padding:0 22px;margin:4px 0 10px;color:var(--mut);max-width:110ch}
+  .rules b{color:var(--ink)}
+  .wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:0 22px 30px}
+  @media(max-width:980px){.wrap{grid-template-columns:1fr}}
+  #board{width:100%;max-width:820px;aspect-ratio:1/0.92;background:var(--panel);border:1px solid var(--line);border-radius:12px;display:block;touch-action:manipulation}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 15px}
+  .panel h3{margin:12px 0 6px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+  .panel h3:first-child{margin-top:0}
+  .row{display:flex;flex-wrap:wrap;gap:6px}
+  button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:13.5px;cursor:pointer}
+  button:hover{border-color:var(--mut)}
+  button.on{border-color:var(--ink);background:#262b37}
+  button:disabled{opacity:.4;cursor:default}
+  .who{display:grid;grid-template-columns:1fr;gap:5px}
+  .who button{display:flex;justify-content:space-between;align-items:center;text-align:left}
+  .who .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:0}
+  .who .sc{font-variant-numeric:tabular-nums;color:var(--mut)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
+  .stats div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+  .stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+  .stats small{color:var(--mut);font-size:11.5px}
+  #chart{width:100%;height:150px;display:block}
+  .legend{font-size:12.5px;color:var(--mut);line-height:1.7}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px}
+  .keys{font-size:12.5px;color:var(--mut)}
+  kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px;color:var(--ink)}
+  #msg{min-height:22px;margin-top:8px;font-size:14px}
+  #speed{width:120px;vertical-align:middle}
+</style>
+</head>
+<body>
+<header>
+  <h1>⬡ Hex Gather</h1>
+  <span class="row" id="dsRow"></span>
+  <a class="back" href="index.html">← research repo</a>
+</header>
+<p class="rules" id="dsNote" style="color:var(--ink)"></p>
+<p class="rules">
+  <b>The whole game:</b> each turn a worker steps to a neighbouring hex, <b>picks up</b> minerals (2 per turn, carries 6),
+  or <b>drops them off</b> at the blue base. <b>Score = minerals delivered in <span id="Tlbl">256</span> turns.</b>
+  Minerals regrow slowly and spread onto nearby brown ground, but a cell picked bare only regrows from its neighbours,
+  so a patch stripped bare is gone.
+</p>
+<div class="wrap">
+  <div><canvas id="board"></canvas></div>
+  <div class="panel">
+    <h3>Map</h3>
+    <div class="row" id="mapRow"></div>
+    <h3>Who plays (score on this map)</h3>
+    <div class="who" id="whoRow"></div>
+    <h3>Playback</h3>
+    <div class="row" style="align-items:center">
+      <button id="bRestart" title="restart (R)">Restart</button>
+      <button id="bPlay" title="play / pause (P)">Play</button>
+      <button id="bStep" title="one turn (N)">+1 turn</button>
+      <input id="speed" type="range" min="1" max="60" value="12" title="turns per second">
+      <span class="keys" id="speedLbl"></span>
+    </div>
+    <div id="playKeys" class="keys" style="display:none;margin-top:8px">
+      Move: <kbd>Q</kbd> <kbd>E</kbd> up-left / up-right, <kbd>A</kbd> <kbd>D</kbd> left / right, <kbd>Z</kbd> <kbd>C</kbd> down-left / down-right.
+      <kbd>S</kbd> pick up, <kbd>Space</kbd> drop off at base, <kbd>X</kbd> wait.
+      Or click a neighbouring hex to move, and click your own hex to pick up or drop off. The faint blue ring is the trained AI on its own copy of this map.
+    </div>
+    <div id="msg"></div>
+    <div class="stats">
+      <div><small>turn</small><b id="sT">0</b></div>
+      <div><small>delivered</small><b id="sD">0</b></div>
+      <div><small>carrying</small><b id="sC">0</b></div>
+      <div><small>minerals on map (start)</small><b id="sS">0</b></div>
+    </div>
+    <h3>Delivered over the game</h3>
+    <canvas id="chart"></canvas>
+    <h3>Legend</h3>
+    <div class="legend">
+      <i style="background:var(--gold)"></i>minerals (bigger dot = more)<br>
+      <i style="background:#3a2e1d;border:1px solid #6b5436"></i>fertile ground (minerals can spread here)<br>
+      <i style="background:var(--base)"></i>base, where you drop off<br>
+      <i style="background:#fff"></i>worker (inner fill = how full its load is)
+    </div>
+  </div>
+</div>
+<script src="gather-sim.js"></script>
+<script src="gather-data/rung1.js" onerror="void 0"></script>
+<script src="gather-data/rung2.js" onerror="void 0"></script>
+<script src="gather-data/rung2long.js" onerror="void 0"></script>
+<script src="gather-data/rung2team.js" onerror="void 0"></script>
+<script>
+"use strict";
+const S = window.HexGatherSim;
+const DATA = window.GATHER_DATA || {};
+const DS_LABEL = { rung1: "One worker", rung2: "Eight workers", rung2long: "Long game, selfish pay", rung2team: "Long game, team pay" };
+const DS_NOTE = {
+  rung1: "One worker, trained with PPO for about a minute. It delivers slightly more than the scripted bots, which can see the whole map (102 vs 99 on average). Press \u25b6 You play to try to beat it.",
+  rung2: "Eight workers share one trained brain, and each is paid for its own deliveries. In a 256-turn game they out-deliver both bots (506 vs 396 on average) by stripping whole patches. The game ends before that costs them anything.",
+  rung2team: "The same maps and 1024 turns, but every worker is paid the team's total. They learn to leave patches alive (about 4 of 4 survive, against under 1 with selfish pay) and beat both the selfish AI and the Greedy bot, though not the Careful bot (1236 vs 1312).",
+  rung2long: "Eight workers, 1024 turns, each paid for its own deliveries. Now stripping costs them: most patches die by mid-game, and the Careful bot, which never takes a cell below 4, wins (1312 vs 1154).",
+};
+const AG_COLOR = { ppo: "var(--ai)", ppo_argmax: "var(--ai)", strip: "var(--greedy)", careful: "var(--careful)", random: "var(--random)", you: "var(--you)" };
+const AG_SHOW = ["ppo", "strip", "careful", "random"];
+const KEYMAP = { d: 1, e: 2, q: 3, a: 4, z: 5, c: 6, s: 7, " ": 8, x: 0 };
+const $ = s => document.querySelector(s);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || v;
+
+const st = { ds: null, mapI: 0, who: "ppo", game: null, ghost: null, playing: false, acc: 0,
+  prevPos: null, fx: [], youCurve: [], lastTs: 0, err: null };
+
+function dataset() { return DATA[st.ds]; }
+function curMap() { return dataset().maps[st.mapI]; }
+function colorOf(a) { const c = AG_COLOR[a] || "#fff"; return c.startsWith("var(") ? css(c.slice(4, -1)) : c; }
+
+// ------------------------------------------------------------------ setup / UI
+function buildDatasets() {
+  const row = $("#dsRow"); row.innerHTML = "";
+  Object.keys(DATA).forEach(k => {
+    const b = document.createElement("button");
+    b.textContent = DS_LABEL[k] || k; b.className = k === st.ds ? "on" : "";
+    b.onclick = () => { st.ds = k; st.mapI = 0; if (st.who === "you" && dataset().cfg.n_workers > 1) st.who = "ppo"; buildAll(); };
+    row.appendChild(b);
+  });
+}
+function buildMaps() {
+  const row = $("#mapRow"); row.innerHTML = "";
+  dataset().maps.forEach((m, i) => {
+    const b = document.createElement("button"); b.textContent = i + 1; b.className = i === st.mapI ? "on" : "";
+    b.onclick = () => { st.mapI = i; buildAll(); }; row.appendChild(b);
+  });
+}
+function buildWho() {
+  const row = $("#whoRow"); row.innerHTML = ""; const m = curMap(), ds = dataset();
+  const T = ds.cfg.T;
+  const list = AG_SHOW.filter(a => m.runs[a]);
+  if (ds.cfg.n_workers === 1) list.push("you");
+  list.forEach(a => {
+    const b = document.createElement("button"); b.className = a === st.who ? "on" : "";
+    const name = a === "you" ? "▶ You play" : ds.labels[a];
+    const sc = a === "you" ? (st.youBest != null ? "best " + st.youBest.toFixed(0) : "") : m.runs[a].delivered[T - 1].toFixed(0);
+    b.innerHTML = `<span><span class="sw" style="background:${colorOf(a)}"></span>${name}</span><span class="sc">${sc}</span>`;
+    b.onclick = () => { st.who = a; buildAll(); }; row.appendChild(b);
+  });
+}
+function buildAll() {
+  buildDatasets(); buildMaps(); buildWho();
+  $("#Tlbl").textContent = dataset().cfg.T; $("#dsNote").textContent = DS_NOTE[st.ds] || "";
+  restart();
+}
+
+function restart() {
+  const ds = dataset(), m = curMap();
+  st.game = new S.Game(ds.cfg, m, ds.cfg.n_workers);
+  st.ghost = st.who === "you" && m.runs.ppo ? new S.Game(ds.cfg, m, 1) : null;
+  st.playing = false; st.acc = 0; st.fx = []; st.youCurve = [];
+  st.prevPos = Array.from(st.game.pos);
+  st.stepT = 0; st.stock0 = st.game.stock();
+  $("#playKeys").style.display = st.who === "you" ? "block" : "none";
+  $("#bPlay").disabled = st.who === "you"; $("#bStep").disabled = st.who === "you";
+  $("#msg").textContent = st.who === "you" ? "Your turn: walk out to the gold minerals." : "";
+  updPlayBtn(); layout(); draw(); updStats(); drawChart();
+}
+
+// ------------------------------------------------------------------ stepping
+function recordedActions(game, run) {
+  const T = dataset().cfg.T, acts = [];
+  for (let w = 0; w < game.W; w++) acts.push(+run.actions[w * T + game.t]);
+  return acts;
+}
+function doStep(acts) {
+  const g = st.game; if (g.done()) return;
+  st.prevPos = Array.from(g.pos); st.stepT = performance.now();
+  g.step(acts);
+  const sp = st.who === "you" ? 4 : +$("#speed").value, quiet = g.W > 1 || sp > 15;
+  for (let w = 0; w < g.W; w++) {
+    if (g.last.took[w] > 0.05 && !quiet) st.fx.push({ cell: g.pos[w], text: "+" + g.last.took[w].toFixed(1), col: css("--gold"), t0: performance.now() });
+    if (g.last.dropped[w] > 0.05) st.fx.push({ cell: g.pos[w], text: "+" + g.last.dropped[w].toFixed(g.W > 1 ? 0 : 1) + (g.W > 1 ? "" : " delivered"), col: "#9ece6a", t0: performance.now(), life: Math.max(250, Math.min(900, 6000 / sp)) });
+  }
+  if (st.ghost) st.ghost.step(recordedActions(st.ghost, curMap().runs.ppo));
+  if (st.who === "you") st.youCurve.push(g.delivered);
+  if (g.done()) onDone();
+}
+function onDone() {
+  st.playing = false; updPlayBtn();
+  const m = curMap(), T = dataset().cfg.T, g = st.game;
+  if (st.who === "you") {
+    st.youBest = Math.max(st.youBest || 0, g.delivered);
+    const ai = m.runs.ppo.delivered[T - 1], gr = m.runs.strip.delivered[T - 1];
+    $("#msg").innerHTML = `Done. <b>You delivered ${g.delivered.toFixed(1)}</b>. Trained AI ${ai.toFixed(1)}, greedy bot ${gr.toFixed(1)}. Press R to try again.`;
+    buildWho();
+  } else {
+    $("#msg").textContent = `Finished: ${g.delivered.toFixed(1)} delivered.`;
+  }
+}
+function replayTick(dt) {
+  if (!st.playing || st.who === "you") return;
+  const sp = +$("#speed").value; st.acc += dt * sp / 1000;
+  let n = 0;
+  while (st.acc >= 1 && !st.game.done() && n < 30) { st.acc -= 1; n++; doStep(recordedActions(st.game, curMap().runs[st.who])); }
+  if (n) { updStats(); drawChart(); }
+}
+function playerAct(a) {
+  if (st.who !== "you" || st.game.done()) return;
+  doStep([a]); updStats(); drawChart();
+  const g = st.game;
+  if (!g.done()) {
+    if (g.pos[0] === g.base && g.carry[0] > 0) $("#msg").textContent = "You're home: Space (or click your hex) to drop off.";
+    else if (g.carry[0] >= g.cfg.carry_cap - 1e-6) $("#msg").textContent = "Full! Head back to the blue base.";
+    else if (g.res[g.pos[0]] > 0.05) $("#msg").textContent = "Minerals here: S (or click your hex) to pick up.";
+    else $("#msg").textContent = "";
+  }
+}
+
+// ------------------------------------------------------------------ drawing
+const cv = $("#board"), cx = cv.getContext("2d");
+const geo = { size: 10, ox: 0, oy: 0 };
+function layout() {
+  const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  const R = dataset().cfg.R;
+  const sW = cv.width / (Math.sqrt(3) * (2 * R + 1) + 1), sH = cv.height / (3 * R + 2.6);
+  geo.size = Math.min(sW, sH); geo.ox = cv.width / 2; geo.oy = cv.height / 2;
+}
+function px(q, r) { return [geo.ox + geo.size * Math.sqrt(3) * (q + r / 2), geo.oy + geo.size * 1.5 * r]; }
+function hexPath(x, y, s) {
+  cx.beginPath();
+  for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 30); cx.lineTo(x + s * Math.cos(a), y + s * Math.sin(a)); }
+  cx.closePath();
+}
+function draw() {
+  const g = st.game; if (!g) return;
+  const s = geo.size, K = g.cfg.kmax, cells = g.grid.cells;
+  cx.clearRect(0, 0, cv.width, cv.height);
+  for (let i = 0; i < cells.length; i++) {
+    const [x, y] = px(cells[i][0], cells[i][1]);
+    hexPath(x, y, s * 0.96);
+    cx.fillStyle = i === g.base ? css("--base") : g.fert[i] > 0 ? "#3a2e1d" : "#1f2430"; cx.fill();
+    if (g.res[i] > 0.02) {
+      cx.beginPath(); cx.arc(x, y, s * 0.82 * Math.sqrt(Math.min(g.res[i] / K, 1)), 0, 2 * Math.PI);
+      cx.fillStyle = css("--gold"); cx.fill();
+    }
+  }
+  // base glyph
+  { const [x, y] = px(cells[g.base][0], cells[g.base][1]);
+    cx.fillStyle = "#fff"; cx.font = `bold ${Math.round(s * 0.62)}px sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle";
+    cx.fillText("BASE", x, y + s * 1.55); }
+  // ghost (trained AI on its own copy of the map)
+  const now = performance.now(), lerp = Math.min(1, (now - st.stepT) / 110);
+  if (st.ghost) {
+    const [x, y] = px(...cells[st.ghost.pos[0]]);
+    cx.beginPath(); cx.arc(x, y, s * 0.55, 0, 2 * Math.PI); cx.strokeStyle = "rgba(57,135,229,.75)"; cx.lineWidth = Math.max(2, s * 0.14); cx.stroke();
+  }
+  // workers
+  const occ = new Map();
+  for (let w = 0; w < g.W; w++) {
+    const k = occ.get(g.pos[w]) || 0; occ.set(g.pos[w], k + 1);
+    const a = px(...cells[st.prevPos[w]]), b = px(...cells[g.pos[w]]);
+    let x = a[0] + (b[0] - a[0]) * lerp, y = a[1] + (b[1] - a[1]) * lerp;
+    if (k) { x += s * 0.28 * Math.cos(k * 2.1); y += s * 0.28 * Math.sin(k * 2.1); }
+    const rr = s * (g.W > 1 ? 0.42 : 0.5);
+    cx.beginPath(); cx.arc(x, y, rr, 0, 2 * Math.PI); cx.fillStyle = "#11141b"; cx.fill();
+    cx.lineWidth = Math.max(1.5, s * 0.1); cx.strokeStyle = st.who === "you" ? css("--you") : "#fff"; cx.stroke();
+    const f = g.carry[w] / g.cfg.carry_cap;
+    if (f > 0) { cx.beginPath(); cx.arc(x, y, rr * 0.75 * Math.sqrt(f), 0, 2 * Math.PI); cx.fillStyle = css("--gold"); cx.fill(); }
+  }
+  // floating +N text
+  cx.textAlign = "center"; cx.font = `bold ${Math.round(s * 0.7)}px sans-serif`;
+  st.fx = st.fx.filter(e => now - e.t0 < (e.life || 900));
+  for (const e of st.fx) {
+    const [x, y] = px(...cells[e.cell]), k = (now - e.t0) / (e.life || 900);
+    cx.globalAlpha = 1 - k; cx.fillStyle = e.col; cx.fillText(e.text, x, y - s * (0.9 + k * 1.2)); cx.globalAlpha = 1;
+  }
+}
+function updStats() {
+  const g = st.game;
+  $("#sT").textContent = `${g.t} / ${g.cfg.T}`;
+  $("#sD").textContent = g.delivered.toFixed(1);
+  let c = 0; for (const v of g.carry) c += v;
+  $("#sC").textContent = g.W === 1 ? `${c.toFixed(1)} / ${g.cfg.carry_cap}` : c.toFixed(1);
+  $("#sS").textContent = `${g.stock().toFixed(0)} (${st.stock0.toFixed(0)})`;
+}
+function drawChart() {
+  const c = $("#chart"), dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
+  c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
+  const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height);
+  const m = curMap(), T = dataset().cfg.T;
+  const series = AG_SHOW.filter(a => m.runs[a]).map(a => ({ a, ys: m.runs[a].delivered }));
+  if (st.who === "you") series.push({ a: "you", ys: st.youCurve });
+  const ymax = Math.max(10, ...series.map(s => Math.max(0, ...s.ys))) * 1.08;
+  const L = 6 * dpr, Rm = 118 * dpr, Tp = 8 * dpr, Bt = 16 * dpr, w = c.width - L - Rm, h = c.height - Tp - Bt;
+  x.strokeStyle = "#2a2f3a"; x.lineWidth = 1; x.beginPath(); x.moveTo(L, Tp + h); x.lineTo(L + w, Tp + h); x.stroke();
+  const t = st.game.t, labels = [];
+  for (const s of series) {
+    const sel = s.a === st.who, upto = s.a === "you" ? s.ys.length : (sel ? t : T);
+    if (!upto) continue;
+    x.strokeStyle = colorOf(s.a); x.globalAlpha = sel || st.who === "you" ? 1 : 0.45; x.lineWidth = (sel ? 2.5 : 1.5) * dpr;
+    x.beginPath();
+    for (let i = 0; i < upto; i++) { const X = L + w * (i + 1) / T, Y = Tp + h * (1 - s.ys[i] / ymax); i ? x.lineTo(X, Y) : x.moveTo(X, Y); }
+    x.stroke();
+    const yl = s.ys[upto - 1];
+    labels.push({ a: s.a, y: Tp + h * (1 - yl / ymax), x: L + w * upto / T + 4 * dpr, alpha: x.globalAlpha,
+      text: `${s.a === "you" ? "You" : dataset().labels[s.a]} ${yl.toFixed(0)}` });
+    x.globalAlpha = 1;
+  }
+  // direct labels, nudged apart so equal scores stay readable
+  labels.sort((p, q) => p.y - q.y);
+  const gap = 13 * dpr;
+  for (let i = 1; i < labels.length; i++) labels[i].y = Math.max(labels[i].y, labels[i - 1].y + gap);
+  const over = labels.length ? labels[labels.length - 1].y - (Tp + h) : 0;
+  if (over > 0) for (const l of labels) l.y -= over;
+  x.font = `${12 * dpr}px sans-serif`; x.textBaseline = "middle"; x.textAlign = "left";
+  for (const l of labels) { x.globalAlpha = l.alpha; x.fillStyle = colorOf(l.a); x.fillText(l.text, Math.min(l.x, L + w + 4 * dpr), l.y); }
+  x.globalAlpha = 1;
+  x.fillStyle = "#9aa4b2"; x.font = `${11 * dpr}px sans-serif`; x.textAlign = "left"; x.textBaseline = "alphabetic";
+  x.fillText("turn " + t, L, c.height - 3 * dpr);
+}
+
+// ------------------------------------------------------------------ input
+function updPlayBtn() { $("#bPlay").textContent = st.playing ? "Pause" : "Play"; }
+$("#bPlay").onclick = () => { if (st.game.done()) restart(); st.playing = !st.playing; updPlayBtn(); };
+$("#bRestart").onclick = () => restart();
+$("#bStep").onclick = () => { if (st.who !== "you") { doStep(recordedActions(st.game, curMap().runs[st.who])); updStats(); drawChart(); } };
+$("#speed").oninput = () => { $("#speedLbl").textContent = $("#speed").value + " turns/s"; };
+let lastKeyAt = 0;
+window.addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (k === "r") { restart(); return; }
+  if (k === "p" && st.who !== "you") { $("#bPlay").click(); return; }
+  if (k === "n") { $("#bStep").click(); return; }
+  if (st.who === "you" && k in KEYMAP) {
+    e.preventDefault();
+    const now = performance.now(); if (e.repeat && now - lastKeyAt < 120) return; lastKeyAt = now;
+    playerAct(KEYMAP[k]);
+  }
+});
+cv.addEventListener("click", e => {
+  if (st.who !== "you") return;
+  const r = cv.getBoundingClientRect(), dpr = cv.width / r.width;
+  const X = (e.clientX - r.left) * dpr - geo.ox, Y = (e.clientY - r.top) * dpr - geo.oy;
+  const fr = Y / (1.5 * geo.size), fq = X / (Math.sqrt(3) * geo.size) - fr / 2;
+  // cube rounding
+  let q = Math.round(fq), rr = Math.round(fr), sx = Math.round(-fq - fr);
+  const dq = Math.abs(q - fq), dr = Math.abs(rr - fr), ds = Math.abs(sx + fq + fr);
+  if (dq > dr && dq > ds) q = -rr - sx; else if (dr > ds) rr = -q - sx;
+  const g = st.game, [wq, wr] = g.grid.cells[g.pos[0]];
+  if (q === wq && rr === wr) { playerAct(g.pos[0] === g.base && g.carry[0] > 0 ? S.A_DROP : S.A_GATHER); return; }
+  const k = S.DIRS.findIndex(([a, b]) => a === q - wq && b === rr - wr);
+  if (k >= 0) playerAct(k + 1);
+});
+window.addEventListener("resize", () => { layout(); draw(); drawChart(); });
+
+function frame(ts) {
+  const dt = st.lastTs ? Math.min(100, ts - st.lastTs) : 0; st.lastTs = ts;
+  try { replayTick(dt); draw(); } catch (err) { st.err = String(err); throw err; }
+  requestAnimationFrame(frame);
+}
+
+// self-test hook for the headless check: steps every agent on every map to the end
+window.__gatherSelfTest = function () {
+  const out = [];
+  for (const ds of Object.keys(DATA)) {
+    st.ds = ds;
+    DATA[ds].maps.forEach((m, mi) => {
+      st.mapI = mi;
+      for (const a of AG_SHOW.filter(a => m.runs[a])) {
+        st.who = a; buildAll();
+        while (!st.game.done()) doStep(recordedActions(st.game, m.runs[a]));
+        draw(); updStats(); drawChart();
+        out.push([ds, mi, a, +st.game.delivered.toFixed(3), m.runs[a].delivered[DATA[ds].cfg.T - 1]]);
+      }
+    });
+  }
+  st.ds = Object.keys(DATA)[0]; st.mapI = 0; st.who = "you"; buildAll();
+  const seq = [3, 3, 7, 7, 7, 1, 1, 8, 2, 5, 0];
+  for (const a of seq) playerAct(a);
+  out.push(["play", st.game.t, st.game.delivered]);
+  st.who = "ppo"; buildAll();
+  return out;
+};
+
+if (!Object.keys(DATA).length) {
+  $("#msg").textContent = "No recorded episodes found (docs/gather-data/*.js).";
+} else {
+  st.ds = Object.keys(DATA)[0];
+  $("#speedLbl").textContent = $("#speed").value + " turns/s";
+  buildAll();
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

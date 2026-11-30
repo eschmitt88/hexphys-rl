@@ -1,0 +1,253 @@
+"""HexGather: a vectorized top-down hex-grid resource-gathering environment.
+
+One hexagon-shaped map (axial coords, pointy-top), one base, a few resource
+patches that REGROW (logistic) and SPREAD (seeding from neighbours) into
+fertile ground. A stripped cell never regrows on its own, only from its
+neighbours, so stripping a whole patch kills it.
+
+Data layout (built for the later rungs, only rung 1/2 are used now):
+  B envs, W worker slots per env, F factions (F=1 for now).
+  Grid: flat padded square of side S = 2R+1+2P, P = obs radius, so every
+  egocentric patch gather stays in bounds; padding is invalid ground.
+  res[B, S*S], fert[B, S*S] (capacity K), pos[B, W] flat index,
+  carry[B, W], alive[B, W] (rung 3: buy workers), team[B, W] (rung 4),
+  base[B, F] flat index, delivered[B, F].
+
+Step order (mirrored exactly by docs/gather.html):
+  1. moves  2. gathers (shared cells split proportionally)  3. drop-offs
+  4. regrowth  5. t += 1.  Episode ends when t == T.
+
+Actions: 0 noop, 1..6 move along DIRS[a-1], 7 gather, 8 drop off.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, asdict
+
+import numpy as np
+import torch
+
+# axial (dq, dr), pointy-top, screen y down: E, NE, NW, W, SW, SE
+DIRS = [(1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1)]
+N_ACTIONS = 9
+A_NOOP, A_GATHER, A_DROP = 0, 7, 8
+
+
+@dataclass
+class EnvConfig:
+    R: int = 10              # map radius in hexes (map has 3R(R+1)+1 cells)
+    obs_k: int = 4           # egocentric patch radius (61 cells at k=4)
+    T: int = 256             # steps per episode
+    n_workers: int = 1
+    n_patches: int = 4
+    patch_r_min: int = 1
+    patch_r_max: int = 2
+    base_min_dist: int = 4   # patch centre at least this far from the base
+    kmax: float = 10.0       # capacity of a patch core cell
+    fringe_k: float = 5.0    # capacity of the ring just outside a patch (starts empty)
+    growth: float = 0.01     # logistic regrowth rate per step
+    seed_rate: float = 0.005  # spread: growth from the neighbour mean
+    gather_rate: float = 2.0
+    carry_cap: float = 6.0
+    reward_scale: float = 0.1
+    reward_mode: str = "own"  # own: a worker is paid for its own drop-offs; team: every worker gets the team mean
+
+    def to_dict(self):
+        return asdict(self)
+
+
+def hex_dist(dq, dr):
+    return (dq.abs() + dr.abs() + (dq + dr).abs()) // 2
+
+
+def sector_of(dq: np.ndarray, dr: np.ndarray) -> np.ndarray:
+    """Which of the 6 direction sectors (centred on DIRS) an offset falls in.
+    float64 with a fixed tie bias so the JS viewer reproduces it exactly."""
+    x = math.sqrt(3.0) * (dq + dr / 2.0)
+    y = 1.5 * dr
+    a = np.arctan2(y, x) * 180.0 / math.pi
+    return np.mod(np.floor(-a / 60.0 + 0.5 + 1e-9), 6).astype(np.int64)
+
+
+class HexGather:
+    def __init__(self, cfg: EnvConfig, B: int, device="cuda"):
+        self.cfg, self.B, self.device = cfg, B, torch.device(device)
+        R, P = cfg.R, cfg.obs_k
+        self.P = P
+        self.S = S = 2 * R + 1 + 2 * P
+        idx = torch.arange(S * S)
+        self.cq = (idx // S - (R + P)).to(self.device)  # axial q of each flat cell
+        self.cr = (idx % S - (R + P)).to(self.device)
+        self.valid = hex_dist(self.cq, self.cr) <= R
+        self.valid_idx = torch.nonzero(self.valid).squeeze(1)
+        self.dir_off = torch.tensor([0] + [dq * S + dr for dq, dr in DIRS] + [0, 0], device=self.device)
+        # egocentric patch offsets (row-major over dq then dr, hex-clipped)
+        offs = [(dq, dr) for dq in range(-P, P + 1) for dr in range(-P, P + 1)
+                if (abs(dq) + abs(dr) + abs(dq + dr)) // 2 <= P]
+        self.patch_dqdr = offs
+        self.patch_off = torch.tensor([dq * S + dr for dq, dr in offs], device=self.device)
+        # sector table over all offsets in [-2R, 2R]^2
+        rng = np.arange(-2 * R, 2 * R + 1)
+        DQ, DR = np.meshgrid(rng, rng, indexing="ij")
+        self.sec_table = torch.tensor(sector_of(DQ, DR), device=self.device).reshape(-1)
+        self.n_patch_cells = len(offs)
+        self.n_ch = 5
+        self.obs_dim = self.n_patch_cells * self.n_ch + 13
+        self.t = 0
+
+    # ------------------------------------------------------------------ maps
+    def generate(self, seed: int, B: int | None = None):
+        """Random maps, deterministic in seed (generated on CPU)."""
+        cfg, S = self.cfg, self.S
+        B = B or self.B
+        g = torch.Generator().manual_seed(seed)
+        cq, cr, valid = self.cq.cpu(), self.cr.cpu(), self.valid.cpu()
+        n = S * S
+        # base: any cell at most R-2 from the centre
+        w = (valid & (hex_dist(cq, cr) <= cfg.R - 2)).float().expand(B, n)
+        base = torch.multinomial(w, 1, generator=g).squeeze(1)  # [B]
+        bq, br = cq[base], cr[base]
+        dist_base = hex_dist(cq[None] - bq[:, None], cr[None] - br[:, None])  # [B, n]
+        ok = valid[None] & (dist_base >= cfg.base_min_dist) & (hex_dist(cq, cr) <= cfg.R - 1)[None]
+        centres = torch.multinomial(ok.float(), cfg.n_patches, replacement=False, generator=g)  # [B, np]
+        rad = torch.randint(cfg.patch_r_min, cfg.patch_r_max + 1, (B, cfg.n_patches), generator=g)
+        pq, pr = cq[centres], cr[centres]
+        d = hex_dist(cq[None, None] - pq[..., None], cr[None, None] - pr[..., None])  # [B, np, n]
+        core = (d <= rad[..., None]) & valid[None, None]
+        ring = (d == rad[..., None] + 1) & valid[None, None]
+        fert = torch.where(core.any(1), torch.tensor(cfg.kmax),
+                           torch.where(ring.any(1), torch.tensor(cfg.fringe_k), torch.tensor(0.0)))
+        fert[torch.arange(B), base] = 0.0
+        res = torch.where(core.any(1), fert, torch.zeros(()))
+        res[torch.arange(B), base] = 0.0
+        # patch id per cell (nearest centre among patches covering it), -1 none
+        dd = torch.where(core | ring, d, torch.full_like(d, 10_000))
+        pid = dd.argmin(1)
+        pid = torch.where((core | ring).any(1), pid, torch.full_like(pid, -1))
+        return dict(base=base, res=res, fert=fert, patch_id=pid)
+
+    def load(self, maps: dict):
+        dev, cfg = self.device, self.cfg
+        B = maps["res"].shape[0]
+        self.B = B
+        self.res = maps["res"].to(dev).float().clone()
+        self.fert = maps["fert"].to(dev).float().clone()
+        self.patch_id = maps["patch_id"].to(dev)
+        self.base = maps["base"].to(dev).long().view(B, 1)  # [B, F]
+        W = cfg.n_workers
+        self.pos = self.base[:, :1].expand(B, W).clone()
+        self.carry = torch.zeros(B, W, device=dev)
+        self.alive = torch.ones(B, W, dtype=torch.bool, device=dev)
+        self.team = torch.zeros(B, W, dtype=torch.long, device=dev)
+        self.delivered = torch.zeros(B, 1, device=dev)
+        self.delivered_w = torch.zeros(B, W, device=dev)
+        self.stock0 = self.res.sum(1).clone()
+        self.patch_stock0 = self.patch_stock()
+        self.t = 0
+        return self.obs()
+
+    def reset(self, seed: int):
+        return self.load(self.generate(seed))
+
+    def patch_stock(self):
+        npch = self.cfg.n_patches
+        out = torch.zeros(self.B, npch + 1, device=self.device)
+        out.scatter_add_(1, (self.patch_id + 1).clamp(min=0), self.res)
+        return out[:, 1:]
+
+    # ------------------------------------------------------------------ step
+    def step(self, a: torch.Tensor):
+        """a: [B, W] long. Returns obs, reward [B, W], done (bool)."""
+        cfg, B, W = self.cfg, self.B, self.cfg.n_workers
+        a = torch.where(self.alive, a, torch.zeros_like(a))
+        # 1. moves
+        new = self.pos + self.dir_off[a]
+        self.pos = torch.where(self.valid[new], new, self.pos)
+        # 2. gathers, split proportionally on shared cells
+        want = torch.where(a == A_GATHER, (cfg.carry_cap - self.carry).clamp(min=0).clamp(max=cfg.gather_rate),
+                           torch.zeros_like(self.carry))
+        demand = torch.zeros_like(self.res).scatter_add_(1, self.pos, want)
+        avail = self.res
+        frac = torch.where(demand > 0, (avail / demand.clamp(min=1e-9)).clamp(max=1.0), torch.zeros_like(avail))
+        take = want * frac.gather(1, self.pos)
+        self.carry = self.carry + take
+        taken = torch.zeros_like(self.res).scatter_add_(1, self.pos, take)
+        self.res = self.res - taken
+        self.res = torch.where(self.res < 1e-4, torch.zeros_like(self.res), self.res)
+        # 3. drop-offs at own base
+        at_base = self.pos == self.base.gather(1, self.team)
+        dropped = torch.where((a == A_DROP) & at_base, self.carry, torch.zeros_like(self.carry))
+        self.carry = self.carry - dropped
+        self.delivered_w += dropped
+        self.delivered.scatter_add_(1, self.team, dropped)
+        # 4. regrowth + spread
+        self.regrow()
+        self.t += 1
+        done = self.t >= cfg.T
+        if cfg.reward_mode == "team":
+            dropped = dropped.mean(1, keepdim=True).expand_as(dropped)
+        return self.obs(), dropped * cfg.reward_scale, done
+
+    def regrow(self):
+        cfg, S = self.cfg, self.S
+        r = self.res
+        nb = torch.zeros_like(r)
+        for dq, dr in DIRS:
+            nb += torch.roll(r, -(dq * S + dr), dims=1)
+        nb = nb / 6.0
+        K = self.fert
+        room = torch.where(K > 0, 1.0 - r / K.clamp(min=1e-9), torch.zeros_like(r))
+        self.res = torch.minimum(torch.clamp(r + (cfg.growth * r + cfg.seed_rate * nb) * room, min=0.0), K)
+
+    # ------------------------------------------------------------------ obs
+    def obs(self):
+        cfg, B, W, S = self.cfg, self.B, self.cfg.n_workers, self.S
+        idx = self.pos[..., None] + self.patch_off  # [B, W, C]
+        flat = idx.view(B, -1)
+        res = self.res.gather(1, flat).view(B, W, -1) / cfg.kmax
+        fert = self.fert.gather(1, flat).view(B, W, -1) / cfg.kmax
+        valid = self.valid[idx].float()
+        mybase = self.base.gather(1, self.team)  # [B, W]
+        isbase = (idx == mybase[..., None]).float()
+        occ = torch.zeros_like(self.res).scatter_add_(1, self.pos, self.alive.float())
+        others = occ.gather(1, flat).view(B, W, -1) - (self.patch_off == 0).float()
+        others = (others / 4.0).clamp(max=1.0)
+        patch = torch.stack([res, fert, valid, isbase, others], -1).view(B, W, -1)
+        # base compass
+        q, r = self.cq[self.pos], self.cr[self.pos]
+        dq, dr = self.cq[mybase] - q, self.cr[mybase] - r
+        x = math.sqrt(3.0) * (dq + dr / 2.0)
+        y = 1.5 * dr
+        nrm = torch.sqrt(x * x + y * y).clamp(min=1e-6)
+        bd = hex_dist(dq, dr).float()
+        onb = (bd == 0).float()
+        ux, uy = torch.where(bd > 0, x / nrm, 0.0), torch.where(bd > 0, y / nrm, 0.0)
+        # resource radar: res / (kmax * dist) summed in 6 direction sectors
+        vq, vr = self.cq[self.valid_idx], self.cr[self.valid_idx]
+        oq, or_ = vq[None, None] - q[..., None], vr[None, None] - r[..., None]  # [B, W, N]
+        d = hex_dist(oq, or_).float()
+        sec = self.sec_table[(oq + 2 * cfg.R) * (4 * cfg.R + 1) + (or_ + 2 * cfg.R)]
+        vres = self.res[:, self.valid_idx][:, None, :].expand(B, W, -1)
+        wgt = torch.where(d > 0, vres / (cfg.kmax * d.clamp(min=1.0)), torch.zeros_like(vres))
+        radar = torch.zeros(B, W, 6, device=self.device).scatter_add_(2, sec, wgt)
+        radar = torch.log1p(radar)
+        scal = torch.stack([
+            self.carry / cfg.carry_cap,
+            (self.carry >= cfg.carry_cap - 1e-6).float(),
+            torch.full_like(self.carry, self.t / cfg.T),
+            onb, ux, uy,
+        ], -1)
+        scal = torch.cat([scal, radar], -1)
+        dist_feat = torch.log1p(bd)[..., None] / 3.0
+        return torch.cat([patch, scal, dist_feat], -1)
+
+    # ------------------------------------------------------------------ eval helpers
+    def end_stats(self):
+        st = self.patch_stock()
+        alive = (st >= 0.1 * self.patch_stock0).float()
+        return dict(
+            delivered=self.delivered[:, 0],
+            stock_frac=self.res.sum(1) / self.stock0,
+            patches_alive=alive.sum(1),
+            from_regrowth=self.delivered[:, 0] + self.carry.sum(1) - (self.stock0 - self.res.sum(1)),
+        )

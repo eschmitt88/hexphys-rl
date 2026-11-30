@@ -55,11 +55,15 @@ Eulerian track:
 - [[redblobgames-hexagons]] — hex-grid reference (rel 4): axial storage,
   D₆ symmetry, the map module's spec.
 
+## Done experiments
+
+- `experiments/2026-11-30-gather-rung1-single-worker/`: one worker learns to gather (PPO 102 vs greedy 99, random 0)
+- `experiments/2026-11-30-gather-rung2-shared-workers/`: eight workers; selfish pay strips patches, team pay keeps them alive
+
 ## Active experiments
 
 (list of `experiments/YYYY-MM-DD-<slug>/` folders currently in flight)
 
-- `experiments/2026-11-30-gather-rung1-single-worker/` — one worker, PPO, regrowing patches
 
 ## Open questions
 

@@ -3,5 +3,13 @@ title: "gather-rung1-single-worker"
 format: html
 ---
 
+Headline numbers from `metrics.json` (mean minerals delivered on held-out maps). See README.md for the interpretation.
+
 ```{python}
+import json
+m = json.load(open("metrics.json"))
+runs = {"single": m} if "base" in m else m
+for run, settings in runs.items():
+    for setting, agents in settings.items():
+        print(run, setting, {a: round(v["delivered"]["mean"], 1) for a, v in agents.items()})
 ```

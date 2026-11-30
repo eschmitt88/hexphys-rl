@@ -64,6 +64,8 @@ Eulerian track:
 
 (list of `experiments/YYYY-MM-DD-<slug>/` folders currently in flight)
 
+- `experiments/2026-11-30-gather-rung3b-threshold-game/`: rung 3 re-setup, one standard buying game
+
 
 
 ## Open questions

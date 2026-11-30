@@ -1,0 +1,56 @@
+{
+ "rule:4:0": {
+  "bank": 851.9,
+  "se": 8.2,
+  "workers": 4.0,
+  "patches": 2.04
+ },
+ "rule:5:0": {
+  "bank": 848.2,
+  "se": 10.6,
+  "workers": 5.0,
+  "patches": 1.13
+ },
+ "two:4:5:400": {
+  "bank": 863.3,
+  "se": 8.9,
+  "workers": 5.0,
+  "patches": 1.55
+ },
+ "two:4:6:400": {
+  "bank": 859.9,
+  "se": 9.5,
+  "workers": 6.0,
+  "patches": 1.05
+ },
+ "two:4:6:300": {
+  "bank": 862.2,
+  "se": 9.2,
+  "workers": 6.0,
+  "patches": 1.27
+ },
+ "two:4:8:300": {
+  "bank": 840.0,
+  "se": 9.9,
+  "workers": 8.0,
+  "patches": 0.6
+ },
+ "two:4:6:200": {
+  "bank": 854.4,
+  "se": 9.0,
+  "workers": 6.0,
+  "patches": 1.55
+ },
+ "two:4:8:200": {
+  "bank": 843.1,
+  "se": 9.6,
+  "workers": 8.0,
+  "patches": 0.98
+ },
+ "two:3:6:300": {
+  "bank": 830.5,
+  "se": 7.4,
+  "workers": 6.0,
+  "patches": 1.65
+ }
+}

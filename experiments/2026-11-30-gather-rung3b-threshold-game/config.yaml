@@ -1,2 +1,52 @@
-# Rung 3b: one standard buying game (start 1 worker, T=1024), tuned so the workforce size is a real decision
+# Rung 3b: ONE standard buying game. Start with 1 worker, 1024 turns, a worker costs 20, cap 32.
+# Map: R=10 with 3 patches (rung 3 had 4). Chosen by measurement (log.md, results/sweep*.jsonl):
+# the best "buy to N" is interior for every gatherer (Careful 8, trained selfish 4) and both
+# never-buy and buy-ASAP lose to it by about 50% or more.
+# Score = minerals in the bank at the end = delivered - 20 x workers bought (ADR 0006).
 seed: 42
+env:
+  R: 10
+  obs_k: 4
+  T: 1024
+  n_workers: 32   # cap (worker slots): 4x the best Careful count, 8x the best trained count
+  n_start: 1
+  worker_cost: 20
+  n_patches: 3
+  growth: 0.01
+  seed_rate: 0.005
+  reward_mode: own  # workers paid their own drop-offs (selfish, as rungs 2-3); the base is paid the bank change
+ppo:
+  n_envs: 256
+  n_steps: 64
+  total_steps: 320000000   # worker-slot steps (32 slots x env steps): 39k env steps = 38 games per env
+  hidden: 256
+  lr: 0.0003
+  gamma: 0.999
+  lam: 0.95
+  clip: 0.2
+  n_epochs: 4
+  n_minibatches: 8
+  vf_coef: 0.5
+  ent_coef: 0.01
+  max_grad_norm: 0.5
+  log_every: 5
+  init_workers: experiments/2026-11-30-gather-rung3-buy-workers/results/long/policy.pt
+base:             # same buy/bank head and whole-game update as rung 3
+  hidden: 64
+  every: 16
+  lr: 0.0003
+  v_lr: 0.001
+  reward_scale: 0.01
+  init_buy_bias: -2.0
+  warmup: 2
+  n_epochs: 8
+  ent_coef: 0.01
+  n_minibatches: 4
+eval:
+  n_maps: 1024
+  seed: 777       # held-out maps (training uses seed*1e6 + k; tuning used 555)
+  settings:
+    base: {}
+runs:
+  std:
+    eval: {rule: "rule:8:0", ppo_rule: "rule:4:0"}  # best buy-to-N on seed-555 maps: Careful bot 8, the final trained workers 4

@@ -39,7 +39,9 @@ make gather-check                  # JS viewer rules == Python env; page loads h
 ```
 
 Rungs so far: 1 one worker; 2 eight workers sharing one policy (a commons problem);
-3 the base spends its bank on more workers (score = the bank at the end, ADR 0005).
+3 the base spends its bank on more workers (score = the bank at the end, ADR 0005). The standard
+buying game (ADR 0006) starts with 1 worker, runs 1024 turns, a worker costs 20, and the map
+has 3 patches. `hexgather/tune.py` measures the bank-versus-workforce curve that sets these.
 Experiments are under `experiments/2026-11-30-gather-rung*/`.
 
 ## How it's organized

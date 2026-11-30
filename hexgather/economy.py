@@ -6,6 +6,7 @@ scripted player.
   never        never buys
   asap         buys whenever it can afford one and a slot is free
   rule:N:L     buys until N workers are alive, never in the last L turns
+  two:A:B:L    buys until A are alive, then tops up to B in the last L turns
 
   uv run python -u -m hexgather.economy --T 256 --cost 50 --cap 16 --start 2
 """
@@ -27,8 +28,12 @@ def base_rule(env: HexGather, rule: str):
         return torch.zeros(B, dtype=torch.bool, device=env.device)
     if rule == "asap":
         return torch.ones(B, dtype=torch.bool, device=env.device)
-    _, N, L = rule.split(":")
     n = env.alive.sum(1)
+    if rule.startswith("two:"):  # two:N1:N2:L  buy to N1, then top up to N2 in the last L turns
+        _, N1, N2, L = rule.split(":")
+        late = env.cfg.T - env.t <= int(L)
+        return n < (int(N2) if late else int(N1))
+    _, N, L = rule.split(":")
     return (n < int(N)) & (env.cfg.T - env.t > int(L))
 
 

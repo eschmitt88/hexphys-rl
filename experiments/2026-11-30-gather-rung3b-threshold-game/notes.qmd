@@ -3,5 +3,13 @@ title: "gather-rung3b-threshold-game"
 format: html
 ---
 
+Final bank against "buy to N" on the tuning maps (seed 555), and the held-out eval (seed 777). See README.md.
+
 ```{python}
+import json
+m = json.load(open("metrics.json"))
+for g, c in m["tuning_seed555"].items():
+    print(g.ljust(14), "best N", c["best_N"], {k: round(v) for k, v in c["curve"].items()})
+for agent, d in m["std"]["base"].items():
+    print(agent.ljust(18), round(d["bank"]["mean"]), d["workers"]["mean"], d["patches_alive"]["mean"])
 ```

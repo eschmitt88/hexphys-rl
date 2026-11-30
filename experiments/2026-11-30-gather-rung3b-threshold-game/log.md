@@ -1,1 +1,25 @@
 # Log — gather-rung3b-threshold-game
+
+- 2026-11-30 ~05:30 UTC. Eric's brief (relayed, he couldn't answer questions): start with 1 worker, one standard 1024-turn game, drop the 256-turn game from the standard set, cheaper workers (~20), and a map small enough that one more worker starts to hurt. Neither never-buy nor buy-ASAP may be near-optimal, for the Careful bot or for the trained selfish workers. GPU: 0.7/16 GB used at the start; coordinator window "FITS" (shares with netdetect).
+- Added `hexgather/tune.py`: the bank-versus-N curve for "buy to N" (buy whenever affordable until N alive). All N run at once (one env per (N, map) pair), for scripted gatherers or a trained worker policy (sampled). N=1 is never-buy and N=cap is ASAP. The gaps reported are (best − never)/best and (best − ASAP)/best. Tuning maps use seed 555.
+- Sweep 0 (`results/sweep0_R10np4cost20.jsonl`, 256 maps): the rung-3 map, start 1, cost 20, cap 32. Careful peaks at 12 (1124), never 376, ASAP 794 (−29%). The trained rung-3 workers peak at 6 (1106), ASAP 204. Careful's top is flat (8–16 all within 5%) and ASAP is too close.
+- Sweep 1 (`results/sweep1.jsonl`, 128 maps, 8 setups × careful/strip/trained):
+  - R10 np4 cost 12: Careful ASAP only −15%. Too cheap, close to "just spam".
+  - R10 np4 cost 30: Careful peak 8, ASAP = never (−61% each). But the first buy waits until turn ~70.
+  - **R10 np3 cost 20:** Careful peak 8 (902), never −61%, ASAP −48%. Trained peak 4 (829), never −56%, ASAP −92%. First buy at turn ~58.
+  - R8 np3 cost 20: similar (Careful 7, trained 4); a smaller map with no clear gain.
+  - R8 np4 cost 20: Careful peak 10, ASAP −34%.
+  - cost 15 (R10 np3 / R8 np3): Careful ASAP gap −32 to −35%.
+  - R10 np2 cost 20: the peak drops to 3–5 and the game gets small (best ~600–680).
+- Chose **R=10, 3 patches, cost 20, start 1, cap 32, T=1024** (ADR 0006). Confirmed on 512 maps (`results/confirm_R10np3cost20_512maps.jsonl`; SE ≤ 12 per point):
+  - Careful: 1:351 2:587 3:740 4:798 5:852 6:884 7:900 **8:905** 9:901 10:891 12:863 14:828 16:791 20:713 24:632 32:475 (all 3 patches alive throughout)
+  - trained (rung-3 long workers): 1:364 2:591 3:757 **4:843** 5:842 6:786 7:712 8:643 10:541 12:466 16:354 24:179 32:64 (patches alive at the end: 4 → 2.0, 6 → 0.5, 8+ → 0)
+  - strip: peak 8 (748), never 344, ASAP 289
+- Training run `std` (`config.yaml`): the rung-3 machinery unchanged (base updated once per finished game on the exact return-to-go, reconsidering every 16 turns, initial P(buy) ~12%). Workers warm-started from rung-3 `long`. 256 envs × 32 slots, 320M worker-slot steps, 314 s, ~0.8–1.0M slot-steps/s. Training-game bank went 771 (8.4 workers, start) → 750 → 800 → 890 by update 215 → 911 final (5.2 workers, 1.3/3 patches alive).
+- Re-tuned the rule for the final trained workers (`results/tune_final_workers.jsonl`): buy-to-4 is still best (852), with 5 at 848; never 366, ASAP 56. Eval rules: `ppo_rule: rule:4:0` and `rule: rule:8:0` (Careful).
+- Held-out eval (seed 777, 1024 maps; `metrics.json:std.base`): Trained AI 893 vs buy-to-4 841 / never 367 / ASAP 58. With Careful workers, trained base 902 vs buy-to-8 896 / never 352 / ASAP 467.
+- Viewer: recorded `docs/gather-data/rung3b.js` (6 maps, seed 778, 1.1 MB). Recordings now drop the never-alive tail of worker slots, and the JS reads missing digits as noop. The page loads only `rung3b.js` for buying; the old `rung3*.js` stay on disk and are still checked by `tests/viewer_check.mjs`. The headless check's tolerance now matches the parity test (relative to max(score, delivered)): a buy-ASAP bank ends near 10 after ~1000 delivered, so the float32 drift (~0.9 absolute) failed a bank-relative test. `make gather-check`: 244 episodes, worst 1.8e-3, 0 mismatches; 106 live bot replays, 0 mismatches; headless 146 replays, 0 problems.
+- What the base's edge over buy-to-4 is made of:
+  - Late top-up? `two_phase_rules.py` → `results/two_phase_rules.json` (seed 555, final workers): buy-to-4 852, buy-to-5 848, two:4:5:400 863, two:4:6:300 862, two:4:8:300 840. Worth only ~+10.
+  - Map-sized workforce? `base_adapts_to_map.py` → `results/base_adapts_to_map.json` (seed 777, 1024 maps): the base's final workers correlate 0.65 with starting stock. Poor/mid/rich thirds: 4.2/5.2/6.1 workers, bank 673/883/1103. Best fixed N per third: 3 (651), 4 (863), 5 (1086). This is the edge.
+- Nothing left running.

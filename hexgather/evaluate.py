@@ -179,8 +179,11 @@ def record(run_dir: Path, out_js: Path, n_maps: int, seed: int, name: str, agent
         for ag in agents:
             acts, cum, buys, banks = runs[ag]
             a = acts[b]  # [T, W]
+            # slots come alive in order, so only a prefix is ever used: drop the never-alive tail
+            # (the viewer reads missing digits as noop)
+            used = int((a != 0).any(0).nonzero().max()) + 1 if (a != 0).any() else 1
             m["runs"][ag] = dict(
-                actions="".join(str(int(x)) for x in a.T.reshape(-1)),  # worker-major digit string
+                actions="".join(str(int(x)) for x in a[:, :used].T.reshape(-1)),  # worker-major digit string
                 delivered=[round(float(x), 3) for x in cum[b]],
             )
             if ecfg.worker_cost > 0:
@@ -224,7 +227,7 @@ def main():
         rec_agents = agents
         if bnet:  # the viewer shows a smaller set
             rec_agents = [sub(x) for x in
-                          ["ppo/ppo", "ppo/PRULE", "ppo/asap", "careful/never", "careful/asap", "careful/RULE"]]
+                          ["ppo/ppo", "ppo/PRULE", "ppo/never", "ppo/asap", "careful/never", "careful/asap", "careful/RULE"]]
         record(run_dir, Path(a.record), a.record_maps, ev.get("seed", 777) + 1, a.record_name, agents=rec_agents,
                bnet=bnet)
 

@@ -22,8 +22,10 @@ const res = await page.evaluate(() => window.__gatherSelfTest());
 let bad = 0;
 for (const r of res) {
   if (r[0] === "play") { console.log("human-play sequence: turn", r[1], "delivered", r[2]); if (r[1] !== 11) bad++; continue; }
-  if (r[0] === "buyplay") { console.log("run-the-base play: turn", r[1], "bank", r[2], "bought", r[3]); if (r[1] < 256 || r[3] !== 1) bad++; continue; }
-  if (Math.abs(r[3] - r[4]) > 2e-3 * Math.max(1, r[4])) { bad++; console.log("MISMATCH", r); }
+  if (r[0] === "buyplay") { console.log("run-the-base play: turn", r[1], "bank", r[2], "bought", r[3]); if (r[1] < 256 || r[3] !== r[4]) bad++; continue; }
+  // same tolerance as viewer_check.mjs: relative to the larger of the score and minerals delivered
+  // (a buy-ASAP bank ends near 0 after ~1000 delivered, so float32 drift in Python is ~1 absolute)
+  if (Math.abs(r[3] - r[4]) > 2e-3 * Math.max(1, Math.abs(r[4]), r[5] || 0)) { bad++; console.log("MISMATCH", r); }
 }
 console.log(res.filter(r => r[0] !== "play" && r[0] !== "buyplay").length, "replays run in page,", bad, "problems");
 // real interaction: start a replay, let it run, then play a few keys

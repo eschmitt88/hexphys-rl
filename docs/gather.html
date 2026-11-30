@@ -117,20 +117,22 @@
 <script src="gather-data/rung2.js" onerror="void 0"></script>
 <script src="gather-data/rung2long.js" onerror="void 0"></script>
 <script src="gather-data/rung2team.js" onerror="void 0"></script>
-<script src="gather-data/rung3.js" onerror="void 0"></script>
-<script src="gather-data/rung3long.js" onerror="void 0"></script>
+<!-- rung 3's first setup (start 2, cost 40; 256 and 1024 turns) is kept in gather-data/rung3*.js and
+     still checked by tests/viewer_check.mjs, but no longer shown: ADR 0006 replaced it with one standard game -->
+<script src="gather-data/rung3b.js" onerror="void 0"></script>
 <script>
 "use strict";
 const S = window.HexGatherSim;
 const DATA = window.GATHER_DATA || {};
 const DS_LABEL = { rung1: "One worker", rung2: "Eight workers", rung2long: "Long game, selfish pay", rung2team: "Long game, team pay",
-  rung3: "Buy workers (256 turns)", rung3long: "Buy workers (1024 turns)" };
+  rung3: "Buy workers (256 turns, old)", rung3long: "Buy workers (1024 turns, old)", rung3b: "Buy workers" };
 const DS_NOTE = {
   rung1: "One worker, trained with PPO for about a minute. It delivers slightly more than the scripted bots, which can see the whole map (102 vs 99 on average). Press ▶ You play to try to beat it.",
   rung2: "Eight workers share one trained brain, and each is paid for its own deliveries. In a 256-turn game they out-deliver both bots (506 vs 396 on average) by stripping whole patches. The game ends before that costs them anything.",
   rung2team: "The same maps and 1024 turns, but every worker is paid the team's total. They learn to leave patches alive (about 4 of 4 survive, against under 1 with selfish pay) and beat both the selfish AI and the Greedy bot, though not the Careful bot (1236 vs 1312).",
   rung2long: "Eight workers, 1024 turns, each paid for its own deliveries. Now stripping costs them: most patches die by mid-game, and the Careful bot, which never takes a cell below 4, wins (1312 vs 1154).",
   rung3: "A short game: a new worker barely pays for itself in 256 turns. The trained base buys 1 or 2 workers around turns 50 to 100 and then banks: 201 on average against 185 for never buying and 23 for buying whenever it can afford one. A buy-to-5 rule tuned for these workers ties it (204).",
+  rung3b: "The standard buying game: start with 1 worker, 1024 turns, a worker costs 20, three patches. Buying pays, up to a point. With these trained workers the best fixed rule is to stop at 4 (841 on average). Never buying gets 367, and buying whenever you can afford one (red) fills the map with about 28 workers that strip all 3 patches dead in the first quarter and bank 58. The trained base buys about 4 workers in the first 250 turns, then stops, and sizes its workforce to the map (about 4 on poor maps, 6 on rich ones): 893. In ▶ You run the base your workers are Careful bots, which never kill a patch. For them the best number is about 8 (896), and past that each extra worker brings back less than its cost.",
   rung3long: "A long game: buying pays. The trained base buys about 4 workers, mostly before turn 250, and then banks: 1073 on average against 662 for never buying. Buying whenever it can afford one (red) fills all 16 slots, and these trained workers strip every patch dead by mid-game: 349. The trained base still lets about half the patches die late in the game.",
 };
 // rung 3 notes are filled from experiments/.../README by the record step; fallback text here
@@ -193,9 +195,10 @@ function buildAll() {
   $("#dsNote").textContent = DS_NOTE[st.ds] || DS_NOTE3[st.ds] || "";
   if (econ()) {
     $("#scoreRule").textContent = `Score = minerals in the bank after ${T} turns.`;
-    $("#econRule").innerHTML = `<b>New here: the base can buy workers.</b> It starts with ${ds.cfg.n_start} and may spend ` +
+    $("#econRule").innerHTML = `<b>New here: the base can buy workers.</b> It starts with ${ds.cfg.n_start} worker${ds.cfg.n_start === 1 ? "" : "s"} and may spend ` +
       `<b>${ds.cfg.worker_cost}</b> from the bank on another (up to ${ds.cfg.n_workers}). A bought worker only pays off if it ` +
-      `brings back more than ${ds.cfg.worker_cost} before the game ends, and more workers press harder on the same patches.`;
+      `brings back more than ${ds.cfg.worker_cost} before the game ends, and the map's ${ds.cfg.n_patches} patches only regrow so fast: ` +
+      `past some number, one more worker brings back less than it costs, or strips a patch dead.`;
   } else {
     $("#scoreRule").textContent = `Score = minerals delivered in ${T} turns.`; $("#econRule").textContent = "";
   }
@@ -228,7 +231,7 @@ function timelines() {
   for (const a of agents()) {
     const run = m.runs[a], g = new S.Game(ds.cfg, m), W = g.W, w = [], p = [];
     for (let t = 0; t < T; t++) {
-      const acts = []; for (let k = 0; k < W; k++) acts.push(+run.actions[k * T + t]);
+      const acts = []; for (let k = 0; k < W; k++) acts.push(+(run.actions[k * T + t] || 0));
       g.step(acts, run.buys && run.buys[t] === "1");
       w.push(g.nAlive()); p.push(g.patchesAlive());
     }
@@ -255,7 +258,7 @@ function restart() {
 // ------------------------------------------------------------------ stepping
 function recordedActions(game, run) {
   const T = dataset().cfg.T, acts = [];
-  for (let w = 0; w < game.W; w++) acts.push(+run.actions[w * T + game.t]);
+  for (let w = 0; w < game.W; w++) acts.push(+(run.actions[w * T + game.t] || 0));
   return acts;
 }
 function nextMove() {
@@ -557,7 +560,8 @@ window.__gatherSelfTest = function () {
         st.who = a; buildAll();
         while (!st.game.done()) doStep(...nextMove());
         draw(); updStats(); drawCharts();
-        out.push([ds, mi, a, +(econ() ? st.game.bank : st.game.delivered).toFixed(3), scoreOf(m.runs[a])]);
+        out.push([ds, mi, a, +(econ() ? st.game.bank : st.game.delivered).toFixed(3), scoreOf(m.runs[a]),
+                  m.runs[a].delivered[DATA[ds].cfg.T - 1]]);
       }
     });
   }
@@ -571,7 +575,7 @@ window.__gatherSelfTest = function () {
   if (eds) {
     st.ds = eds; st.mapI = 0; st.who = "you"; buildAll();
     while (!st.game.done()) { if (st.game.nAlive() < 3 && st.game.canBuy()) st.buyNext = true; doStep(...nextMove()); }
-    out.push(["buyplay", st.game.t, +st.game.bank.toFixed(3), st.game.bought]);
+    out.push(["buyplay", st.game.t, +st.game.bank.toFixed(3), st.game.bought, Math.max(0, 3 - (DATA[eds].cfg.n_start || 0))]);
   }
   st.ds = Object.keys(DATA)[0]; st.mapI = 0; st.who = "ppo"; buildAll();
   return out;

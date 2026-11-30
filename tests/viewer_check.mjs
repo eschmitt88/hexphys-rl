@@ -27,7 +27,7 @@ for (const [name, ds] of Object.entries(ctx.window.GATHER_DATA)) {
       const g = new Game(ds.cfg, m);
       let maxErr = 0, buyErr = 0;
       for (let t = 0; t < T; t++) {
-        const acts = []; for (let w = 0; w < W; w++) acts.push(+run.actions[w * T + t]);
+        const acts = []; for (let w = 0; w < W; w++) acts.push(+(run.actions[w * T + t] || 0));
         g.step(acts, econ && run.buys[t] === "1");
         maxErr = Math.max(maxErr, Math.abs(g.delivered - run.delivered[t]));
         if (econ) {

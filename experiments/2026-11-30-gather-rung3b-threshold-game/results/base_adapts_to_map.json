@@ -1,0 +1,31 @@
+{
+ "corr_workers_stock0": 0.653,
+ "poor": {
+  "ppo": 673.2,
+  "rule:3:0": 650.9,
+  "rule:4:0": 638.9,
+  "rule:5:0": 562.4,
+  "rule:6:0": 484.9,
+  "ppo_workers": 4.2,
+  "stock0": 251.9
+ },
+ "mid": {
+  "ppo": 883.1,
+  "rule:3:0": 762.6,
+  "rule:4:0": 862.7,
+  "rule:5:0": 835.2,
+  "rule:6:0": 756.5,
+  "ppo_workers": 5.17,
+  "stock0": 352.3
+ },
+ "rich": {
+  "ppo": 1102.5,
+  "rule:3:0": 844.9,
+  "rule:4:0": 1004.4,
+  "rule:5:0": 1085.5,
+  "rule:6:0": 1060.9,
+  "ppo_workers": 6.11,
+  "stock0": 465.9
+ },
+ "oracle_best_fixed_N_per_map": 950.5
+}

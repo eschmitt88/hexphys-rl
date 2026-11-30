@@ -1,1 +1,1198 @@
-{}
+{
+ "short": {
+  "base": {
+   "ppo/ppo": {
+    "delivered": {
+     "mean": 256.46,
+     "std": 75.631
+    },
+    "bank": {
+     "mean": 200.796,
+     "std": 52.074
+    },
+    "workers": {
+     "mean": 3.392,
+     "std": 0.767
+    },
+    "bought": {
+     "mean": 1.392,
+     "std": 0.767
+    },
+    "stock_frac": {
+     "mean": 0.948,
+     "std": 0.145
+    },
+    "patches_alive": {
+     "mean": 3.876,
+     "std": 0.336
+    },
+    "from_regrowth": {
+     "mean": 241.299,
+     "std": 42.002
+    },
+    "gather_res_mean": 5.201,
+    "gather_empties_frac": 0.166,
+    "gather_empties_frac_last20pct": 0.247,
+    "workers_by_quarter": [
+     2.39,
+     3.36,
+     3.39,
+     3.39
+    ],
+    "patches_alive_by_quarter": [
+     4.0,
+     3.98,
+     3.93,
+     3.88
+    ],
+    "frac_games_buying": 0.905,
+    "first_buy_turn_mean": 61.5,
+    "last_buy_turn_mean": 79.8,
+    "buys_by_quarter": [
+     0.39,
+     0.97,
+     0.03,
+     0.0
+    ]
+   },
+   "ppo/never": {
+    "delivered": {
+     "mean": 185.375,
+     "std": 36.236
+    },
+    "bank": {
+     "mean": 185.375,
+     "std": 36.236
+    },
+    "workers": {
+     "mean": 2.0,
+     "std": 0.0
+    },
+    "bought": {
+     "mean": 0.0,
+     "std": 0.0
+    },
+    "stock_frac": {
+     "mean": 1.098,
+     "std": 0.085
+    },
+    "patches_alive": {
+     "mean": 3.975,
+     "std": 0.157
+    },
+    "from_regrowth": {
+     "mean": 238.635,
+     "std": 39.979
+    },
+    "gather_res_mean": 5.337,
+    "gather_empties_frac": 0.145,
+    "gather_empties_frac_last20pct": 0.236,
+    "workers_by_quarter": [
+     2.0,
+     2.0,
+     2.0,
+     2.0
+    ],
+    "patches_alive_by_quarter": [
+     4.0,
+     3.99,
+     3.98,
+     3.97
+    ],
+    "frac_games_buying": 0.0,
+    "first_buy_turn_mean": null,
+    "last_buy_turn_mean": null,
+    "buys_by_quarter": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "ppo/asap": {
+    "delivered": {
+     "mean": 378.585,
+     "std": 119.506
+    },
+    "bank": {
+     "mean": 23.429,
+     "std": 21.232
+    },
+    "workers": {
+     "mean": 10.879,
+     "std": 2.844
+    },
+    "bought": {
+     "mean": 8.879,
+     "std": 2.844
+    },
+    "stock_frac": {
+     "mean": 0.629,
+     "std": 0.245
+    },
+    "patches_alive": {
+     "mean": 3.119,
+     "std": 0.925
+    },
+    "from_regrowth": {
+     "mean": 237.691,
+     "std": 41.51
+    },
+    "gather_res_mean": 5.024,
+    "gather_empties_frac": 0.189,
+    "gather_empties_frac_last20pct": 0.256,
+    "workers_by_quarter": [
+     2.83,
+     4.81,
+     7.51,
+     10.88
+    ],
+    "patches_alive_by_quarter": [
+     4.0,
+     3.95,
+     3.69,
+     3.12
+    ],
+    "frac_games_buying": 1.0,
+    "first_buy_turn_mean": 54.9,
+    "last_buy_turn_mean": 244.4,
+    "buys_by_quarter": [
+     0.83,
+     1.98,
+     2.7,
+     3.37
+    ]
+   },
+   "ppo/rule:5:150": {
+    "delivered": {
+     "mean": 285.468,
+     "std": 82.066
+    },
+    "bank": {
+     "mean": 203.984,
+     "std": 56.408
+    },
+    "workers": {
+     "mean": 4.037,
+     "std": 0.732
+    },
+    "bought": {
+     "mean": 2.037,
+     "std": 0.732
+    },
+    "stock_frac": {
+     "mean": 0.872,
+     "std": 0.173
+    },
+    "patches_alive": {
+     "mean": 3.789,
+     "std": 0.456
+    },
+    "from_regrowth": {
+     "mean": 240.844,
+     "std": 42.342
+    },
+    "gather_res_mean": 5.178,
+    "gather_empties_frac": 0.172,
+    "gather_empties_frac_last20pct": 0.252,
+    "workers_by_quarter": [
+     2.83,
+     4.04,
+     4.04,
+     4.04
+    ],
+    "patches_alive_by_quarter": [
+     4.0,
+     3.96,
+     3.88,
+     3.79
+    ],
+    "frac_games_buying": 0.991,
+    "first_buy_turn_mean": 54.4,
+    "last_buy_turn_mean": 87.6,
+    "buys_by_quarter": [
+     0.83,
+     1.21,
+     0.0,
+     0.0
+    ]
+   },
+   "careful/ppo": {
+    "delivered": {
+     "mean": 230.255,
+     "std": 63.139
+    },
+    "bank": {
+     "mean": 180.294,
+     "std": 43.349
+    },
+    "workers": {
+     "mean": 3.249,
+     "std": 0.702
+    },
+    "bought": {
+     "mean": 1.249,
+     "std": 0.702
+    },
+    "stock_frac": {
+     "mean": 1.163,
+     "std": 0.098
+    },
+    "patches_alive": {
+     "mean": 4.0,
+     "std": 0.0
+    },
+    "from_regrowth": {
+     "mean": 302.916,
+     "std": 49.966
+    },
+    "gather_res_mean": 7.779,
+    "gather_empties_frac": 0.0,
+    "gather_empties_frac_last20pct": 0.0,
+    "workers_by_quarter": [
+     2.17,
+     3.2,
+     3.25,
+     3.25
+    ],
+    "patches_alive_by_quarter": [
+     4.0,
+     4.0,
+     4.0,
+     4.0
+    ],
+    "frac_games_buying": 0.891,
+    "first_buy_turn_mean": 67.8,
+    "last_buy_turn_mean": 82.3,
+    "buys_by_quarter": [
+     0.17,
+     1.03,
+     0.05,
+     0.0
+    ]
+   },
+   "careful/never": {
+    "delivered": {
+     "mean": 173.617,
+     "std": 33.296
+    },
+    "bank": {
+     "mean": 173.617,
+     "std": 33.296
+    },
+    "workers": {
+     "mean": 2.0,
+     "std": 0.0
+    },
+    "bought": {
+     "mean": 0.0,
+     "std": 0.0
+    },
+    "stock_frac": {
+     "mean": 1.238,
+     "std": 0.073
+    },
+    "patches_alive": {
+     "mean": 4.0,
+     "std": 0.0
+    },
+    "from_regrowth": {
+     "mean": 282.436,
+     "std": 41.97
+    },
+    "gather_res_mean": 7.885,
+    "gather_empties_frac": 0.0,
+    "gather_empties_frac_last20pct": 0.0,
+    "workers_by_quarter": [
+     2.0,
+     2.0,
+     2.0,
+     2.0
+    ],
+    "patches_alive_by_quarter": [
+     4.0,
+     4.0,
+     4.0,
+     4.0
+    ],
+    "frac_games_buying": 0.0,
+    "first_buy_turn_mean": null,
+    "last_buy_turn_mean": null,
+    "buys_by_quarter": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "careful/asap": {
+    "delivered": {
+     "mean": 283.991,
+     "std": 68.803
+    },
+    "bank": {
+     "mean": 22.194,
+     "std": 12.698
+    },
+    "workers": {
+     "mean": 8.545,
+     "std": 1.806
+    },
+    "bought": {
+     "mean": 6.545,
+     "std": 1.806
+    },
+    "stock_frac": {
+     "mean": 0.999,
+     "std": 0.118
+    },
+    "patches_alive": {
+     "mean": 4.0,
+     "std": 0.0
+    },
+    "from_regrowth": {
+     "mean": 283.608,
+     "std": 42.684
+    },
+    "gather_res_mean": 8.349,
+    "gather_empties_frac": 0.0,
+    "gather_empties_frac_last20pct": 0.0,
+    "workers_by_quarter": [
+     2.66,
+     4.36,
+     6.11,
+     8.54
+    ],
+    "patches_alive_by_quarter": [
+     4.0,
+     4.0,
+     4.0,
+     4.0
+    ],
+    "frac_games_buying": 1.0,
+    "first_buy_turn_mean": 60.1,
+    "last_buy_turn_mean": 245.1,
+    "buys_by_quarter": [
+     0.66,
+     1.7,
+     1.75,
+     2.44
+    ]
+   },
+   "careful/rule:3:150": {
+    "delivered": {
+     "mean": 222.23,
+     "std": 43.57
+    },
+    "bank": {
+     "mean": 182.66,
+     "std": 42.547
+    },
+    "workers": {
+     "mean": 2.989,
+     "std": 0.103
+    },
+    "bought": {
+     "mean": 0.989,
+     "std": 0.103
+    },
+    "stock_frac": {
+     "mean": 1.135,
+     "std": 0.079
+    },
+    "patches_alive": {
+     "mean": 4.0,
+     "std": 0.0
+    },
+    "from_regrowth": {
+     "mean": 284.739,
+     "std": 42.711
+    },
+    "gather_res_mean": 8.276,
+    "gather_empties_frac": 0.0,
+    "gather_empties_frac_last20pct": 0.0,
+    "workers_by_quarter": [
+     2.66,
+     2.99,
+     2.99,
+     2.99
+    ],
+    "patches_alive_by_quarter": [
+     4.0,
+     4.0,
+     4.0,
+     4.0
+    ],
+    "frac_games_buying": 0.989,
+    "first_buy_turn_mean": 59.6,
+    "last_buy_turn_mean": 59.6,
+    "buys_by_quarter": [
+     0.66,
+     0.33,
+     0.0,
+     0.0
+    ]
+   },
+   "strip/never": {
+    "delivered": {
+     "mean": 163.37,
+     "std": 28.494
+    },
+    "bank": {
+     "mean": 163.37,
+     "std": 28.494
+    },
+    "workers": {
+     "mean": 2.0,
+     "std": 0.0
+    },
+    "bought": {
+     "mean": 0.0,
+     "std": 0.0
+    },
+    "stock_frac": {
+     "mean": 1.111,
+     "std": 0.076
+    },
+    "patches_alive": {
+     "mean": 3.954,
+     "std": 0.214
+    },
+    "from_regrowth": {
+     "mean": 216.138,
+     "std": 37.593
+    },
+    "gather_res_mean": 4.845,
+    "gather_empties_frac": 0.218,
+    "gather_empties_frac_last20pct": 0.251,
+    "workers_by_quarter": [
+     2.0,
+     2.0,
+     2.0,
+     2.0
+    ],
+    "patches_alive_by_quarter": [
+     4.0,
+     4.0,
+     3.98,
+     3.95
+    ],
+    "frac_games_buying": 0.0,
+    "first_buy_turn_mean": null,
+    "last_buy_turn_mean": null,
+    "buys_by_quarter": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "strip/asap": {
+    "delivered": {
+     "mean": 247.015,
+     "std": 57.057
+    },
+    "bank": {
+     "mean": 21.156,
+     "std": 13.74
+    },
+    "workers": {
+     "mean": 7.646,
+     "std": 1.465
+    },
+    "bought": {
+     "mean": 5.646,
+     "std": 1.465
+    },
+    "stock_frac": {
+     "mean": 0.939,
+     "std": 0.119
+    },
+    "patches_alive": {
+     "mean": 3.843,
+     "std": 0.383
+    },
+    "from_regrowth": {
+     "mean": 221.299,
+     "std": 40.622
+    },
+    "gather_res_mean": 4.982,
+    "gather_empties_frac": 0.164,
+    "gather_empties_frac_last20pct": 0.153,
+    "workers_by_quarter": [
+     2.54,
+     4.1,
+     5.63,
+     7.65
+    ],
+    "patches_alive_by_quarter": [
+     4.0,
+     3.99,
+     3.93,
+     3.84
+    ],
+    "frac_games_buying": 1.0,
+    "first_buy_turn_mean": 65.0,
+    "last_buy_turn_mean": 244.9,
+    "buys_by_quarter": [
+     0.54,
+     1.56,
+     1.54,
+     2.01
+    ]
+   },
+   "strip/rule:3:150": {
+    "delivered": {
+     "mean": 200.235,
+     "std": 37.727
+    },
+    "bank": {
+     "mean": 161.016,
+     "std": 36.053
+    },
+    "workers": {
+     "mean": 2.98,
+     "std": 0.138
+    },
+    "bought": {
+     "mean": 0.98,
+     "std": 0.138
+    },
+    "stock_frac": {
+     "mean": 1.039,
+     "std": 0.089
+    },
+    "patches_alive": {
+     "mean": 3.924,
+     "std": 0.273
+    },
+    "from_regrowth": {
+     "mean": 220.824,
+     "std": 39.624
+    },
+    "gather_res_mean": 4.881,
+    "gather_empties_frac": 0.186,
+    "gather_empties_frac_last20pct": 0.214,
+    "workers_by_quarter": [
+     2.54,
+     2.98,
+     2.98,
+     2.98
+    ],
+    "patches_alive_by_quarter": [
+     4.0,
+     4.0,
+     3.97,
+     3.92
+    ],
+    "frac_games_buying": 0.98,
+    "first_buy_turn_mean": 64.1,
+    "last_buy_turn_mean": 64.1,
+    "buys_by_quarter": [
+     0.54,
+     0.44,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "long": {
+  "base": {
+   "ppo/ppo": {
+    "delivered": {
+     "mean": 1227.544,
+     "std": 244.451
+    },
+    "bank": {
+     "mean": 1073.442,
+     "std": 209.921
+    },
+    "workers": {
+     "mean": 5.853,
+     "std": 1.406
+    },
+    "bought": {
+     "mean": 3.853,
+     "std": 1.406
+    },
+    "stock_frac": {
+     "mean": 0.253,
+     "std": 0.201
+    },
+    "patches_alive": {
+     "mean": 2.195,
+     "std": 1.604
+    },
+    "from_regrowth": {
+     "mean": 887.802,
+     "std": 180.847
+    },
+    "gather_res_mean": 3.649,
+    "gather_empties_frac": 0.348,
+    "gather_empties_frac_last20pct": 0.564,
+    "workers_by_quarter": [
+     5.34,
+     5.79,
+     5.83,
+     5.85
+    ],
+    "patches_alive_by_quarter": [
+     3.94,
+     3.66,
+     3.04,
+     2.2
+    ],
+    "frac_games_buying": 0.999,
+    "first_buy_turn_mean": 76.7,
+    "last_buy_turn_mean": 245.7,
+    "buys_by_quarter": [
+     3.34,
+     0.45,
+     0.04,
+     0.02
+    ]
+   },
+   "ppo/never": {
+    "delivered": {
+     "mean": 661.713,
+     "std": 103.171
+    },
+    "bank": {
+     "mean": 661.713,
+     "std": 103.171
+    },
+    "workers": {
+     "mean": 2.0,
+     "std": 0.0
+    },
+    "bought": {
+     "mean": 0.0,
+     "std": 0.0
+    },
+    "stock_frac": {
+     "mean": 1.052,
+     "std": 0.135
+    },
+    "patches_alive": {
+     "mean": 3.983,
+     "std": 0.128
+    },
+    "from_regrowth": {
+     "mean": 693.22,
+     "std": 88.585
+    },
+    "gather_res_mean": 4.111,
+    "gather_empties_frac": 0.261,
+    "gather_empties_frac_last20pct": 0.318,
+    "workers_by_quarter": [
+     2.0,
+     2.0,
+     2.0,
+     2.0
+    ],
+    "patches_alive_by_quarter": [
+     3.99,
+     3.99,
+     3.99,
+     3.98
+    ],
+    "frac_games_buying": 0.0,
+    "first_buy_turn_mean": null,
+    "last_buy_turn_mean": null,
+    "buys_by_quarter": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "ppo/asap": {
+    "delivered": {
+     "mean": 907.073,
+     "std": 200.412
+    },
+    "bank": {
+     "mean": 349.144,
+     "std": 196.422
+    },
+    "workers": {
+     "mean": 15.948,
+     "std": 0.373
+    },
+    "bought": {
+     "mean": 13.948,
+     "std": 0.373
+    },
+    "stock_frac": {
+     "mean": 0.019,
+     "std": 0.005
+    },
+    "patches_alive": {
+     "mean": 0.0,
+     "std": 0.0
+    },
+    "from_regrowth": {
+     "mean": 454.382,
+     "std": 113.024
+    },
+    "gather_res_mean": 2.441,
+    "gather_empties_frac": 0.605,
+    "gather_empties_frac_last20pct": 1.0,
+    "workers_by_quarter": [
+     10.84,
+     15.87,
+     15.92,
+     15.95
+    ],
+    "patches_alive_by_quarter": [
+     3.45,
+     0.37,
+     0.0,
+     0.0
+    ],
+    "frac_games_buying": 1.0,
+    "first_buy_turn_mean": 56.4,
+    "last_buy_turn_mean": 362.4,
+    "buys_by_quarter": [
+     8.84,
+     5.03,
+     0.05,
+     0.03
+    ]
+   },
+   "ppo/rule:5:300": {
+    "delivered": {
+     "mean": 1149.349,
+     "std": 210.209
+    },
+    "bank": {
+     "mean": 1029.349,
+     "std": 210.209
+    },
+    "workers": {
+     "mean": 5.0,
+     "std": 0.0
+    },
+    "bought": {
+     "mean": 3.0,
+     "std": 0.0
+    },
+    "stock_frac": {
+     "mean": 0.389,
+     "std": 0.266
+    },
+    "patches_alive": {
+     "mean": 2.721,
+     "std": 1.557
+    },
+    "from_regrowth": {
+     "mean": 890.553,
+     "std": 210.119
+    },
+    "gather_res_mean": 3.715,
+    "gather_empties_frac": 0.335,
+    "gather_empties_frac_last20pct": 0.49,
+    "workers_by_quarter": [
+     5.0,
+     5.0,
+     5.0,
+     5.0
+    ],
+    "patches_alive_by_quarter": [
+     3.91,
+     3.57,
+     3.12,
+     2.72
+    ],
+    "frac_games_buying": 1.0,
+    "first_buy_turn_mean": 56.4,
+    "last_buy_turn_mean": 129.0,
+    "buys_by_quarter": [
+     3.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "careful/ppo": {
+    "delivered": {
+     "mean": 1230.844,
+     "std": 207.539
+    },
+    "bank": {
+     "mean": 1001.313,
+     "std": 181.877
+    },
+    "workers": {
+     "mean": 7.738,
+     "std": 1.624
+    },
+    "bought": {
+     "mean": 5.738,
+     "std": 1.624
+    },
+    "stock_frac": {
+     "mean": 0.947,
+     "std": 0.093
+    },
+    "patches_alive": {
+     "mean": 4.0,
+     "std": 0.0
+    },
+    "from_regrowth": {
+     "mean": 1202.254,
+     "std": 185.734
+    },
+    "gather_res_mean": 7.281,
+    "gather_empties_frac": 0.0,
+    "gather_empties_frac_last20pct": 0.0,
+    "workers_by_quarter": [
+     5.95,
+     7.27,
+     7.51,
+     7.74
+    ],
+    "patches_alive_by_quarter": [
+     4.0,
+     4.0,
+     4.0,
+     4.0
+    ],
+    "frac_games_buying": 1.0,
+    "first_buy_turn_mean": 77.8,
+    "last_buy_turn_mean": 495.5,
+    "buys_by_quarter": [
+     3.95,
+     1.32,
+     0.24,
+     0.23
+    ]
+   },
+   "careful/never": {
+    "delivered": {
+     "mean": 661.484,
+     "std": 117.535
+    },
+    "bank": {
+     "mean": 661.484,
+     "std": 117.535
+    },
+    "workers": {
+     "mean": 2.0,
+     "std": 0.0
+    },
+    "bought": {
+     "mean": 0.0,
+     "std": 0.0
+    },
+    "stock_frac": {
+     "mean": 1.305,
+     "std": 0.091
+    },
+    "patches_alive": {
+     "mean": 4.0,
+     "std": 0.0
+    },
+    "from_regrowth": {
+     "mean": 800.286,
+     "std": 118.319
+    },
+    "gather_res_mean": 7.307,
+    "gather_empties_frac": 0.0,
+    "gather_empties_frac_last20pct": 0.0,
+    "workers_by_quarter": [
+     2.0,
+     2.0,
+     2.0,
+     2.0
+    ],
+    "patches_alive_by_quarter": [
+     4.0,
+     4.0,
+     4.0,
+     4.0
+    ],
+    "frac_games_buying": 0.0,
+    "first_buy_turn_mean": null,
+    "last_buy_turn_mean": null,
+    "buys_by_quarter": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "careful/asap": {
+    "delivered": {
+     "mean": 1331.642,
+     "std": 242.391
+    },
+    "bank": {
+     "mean": 771.681,
+     "std": 242.267
+    },
+    "workers": {
+     "mean": 15.999,
+     "std": 0.031
+    },
+    "bought": {
+     "mean": 13.999,
+     "std": 0.031
+    },
+    "stock_frac": {
+     "mean": 0.842,
+     "std": 0.108
+    },
+    "patches_alive": {
+     "mean": 3.999,
+     "std": 0.031
+    },
+    "from_regrowth": {
+     "mean": 1252.122,
+     "std": 210.255
+    },
+    "gather_res_mean": 7.206,
+    "gather_empties_frac": 0.0,
+    "gather_empties_frac_last20pct": 0.0,
+    "workers_by_quarter": [
+     8.18,
+     15.31,
+     15.99,
+     16.0
+    ],
+    "patches_alive_by_quarter": [
+     4.0,
+     4.0,
+     4.0,
+     4.0
+    ],
+    "frac_games_buying": 1.0,
+    "first_buy_turn_mean": 60.1,
+    "last_buy_turn_mean": 483.8,
+    "buys_by_quarter": [
+     6.18,
+     7.13,
+     0.68,
+     0.01
+    ]
+   },
+   "careful/rule:8:300": {
+    "delivered": {
+     "mean": 1212.82,
+     "std": 185.664
+    },
+    "bank": {
+     "mean": 972.82,
+     "std": 185.664
+    },
+    "workers": {
+     "mean": 8.0,
+     "std": 0.0
+    },
+    "bought": {
+     "mean": 6.0,
+     "std": 0.0
+    },
+    "stock_frac": {
+     "mean": 0.935,
+     "std": 0.104
+    },
+    "patches_alive": {
+     "mean": 3.999,
+     "std": 0.031
+    },
+    "from_regrowth": {
+     "mean": 1181.379,
+     "std": 169.221
+    },
+    "gather_res_mean": 7.472,
+    "gather_empties_frac": 0.0,
+    "gather_empties_frac_last20pct": 0.0,
+    "workers_by_quarter": [
+     7.38,
+     8.0,
+     8.0,
+     8.0
+    ],
+    "patches_alive_by_quarter": [
+     4.0,
+     4.0,
+     4.0,
+     4.0
+    ],
+    "frac_games_buying": 1.0,
+    "first_buy_turn_mean": 60.1,
+    "last_buy_turn_mean": 249.8,
+    "buys_by_quarter": [
+     5.38,
+     0.62,
+     0.0,
+     0.0
+    ]
+   },
+   "strip/never": {
+    "delivered": {
+     "mean": 572.48,
+     "std": 91.785
+    },
+    "bank": {
+     "mean": 572.48,
+     "std": 91.785
+    },
+    "workers": {
+     "mean": 2.0,
+     "std": 0.0
+    },
+    "bought": {
+     "mean": 0.0,
+     "std": 0.0
+    },
+    "stock_frac": {
+     "mean": 1.018,
+     "std": 0.13
+    },
+    "patches_alive": {
+     "mean": 3.923,
+     "std": 0.274
+    },
+    "from_regrowth": {
+     "mean": 583.932,
+     "std": 95.377
+    },
+    "gather_res_mean": 3.878,
+    "gather_empties_frac": 0.272,
+    "gather_empties_frac_last20pct": 0.302,
+    "workers_by_quarter": [
+     2.0,
+     2.0,
+     2.0,
+     2.0
+    ],
+    "patches_alive_by_quarter": [
+     3.93,
+     3.95,
+     3.92,
+     3.92
+    ],
+    "frac_games_buying": 0.0,
+    "first_buy_turn_mean": null,
+    "last_buy_turn_mean": null,
+    "buys_by_quarter": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "strip/asap": {
+    "delivered": {
+     "mean": 1135.956,
+     "std": 199.801
+    },
+    "bank": {
+     "mean": 576.112,
+     "std": 199.311
+    },
+    "workers": {
+     "mean": 15.996,
+     "std": 0.125
+    },
+    "bought": {
+     "mean": 13.996,
+     "std": 0.125
+    },
+    "stock_frac": {
+     "mean": 0.312,
+     "std": 0.151
+    },
+    "patches_alive": {
+     "mean": 3.562,
+     "std": 0.625
+    },
+    "from_regrowth": {
+     "mean": 824.319,
+     "std": 179.195
+    },
+    "gather_res_mean": 3.663,
+    "gather_empties_frac": 0.213,
+    "gather_empties_frac_last20pct": 0.259,
+    "workers_by_quarter": [
+     7.25,
+     14.71,
+     15.98,
+     16.0
+    ],
+    "patches_alive_by_quarter": [
+     3.78,
+     3.66,
+     3.46,
+     3.56
+    ],
+    "frac_games_buying": 1.0,
+    "first_buy_turn_mean": 65.0,
+    "last_buy_turn_mean": 537.4,
+    "buys_by_quarter": [
+     5.25,
+     7.46,
+     1.27,
+     0.02
+    ]
+   },
+   "strip/rule:8:300": {
+    "delivered": {
+     "mean": 1015.181,
+     "std": 158.578
+    },
+    "bank": {
+     "mean": 775.181,
+     "std": 158.578
+    },
+    "workers": {
+     "mean": 8.0,
+     "std": 0.0
+    },
+    "bought": {
+     "mean": 6.0,
+     "std": 0.0
+    },
+    "stock_frac": {
+     "mean": 0.525,
+     "std": 0.191
+    },
+    "patches_alive": {
+     "mean": 3.741,
+     "std": 0.524
+    },
+    "from_regrowth": {
+     "mean": 805.162,
+     "std": 155.473
+    },
+    "gather_res_mean": 3.819,
+    "gather_empties_frac": 0.206,
+    "gather_empties_frac_last20pct": 0.241,
+    "workers_by_quarter": [
+     6.97,
+     8.0,
+     8.0,
+     8.0
+    ],
+    "patches_alive_by_quarter": [
+     3.79,
+     3.73,
+     3.66,
+     3.74
+    ],
+    "frac_games_buying": 1.0,
+    "first_buy_turn_mean": 65.0,
+    "last_buy_turn_mean": 277.5,
+    "buys_by_quarter": [
+     4.97,
+     1.03,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ }
+}

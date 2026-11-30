@@ -1,2 +1,55 @@
-# Rung 3: the base buys workers or banks minerals
+# Rung 3: the base spends banked minerals on workers (hexgather/ppo.py --run <name>)
+# Score = minerals in the bank at the end = delivered - 40 x workers bought.
 seed: 42
+env:              # hexgather/env.py EnvConfig; unset fields use the defaults there
+  R: 10
+  obs_k: 4
+  T: 256
+  n_workers: 16   # cap: worker slots
+  n_start: 2      # alive at t=0
+  worker_cost: 40 # tuned with scripted players (log.md): never-buy and buy-ASAP both clearly beatable at T=1024
+  n_patches: 4
+  growth: 0.01
+  seed_rate: 0.005
+  reward_mode: own  # workers paid their own drop-offs (as rung 2); the base is paid the bank change
+ppo:
+  n_envs: 512
+  n_steps: 64
+  total_steps: 160000000   # worker-slot steps (16 slots x env steps)
+  hidden: 256
+  lr: 0.0003
+  gamma: 0.995
+  lam: 0.95
+  clip: 0.2
+  n_epochs: 4
+  n_minibatches: 8
+  vf_coef: 0.5
+  ent_coef: 0.01
+  max_grad_norm: 0.5
+  log_every: 5
+base:             # the buy/bank head: MLP on env.base_obs(), updated once per finished game
+  hidden: 64
+  every: 16       # the trained base reconsiders every 16 turns (per-turn decisions drifted: "buy now or next turn" has no signal)
+  lr: 0.0003
+  v_lr: 0.001     # value head learns faster than the policy
+  reward_scale: 0.01  # base reward = bank change / 100, so returns stay O(10)
+  init_buy_bias: -2.0  # initial P(buy) ~12% per decision: a 50/50 start buys to the cap
+  warmup: 2       # games of value-only training before the buy policy moves
+  n_epochs: 8
+  ent_coef: 0.01
+  n_minibatches: 4
+  # advantage = exact undiscounted return-to-go over the whole game minus V (see log.md: rollout-truncated
+  # GAE could not see a worker's payback and every variant collapsed to never-buy)
+eval:
+  n_maps: 1024
+  seed: 777       # held-out maps (training uses seed*1e6 + k; rule tuning used 555)
+  settings:
+    base: {}
+runs:
+  short:
+    ppo: {init_workers: experiments/2026-11-30-gather-rung2-shared-workers/results/own/policy.pt}
+    eval: {rule: "rule:3:150", ppo_rule: "rule:5:150"}  # rules tuned on seed-555 maps for careful / trained workers
+  long:
+    env: {T: 1024}
+    ppo: {total_steps: 320000000, gamma: 0.999, init_workers: experiments/2026-11-30-gather-rung2-shared-workers/results/own_long/policy.pt}
+    eval: {rule: "rule:8:300", ppo_rule: "rule:5:300"}

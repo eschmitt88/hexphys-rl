@@ -1,2 +1,18 @@
 # Log — gather-rung3-buy-workers
 
+- 2026-11-30 ~04:45 UTC: added the economy to `hexgather/env.py` (n_start, worker_cost, bank, buy step 4, `base_obs`), `hexgather/economy.py` (scripted base rules + sweep).
+- Tuning by measurement (512 tuning maps, seed 555, scripted gatherers):
+  - delivered vs a fixed worker count saturates. Careful at T=1024: 1→374, 2→664, 4→1007, 8→1327, 12→1432, 16→1473, 24→1472. At T=256: 1→98, 2→174, 4→292, 8→401, 12→450, 16→473.
+  - cost 30/50/80 with start 2, cap 16: at T=1024 cost 30 lets buy-ASAP come close (976 vs best 1088); cost 50/80 make the short game pure banking.
+  - chose **cost 40, start 2, cap 16**: careful T=1024 never 670 / ASAP 801 / buy-to-8 1001 (best); T=256 never 174 / ASAP 21 / buy-to-3, none in last 150: 184 (best). Strip gatherers: T=1024 never 584 / ASAP 596 / buy-to-7 802.
+- Training attempts (base = 2-action head on `base_obs`, workers warm-started from rung-2 `own` / `own_long`):
+  1. per-turn decision, GAE γ=0.995 λ=0.95: base collapses to never-buy within ~20 updates in both games (long bank 668). A worker's payback is hundreds of turns away; GAE with λ=0.95 can't see it. Killed.
+  2. Monte Carlo returns (γ=λ=1, exactly the final-bank change): long swung buy-to-16 (strippers killed 15.9/16... patches → 0.06/4 alive, bank 455) → buy-to-8 (939) → never (703). Killed. Per-turn "buy now or next turn" has no signal and the drift compounds.
+  3. base reconsiders every 16 turns, value lr 10x, reward /100, 10-update value warm-up: long still collapsed to never-buy (668). The 50/50 initial base buys to the cap, so late buys look bad and an early buy looks neutral (you hit the cap anyway) → P(buy) falls everywhere and no buy samples remain. Killed.
+  4. + initial buy bias −2 (P(buy)≈12% per decision): runs `long`, `long_ent05` (base entropy 0.05) and `short` relaunched.
+  - `long` / `long_ent05` (rollout-level GAE with γ=λ=1) still collapsed to never-buy (bank ~730) from a policy that banked 933. Check with the rung-2 `own_long` workers and scripted bases (256 tuning maps): never 656, buy-to-3 845, buy-to-4 989, **buy-to-6 1102**, buy-to-8 (none in last 300) 986, ASAP 405 (0.004/4 patches alive). Buying early clearly pays. The bias: λ=1 GAE is still truncated at the 64-step rollout and bootstraps from V, so a worker's payback 100+ turns later has to come through a value function that has not learned it, and a buy looks like a bare −40. Killed.
+  5. **The base learns from whole games**: buffers span one episode and the update runs when the game ends, with the exact undiscounted return-to-go (final-bank change) minus V. lr 3e-4, 8 epochs, 2-game value warm-up. The first launch of this had a bug (my rewrite dropped `bopt.step()`, so the base never moved); caught because the base entropy was pinned at exactly its initial 0.368. Fixed and relaunched (`short` 160M, `long` 320M worker-slot steps).
+- Final runs: `short` 228 s (last training game bank 197), `long` 342 s (1080; it peaked at 1161 mid-run, then drifted down slightly as the workers fine-tuned).
+- Re-tuned the scripted rule for the final trained workers (seed 555): short buy-to-5 by turn 106 → 206; long buy-to-5 by turn 724 → 1039 (buy-to-8 877, 0.4/4 patches alive). Added these as `ppo_rule` in the eval.
+- Held-out eval (seed 777, 1024 maps): long trained AI 1073 vs 1029 tuned rule / 662 never / 349 ASAP; short 201 vs 204 / 185 / 23. Recorded viewer data `docs/gather-data/rung3.js`, `rung3long.js` (6 maps, seed 778); `make gather-check` passes (202 episodes, worst drift 9.8e-4; 88 scripted episodes reproduced live by the JS bots).
+- Nothing outlives the session; no runs left running.

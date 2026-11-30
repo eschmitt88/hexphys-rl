@@ -3,5 +3,12 @@ title: "gather-rung3-buy-workers"
 format: html
 ---
 
+Mean final bank (the score) on 1024 held-out maps, with workers and patches alive at the end. See README.md.
+
 ```{python}
+import json
+m = json.load(open("metrics.json"))
+for run in ["short", "long"]:
+    for agent, d in m[run]["base"].items():
+        print(run, agent.ljust(20), round(d["bank"]["mean"]), d["workers"]["mean"], d["patches_alive"]["mean"])
 ```

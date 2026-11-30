@@ -35,8 +35,12 @@ hex map, a base, regrowing mineral patches, and workers that step, pick up and d
 make env
 uv run python -u -m hexgather.ppo --config experiments/2026-11-30-gather-rung1-single-worker/config.yaml
 uv run python -u -m hexgather.evaluate --exp experiments/2026-11-30-gather-rung1-single-worker
-node tests/viewer_check.mjs        # JS viewer rules == Python env
+make gather-check                  # JS viewer rules == Python env; page loads headless
 ```
+
+Rungs so far: 1 one worker; 2 eight workers sharing one policy (a commons problem);
+3 the base spends its bank on more workers (score = the bank at the end, ADR 0005).
+Experiments are under `experiments/2026-11-30-gather-rung*/`.
 
 ## How it's organized
 

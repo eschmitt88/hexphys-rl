@@ -3,7 +3,11 @@
   uv run python -u -m hexgather.ppo --config experiments/<exp>/config.yaml
 
 Every worker is one agent; all agents share one actor-critic MLP on the
-egocentric observation. Episodes are synchronized (all envs share T), so a
+egocentric observation. Rung 3 (env.worker_cost > 0) adds one more agent
+per env, the base: a small actor-critic on env.base_obs() choosing
+bank (0) or buy (1), paid the change in the bank. Its policy loss only
+counts turns where buying is possible; dead worker slots are masked out of
+the worker loss. Episodes are synchronized (all envs share T), so a
 rollout boundary never splits a step and the time-limit is a true terminal
 (time-left is in the observation).
 """
@@ -23,7 +27,7 @@ from .env import N_ACTIONS, EnvConfig, HexGather
 
 
 class ActorCritic(nn.Module):
-    def __init__(self, obs_dim: int, hidden: int = 256):
+    def __init__(self, obs_dim: int, hidden: int = 256, n_actions: int = N_ACTIONS):
         super().__init__()
 
         def layer(i, o, std=math.sqrt(2)):
@@ -33,12 +37,40 @@ class ActorCritic(nn.Module):
             return l
 
         self.pi = nn.Sequential(layer(obs_dim, hidden), nn.ReLU(), layer(hidden, hidden), nn.ReLU(),
-                                layer(hidden, N_ACTIONS, 0.01))
+                                layer(hidden, n_actions, 0.01))
         self.v = nn.Sequential(layer(obs_dim, hidden), nn.ReLU(), layer(hidden, hidden), nn.ReLU(),
                                layer(hidden, 1, 1.0))
 
     def forward(self, x):
         return self.pi(x), self.v(x).squeeze(-1)
+
+
+def masked_ppo_loss(net, o, a, lp_old, adv, ret, pmask, p):
+    """PPO clip loss; pmask selects samples that count for the policy (value uses all with pmask_v)."""
+    logits, v = net(o)
+    dist = torch.distributions.Categorical(logits=logits)
+    lp = dist.log_prob(a)
+    ratio = (lp - lp_old).exp()
+    m = pmask.float()
+    nm = m.sum().clamp(min=1.0)
+    mu = (adv * m).sum() / nm
+    sd = (((adv - mu) ** 2 * m).sum() / nm).sqrt()
+    aa = (adv - mu) / (sd + 1e-8)
+    pl = -(torch.min(ratio * aa, ratio.clamp(1 - p["clip"], 1 + p["clip"]) * aa) * m).sum() / nm
+    ent = (dist.entropy() * m).sum() / nm
+    return pl, v, ent
+
+
+def gae(r, v, last_v, d, gamma, lam):
+    adv = torch.zeros_like(r)
+    g = torch.zeros_like(r[0])
+    for t in reversed(range(r.shape[0])):
+        nv = last_v if t == r.shape[0] - 1 else v[t + 1]
+        nonterm = 1.0 - d[t]
+        delta = r[t] + gamma * nv * nonterm - v[t]
+        g = delta + gamma * lam * nonterm * g
+        adv[t] = g
+    return adv
 
 
 def train(cfg: dict, out_dir: Path, log=print):
@@ -51,9 +83,66 @@ def train(cfg: dict, out_dir: Path, log=print):
     W = ecfg.n_workers
     N = B * W
     D = env.obs_dim
+    econ = ecfg.worker_cost > 0
     net = ActorCritic(D, p["hidden"]).to(dev)
+    if p.get("init_workers"):  # warm start the worker policy from an earlier run
+        net.load_state_dict(torch.load(p["init_workers"], map_location=dev)["state_dict"])
     opt = torch.optim.Adam(net.parameters(), lr=p["lr"], eps=1e-5)
-    total = p["total_steps"]  # agent-steps
+    if econ:
+        bp = cfg.get("base", {})
+        bnet = ActorCritic(HexGather.BASE_OBS_DIM, bp.get("hidden", 64), 2).to(dev)
+        with torch.no_grad():  # start mostly banking, so an early buy is judged against a banking baseline
+            bnet.pi[-1].bias[1] = bp.get("init_buy_bias", 0.0)
+        b_lr, b_vlr = bp.get("lr", p["lr"]), bp.get("v_lr", bp.get("lr", p["lr"]))
+        bopt = torch.optim.Adam([{"params": bnet.pi.parameters(), "lr": b_lr, "base_lr": b_lr},
+                                 {"params": bnet.v.parameters(), "lr": b_vlr, "base_lr": b_vlr}], eps=1e-5)
+        b_rscale = bp.get("reward_scale", ecfg.reward_scale) / ecfg.reward_scale
+        DB = HexGather.BASE_OBS_DIM
+        TT = ecfg.T  # the base learns from whole games: buffers span one episode, not one rollout
+        bb_o = torch.zeros(TT, B, DB, device=dev)
+        bb_a = torch.zeros(TT, B, dtype=torch.long, device=dev)
+        bb_lp = torch.zeros(TT, B, device=dev)
+        bb_r = torch.zeros(TT, B, device=dev)
+        bb_ok = torch.zeros(TT, B, dtype=torch.bool, device=dev)
+        bent = torch.zeros(())
+
+        def base_update():
+            """PPO on one finished game per env, advantage = exact return-to-go (final-bank change) - V."""
+            nonlocal bent
+            ret_all = bb_r.flip(0).cumsum(0).flip(0)  # undiscounted return-to-go
+            xo, xa, xlp = bb_o.view(-1, DB), bb_a.view(-1), bb_lp.view(-1)
+            xret, xok = ret_all.view(-1), bb_ok.view(-1)
+            with torch.no_grad():
+                xv = bnet(xo)[1]
+            xadv = xret - xv
+            nmb = bp.get("n_minibatches", 4)
+            bmb = xo.shape[0] // nmb
+            pol_on = float(n_games >= bp.get("warmup", 0))  # value-only warm-up: no policy step on a blind baseline
+            for _ in range(bp.get("n_epochs", p["n_epochs"])):
+                perm = torch.randperm(xo.shape[0], device=dev)
+                for i in range(nmb):
+                    ix = perm[i * bmb:(i + 1) * bmb]
+                    bl_ok = xok[ix]
+                    logits, v = bnet(xo[ix])
+                    logits = torch.where(bl_ok[:, None], logits, torch.tensor([0.0, -1e9], device=dev))
+                    dist = torch.distributions.Categorical(logits=logits)
+                    ratio = (dist.log_prob(xa[ix]) - xlp[ix]).exp()
+                    mk = bl_ok.float(); nm = mk.sum().clamp(min=1.0)
+                    aa = xadv[ix]
+                    mu = (aa * mk).sum() / nm
+                    sd = (((aa - mu) ** 2 * mk).sum() / nm).sqrt()
+                    aa = (aa - mu) / (sd + 1e-8)
+                    bpl = -(torch.min(ratio * aa, ratio.clamp(1 - p["clip"], 1 + p["clip"]) * aa) * mk).sum() / nm
+                    bent = (dist.entropy() * mk).sum() / nm
+                    bvl = 0.5 * (v - xret[ix]).pow(2).mean()
+                    bloss = pol_on * (bpl - bp.get("ent_coef", p["ent_coef"]) * bent) + p["vf_coef"] * bvl
+                    bopt.zero_grad(set_to_none=True)
+                    bloss.backward()
+                    nn.utils.clip_grad_norm_(bnet.pi.parameters(), p["max_grad_norm"])  # separately, so the
+                    nn.utils.clip_grad_norm_(bnet.v.parameters(), p["max_grad_norm"])   # large-return value grads don't mute the policy
+                    bopt.step()
+    n_games = 0
+    total = p["total_steps"]  # agent-steps (worker slots x env steps)
     n_updates = max(1, total // (nT * N))
     seed_ctr = 1_000_000 * cfg["seed"]
     obs = env.reset(seed_ctr).view(N, D)
@@ -62,6 +151,7 @@ def train(cfg: dict, out_dir: Path, log=print):
     buf_lp = torch.zeros(nT, N, device=dev)
     buf_r = torch.zeros(nT, N, device=dev)
     buf_v = torch.zeros(nT, N, device=dev)
+    buf_m = torch.ones(nT, N, dtype=torch.bool, device=dev)
     buf_d = torch.zeros(nT, device=dev)
     history, ep_stats = [], []
     t0 = time.time()
@@ -70,48 +160,56 @@ def train(cfg: dict, out_dir: Path, log=print):
         frac = 1.0 - upd / n_updates
         for g in opt.param_groups:
             g["lr"] = p["lr"] * frac
+        if econ:
+            for g in bopt.param_groups:
+                g["lr"] = g["base_lr"] * frac
         with torch.no_grad():
             for t in range(nT):
                 logits, v = net(obs)
                 dist = torch.distributions.Categorical(logits=logits)
                 a = dist.sample()
                 buf_o[t], buf_a[t], buf_lp[t], buf_v[t] = obs, a, dist.log_prob(a), v
-                obs, r, done = env.step(a.view(B, W))
+                buf_m[t] = env.alive.view(N)
+                buy = None
+                if econ:
+                    bo_ = env.base_obs()
+                    bl, _ = bnet(bo_)
+                    ok = env.can_buy() & (env.t % bp.get("every", 1) == 0)  # base reconsiders every k turns
+                    bl = torch.where(ok[:, None], bl, torch.tensor([0.0, -1e9], device=dev))
+                    bd = torch.distributions.Categorical(logits=bl)
+                    ba = bd.sample()
+                    tt = env.t
+                    bb_o[tt], bb_a[tt], bb_lp[tt], bb_ok[tt] = bo_, ba, bd.log_prob(ba), ok
+                    buy = ba.bool()
+                obs, r, done = env.step(a.view(B, W), buy)
                 buf_r[t] = r.view(N)
+                if econ:
+                    bb_r[env.t - 1] = env.base_reward * b_rscale
                 buf_d[t] = float(done)
                 if done:
                     s = env.end_stats()
                     ep_stats.append({k: v.mean().item() for k, v in s.items()})
+                    if econ:
+                        with torch.enable_grad():
+                            base_update()
+                        n_games += 1
                     seed_ctr += 1
                     obs = env.reset(seed_ctr)
                 obs = obs.view(N, D)
             _, last_v = net(obs)
-            adv = torch.zeros_like(buf_r)
-            gae = torch.zeros(N, device=dev)
-            for t in reversed(range(nT)):
-                nv = last_v if t == nT - 1 else buf_v[t + 1]
-                nonterm = 1.0 - buf_d[t]
-                delta = buf_r[t] + p["gamma"] * nv * nonterm - buf_v[t]
-                gae = delta + p["gamma"] * p["lam"] * nonterm * gae
-                adv[t] = gae
+            adv = gae(buf_r, buf_v, last_v, buf_d[:, None].expand(nT, N), p["gamma"], p["lam"])
             ret = adv + buf_v
         steps += nT * N
         bo, ba, blp = buf_o.view(-1, D), buf_a.view(-1), buf_lp.view(-1)
-        badv, bret = adv.view(-1), ret.view(-1)
+        badv, bret, bm = adv.view(-1), ret.view(-1), buf_m.view(-1)
         mb = bo.shape[0] // p["n_minibatches"]
         for _ in range(p["n_epochs"]):
             perm = torch.randperm(bo.shape[0], device=dev)
             for i in range(p["n_minibatches"]):
                 ix = perm[i * mb:(i + 1) * mb]
-                logits, v = net(bo[ix])
-                dist = torch.distributions.Categorical(logits=logits)
-                lp = dist.log_prob(ba[ix])
-                ratio = (lp - blp[ix]).exp()
-                aa = badv[ix]
-                aa = (aa - aa.mean()) / (aa.std() + 1e-8)
-                pl = -torch.min(ratio * aa, ratio.clamp(1 - p["clip"], 1 + p["clip"]) * aa).mean()
-                vl = 0.5 * (v - bret[ix]).pow(2).mean()
-                ent = dist.entropy().mean()
+                m = bm[ix]
+                pl, v, ent = masked_ppo_loss(net, bo[ix], ba[ix], blp[ix], badv[ix], bret[ix], m, p)
+                vl = 0.5 * ((v - bret[ix]).pow(2) * m.float()).sum() / m.float().sum().clamp(min=1.0)
                 loss = pl + p["vf_coef"] * vl - p["ent_coef"] * ent
                 opt.zero_grad(set_to_none=True)
                 loss.backward()
@@ -121,12 +219,16 @@ def train(cfg: dict, out_dir: Path, log=print):
             last = ep_stats[-1]
             row = dict(update=upd, agent_steps=steps, sps=int(steps / (time.time() - t0)),
                        ent=round(ent.item(), 3), vloss=round(vl.item(), 4),
+                       **({"base_ent": round(bent.item(), 3)} if econ else {}),
                        **{k: round(v, 3) for k, v in last.items()})
             history.append(row)
             log(json.dumps(row))
     out_dir.mkdir(parents=True, exist_ok=True)
     torch.save({"state_dict": net.state_dict(), "obs_dim": D, "hidden": p["hidden"], "env": ecfg.to_dict()},
                out_dir / "policy.pt")
+    if econ:
+        torch.save({"state_dict": bnet.state_dict(), "obs_dim": HexGather.BASE_OBS_DIM,
+                    "hidden": bp.get("hidden", 64), "n_actions": 2, "every": bp.get("every", 1)}, out_dir / "base_policy.pt")
     (out_dir / "train_curve.json").write_text(json.dumps(history))
     return net, history, time.time() - t0
 

@@ -14,6 +14,7 @@ import torch
 import yaml
 
 from .baselines import greedy_actions, random_actions
+from .economy import base_rule
 from .env import A_GATHER, EnvConfig, HexGather
 from .ppo import ActorCritic, load_config
 
@@ -22,19 +23,49 @@ LABELS = {"ppo": "Trained AI", "ppo_argmax": "Trained AI (argmax)", "strip": "Gr
           "careful": "Careful bot", "random": "Random"}
 
 
+# rung 3: an agent is "<gatherer>/<base>", gatherer in ppo|careful|strip, base in ppo|never|asap|rule:N:L
+# RULE = the buy rule tuned for the Careful bot, PRULE = tuned for the trained workers (both on seed-555 maps)
+ECON_AGENTS = ["ppo/ppo", "ppo/never", "ppo/asap", "ppo/PRULE", "careful/ppo",
+               "careful/never", "careful/asap", "careful/RULE", "strip/never", "strip/asap", "strip/RULE"]
+
+
+def econ_label(ag: str, T: int = 0) -> str:
+    g, b = ag.split("/")
+    gl = {"ppo": "Trained workers", "careful": "Careful bot", "strip": "Greedy bot"}[g]
+    if b == "ppo":
+        bl = "trained base"
+    elif b in ("never", "asap"):
+        bl = {"never": "never buys", "asap": "buys ASAP"}[b]
+    else:
+        _, n, l = b.split(":")
+        bl = f"buys to {n}" + (f" by turn {T - int(l)}" if int(l) and T else "")
+    if ag == "ppo/ppo":
+        return "Trained AI"
+    return f"{gl}: {bl}"
+
+
 def load_policy(path, dev):
     ck = torch.load(path, map_location=dev)
-    net = ActorCritic(ck["obs_dim"], ck["hidden"]).to(dev)
+    net = ActorCritic(ck["obs_dim"], ck["hidden"], ck.get("n_actions", 9)).to(dev)
     net.load_state_dict(ck["state_dict"])
     net.eval()
     return net, ck
 
 
-def run(env: HexGather, maps, agent: str, net=None, seed=0, record=False):
+def run(env: HexGather, maps, agent: str, net=None, seed=0, record=False, bnet=None):
+    base_every = getattr(bnet, "every", 1)
     gen = torch.Generator(device=env.device).manual_seed(seed)
     obs = env.load(maps)
     B, W = env.B, env.cfg.n_workers
-    acts, cum = [], []
+    acts, cum, buys, banks = [], [], [], []
+    base = None
+    if "/" in agent:
+        agent, base = agent.split("/")
+    T = env.cfg.T
+    first_buy = torch.full((B,), -1.0, device=env.device)
+    last_buy = torch.full((B,), -1.0, device=env.device)
+    buys_q = [0.0] * 4          # purchases per quarter of the game
+    workers_q, patches_q = [], []  # at the end of each quarter
     g_n = g_res = g_empty = g_late_n = g_late_empty = 0.0
     done = False
     while not done:
@@ -50,6 +81,15 @@ def run(env: HexGather, maps, agent: str, net=None, seed=0, record=False):
                 a = random_actions(env, gen)
             else:
                 a = greedy_actions(env, agent)
+            buy = None
+            if base == "ppo":
+                bl, _ = bnet(env.base_obs())
+                ok = env.can_buy() & (env.t % base_every == 0)
+                bl = torch.where(ok[:, None], bl, torch.tensor([0.0, -1e9], device=env.device))
+                buy = torch.multinomial(torch.softmax(bl, -1), 1, generator=gen).squeeze(-1).bool()
+            elif base is not None:
+                buy = base_rule(env, base)
+        a = torch.where(env.alive, a, torch.zeros_like(a))
         here = env.res.gather(1, env.pos)
         isg = (a == A_GATHER) & (here > 0)
         empties = isg & (here <= env.cfg.gather_rate + 1e-6)
@@ -58,20 +98,48 @@ def run(env: HexGather, maps, agent: str, net=None, seed=0, record=False):
             g_late_n += isg.sum().item(); g_late_empty += empties.sum().item()
         if record:
             acts.append(a.cpu())
-        obs, _, done = env.step(a)
+        t_now = env.t
+        obs, _, done = env.step(a, buy)
+        if base is not None:
+            nb = env.last_buy
+            first_buy = torch.where(nb & (first_buy < 0), torch.full_like(first_buy, t_now), first_buy)
+            last_buy = torch.where(nb, torch.full_like(last_buy, t_now), last_buy)
+            buys_q[min(3, 4 * t_now // T)] += nb.float().mean().item()
+        if env.t % (T // 4) == 0:
+            workers_q.append(round(env.alive.float().sum(1).mean().item(), 2))
+            patches_q.append(round((env.patch_stock() >= 0.1 * env.patch_stock0).float().sum(1).mean().item(), 2))
         if record:
             cum.append(env.delivered[:, 0].cpu())
+            buys.append(env.last_buy.cpu())
+            banks.append(env.bank.cpu())
     s = {k: v.float() for k, v in env.end_stats().items()}
     out = {k: dict(mean=round(v.mean().item(), 3), std=round(v.std().item(), 3)) for k, v in s.items()}
     out["gather_res_mean"] = round(g_res / max(g_n, 1), 3)
     out["gather_empties_frac"] = round(g_empty / max(g_n, 1), 3)
     out["gather_empties_frac_last20pct"] = round(g_late_empty / max(g_late_n, 1), 3)
+    out["workers_by_quarter"], out["patches_alive_by_quarter"] = workers_q, patches_q
+    if base is not None:
+        bought = first_buy >= 0
+        out["frac_games_buying"] = round(bought.float().mean().item(), 3)
+        out["first_buy_turn_mean"] = round(first_buy[bought].mean().item(), 1) if bought.any() else None
+        out["last_buy_turn_mean"] = round(last_buy[bought].mean().item(), 1) if bought.any() else None
+        out["buys_by_quarter"] = [round(x, 2) for x in buys_q]
     if record:
-        return out, torch.stack(acts, 1), torch.stack(cum, 1)  # [B, T, W], [B, T]
+        return out, torch.stack(acts, 1), torch.stack(cum, 1), torch.stack(buys, 1), torch.stack(banks, 1)
     return out
 
 
-def evaluate(run_dir: Path, n_maps: int, seed: int, env_over: dict | None = None, tag="base", agents=AGENTS):
+def load_base(run_dir: Path, dev):
+    p = run_dir / "base_policy.pt"
+    if not p.exists():
+        return None
+    net, ck = load_policy(p, dev)
+    net.every = ck.get("every", 1)
+    return net
+
+
+def evaluate(run_dir: Path, n_maps: int, seed: int, env_over: dict | None = None, tag="base", agents=AGENTS,
+             bnet=None):
     dev = torch.device("cuda")
     net, ck = load_policy(run_dir / "policy.pt", dev)
     ecfg = replace(EnvConfig(**ck["env"]), **(env_over or {}))
@@ -79,12 +147,13 @@ def evaluate(run_dir: Path, n_maps: int, seed: int, env_over: dict | None = None
     maps = env.generate(seed)
     res = {}
     for ag in agents:
-        res[ag] = run(env, maps, ag, net, seed=seed)
+        res[ag] = run(env, maps, ag, net, seed=seed, bnet=bnet)
         print(tag, ag, json.dumps(res[ag]), flush=True)
     return res, ecfg
 
 
-def record(run_dir: Path, out_js: Path, n_maps: int, seed: int, name: str, agents=AGENTS, env_over=None):
+def record(run_dir: Path, out_js: Path, n_maps: int, seed: int, name: str, agents=AGENTS, env_over=None,
+           bnet=None):
     """Write a small JS data file: initial maps + per-agent action streams.
     The viewer re-simulates them with the same rules (checked by tests/viewer_check.mjs)."""
     dev = torch.device("cuda")
@@ -94,24 +163,29 @@ def record(run_dir: Path, out_js: Path, n_maps: int, seed: int, name: str, agent
     maps = env.generate(seed)
     vi = env.valid_idx.cpu()
     cq, cr = env.cq.cpu(), env.cr.cpu()
-    data = dict(name=name, cfg=ecfg.to_dict(), labels=LABELS, maps=[])
+    labels = {a: (econ_label(a, ecfg.T) if "/" in a else LABELS[a]) for a in agents}
+    data = dict(name=name, cfg=ecfg.to_dict(), labels=labels, maps=[])
     runs = {}
     for ag in agents:
-        _, acts, cum = run(env, maps, ag, net, seed=seed + 1, record=True)
-        runs[ag] = (acts, cum)
+        _, acts, cum, buys, banks = run(env, maps, ag, net, seed=seed + 1, record=True, bnet=bnet)
+        runs[ag] = (acts, cum, buys, banks)
     for b in range(n_maps):
         base = int(maps["base"][b])
         m = dict(base=[int(cq[base]), int(cr[base])],
                  res0=[round(float(x), 4) for x in maps["res"][b, vi]],
                  fert=[round(float(x), 4) for x in maps["fert"][b, vi]],
+                 pid=[int(x) for x in maps["patch_id"][b, vi]],
                  runs={})
         for ag in agents:
-            acts, cum = runs[ag]
+            acts, cum, buys, banks = runs[ag]
             a = acts[b]  # [T, W]
             m["runs"][ag] = dict(
                 actions="".join(str(int(x)) for x in a.T.reshape(-1)),  # worker-major digit string
                 delivered=[round(float(x), 3) for x in cum[b]],
             )
+            if ecfg.worker_cost > 0:
+                m["runs"][ag]["buys"] = "".join("1" if x else "0" for x in buys[b])
+                m["runs"][ag]["bank"] = [round(float(x), 3) for x in banks[b]]
         data["maps"].append(m)
     out_js.parent.mkdir(parents=True, exist_ok=True)
     out_js.write_text(f"window.GATHER_DATA = window.GATHER_DATA || {{}};\nwindow.GATHER_DATA[{json.dumps(name)}] = "
@@ -132,8 +206,13 @@ def main():
     run_dir = exp / "results" / (a.run or "")
     ev = cfg.get("eval", {})
     metrics = {}
+    dev = torch.device("cuda")
+    bnet = load_base(run_dir, dev)
+    def sub(x):
+        return x.replace("PRULE", ev.get("ppo_rule", "rule:8:0")).replace("RULE", ev.get("rule", "rule:8:0"))
+    agents = [sub(x) for x in ECON_AGENTS] if bnet else AGENTS
     for tag, over in ev.get("settings", {"base": {}}).items():
-        r, _ = evaluate(run_dir, ev.get("n_maps", 2048), ev.get("seed", 777), over, tag)
+        r, _ = evaluate(run_dir, ev.get("n_maps", 2048), ev.get("seed", 777), over, tag, agents=agents, bnet=bnet)
         metrics[tag] = r
     mpath = exp / "metrics.json"
     if a.run:
@@ -142,7 +221,12 @@ def main():
         metrics = allm
     mpath.write_text(json.dumps(metrics, indent=1))
     if a.record:
-        record(run_dir, Path(a.record), a.record_maps, ev.get("seed", 777) + 1, a.record_name)
+        rec_agents = agents
+        if bnet:  # the viewer shows a smaller set
+            rec_agents = [sub(x) for x in
+                          ["ppo/ppo", "ppo/PRULE", "ppo/asap", "careful/never", "careful/asap", "careful/RULE"]]
+        record(run_dir, Path(a.record), a.record_maps, ev.get("seed", 777) + 1, a.record_name, agents=rec_agents,
+               bnet=bnet)
 
 
 if __name__ == "__main__":

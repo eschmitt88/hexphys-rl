@@ -13,9 +13,15 @@ Data layout (built for the later rungs, only rung 1/2 are used now):
   carry[B, W], alive[B, W] (rung 3: buy workers), team[B, W] (rung 4),
   base[B, F] flat index, delivered[B, F].
 
-Step order (mirrored exactly by docs/gather.html):
+Step order (mirrored exactly by docs/gather-sim.js):
   1. moves  2. gathers (shared cells split proportionally)  3. drop-offs
-  4. regrowth  5. t += 1.  Episode ends when t == T.
+  4. buy (rung 3)  5. regrowth  6. t += 1.  Episode ends when t == T.
+
+Rung 3 economy (worker_cost > 0): n_workers is the cap (slots); n_start
+slots are alive at t=0. The base's bank is delivered - spent. Each turn the
+base may buy one worker: if bank >= worker_cost and a slot is free, the
+first dead slot comes alive on the base (empty-handed, acts next turn) and
+the bank pays worker_cost. Score = the bank at the end.
 
 Actions: 0 noop, 1..6 move along DIRS[a-1], 7 gather, 8 drop off.
 """
@@ -51,6 +57,8 @@ class EnvConfig:
     carry_cap: float = 6.0
     reward_scale: float = 0.1
     reward_mode: str = "own"  # own: a worker is paid for its own drop-offs; team: every worker gets the team mean
+    n_start: int = 0          # rung 3: workers alive at t=0 (0 = all n_workers slots)
+    worker_cost: float = 0.0  # rung 3: bank cost of one more worker (0 = no buying)
 
     def to_dict(self):
         return asdict(self)
@@ -137,7 +145,11 @@ class HexGather:
         W = cfg.n_workers
         self.pos = self.base[:, :1].expand(B, W).clone()
         self.carry = torch.zeros(B, W, device=dev)
-        self.alive = torch.ones(B, W, dtype=torch.bool, device=dev)
+        n0 = cfg.n_start or W
+        self.alive = (torch.arange(W, device=dev) < n0)[None].expand(B, W).clone()
+        self.spent = torch.zeros(B, device=dev)
+        self.bought = torch.zeros(B, dtype=torch.long, device=dev)
+        self.last_buy = torch.zeros(B, dtype=torch.bool, device=dev)
         self.team = torch.zeros(B, W, dtype=torch.long, device=dev)
         self.delivered = torch.zeros(B, 1, device=dev)
         self.delivered_w = torch.zeros(B, W, device=dev)
@@ -156,8 +168,17 @@ class HexGather:
         return out[:, 1:]
 
     # ------------------------------------------------------------------ step
-    def step(self, a: torch.Tensor):
-        """a: [B, W] long. Returns obs, reward [B, W], done (bool)."""
+    @property
+    def bank(self):
+        return self.delivered[:, 0] - self.spent
+
+    def can_buy(self):
+        c = self.cfg
+        return (c.worker_cost > 0) & (self.bank + 1e-3 >= c.worker_cost) & ~self.alive.all(1)
+
+    def step(self, a: torch.Tensor, buy: torch.Tensor | None = None):
+        """a: [B, W] long; buy: [B] bool (rung 3). Returns obs, reward [B, W], done (bool).
+        The base's own reward (bank change) is in self.base_reward [B]."""
         cfg, B, W = self.cfg, self.B, self.cfg.n_workers
         a = torch.where(self.alive, a, torch.zeros_like(a))
         # 1. moves
@@ -180,7 +201,21 @@ class HexGather:
         self.carry = self.carry - dropped
         self.delivered_w += dropped
         self.delivered.scatter_add_(1, self.team, dropped)
-        # 4. regrowth + spread
+        # 4. buy: first dead slot comes alive on the base
+        if buy is not None and cfg.worker_cost > 0:
+            ok = buy.bool() & self.can_buy()
+            slot = (~self.alive).float().argmax(1)  # first dead slot
+            hot = torch.nn.functional.one_hot(slot, W).bool() & ok[:, None]
+            self.alive = self.alive | hot
+            self.pos = torch.where(hot, self.base[:, :1].expand(B, W), self.pos)
+            self.carry = torch.where(hot, torch.zeros_like(self.carry), self.carry)
+            self.spent = self.spent + ok.float() * cfg.worker_cost
+            self.bought = self.bought + ok.long()
+            self.last_buy = ok
+        else:
+            self.last_buy = torch.zeros(B, dtype=torch.bool, device=self.device)
+        self.base_reward = (dropped.sum(1) - self.last_buy.float() * cfg.worker_cost) * cfg.reward_scale
+        # 5. regrowth + spread
         self.regrow()
         self.t += 1
         done = self.t >= cfg.T
@@ -241,12 +276,40 @@ class HexGather:
         dist_feat = torch.log1p(bd)[..., None] / 3.0
         return torch.cat([patch, scal, dist_feat], -1)
 
+    def base_obs(self):
+        """What the base sees (rung 3): a few global numbers, no map."""
+        cfg = self.cfg
+        n = self.alive.float().sum(1)
+        W = cfg.n_workers
+        st = self.patch_stock()
+        alive_p = (st >= 0.1 * self.patch_stock0).float().mean(1)
+        cost = max(cfg.worker_cost, 1e-6)
+        return torch.stack([
+            torch.full_like(n, self.t / cfg.T),
+            torch.full_like(n, 1.0 - self.t / cfg.T) * cfg.T / 1024.0,  # turns left, absolute scale
+            (self.bank / cost).clamp(max=8.0) / 4.0,
+            n / W,
+            n / 8.0,
+            self.can_buy().float(),
+            self.res.sum(1) / self.stock0.clamp(min=1e-6),
+            alive_p,
+            (st / self.patch_stock0.clamp(min=1e-6)).clamp(max=2.0).mean(1),
+            self.carry.sum(1) / (cfg.carry_cap * 8.0),
+            self.stock0 / 500.0,           # how rich this map was at the start
+            self.res.sum(1) / 500.0,       # minerals on the map now
+        ], -1)
+
+    BASE_OBS_DIM = 12
+
     # ------------------------------------------------------------------ eval helpers
     def end_stats(self):
         st = self.patch_stock()
         alive = (st >= 0.1 * self.patch_stock0).float()
         return dict(
             delivered=self.delivered[:, 0],
+            bank=self.bank,
+            workers=self.alive.float().sum(1),
+            bought=self.bought.float(),
             stock_frac=self.res.sum(1) / self.stock0,
             patches_alive=alive.sum(1),
             from_regrowth=self.delivered[:, 0] + self.carry.sum(1) - (self.stock0 - self.res.sum(1)),

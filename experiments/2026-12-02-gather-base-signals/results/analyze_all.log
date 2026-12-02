@@ -1,0 +1,16 @@
+04:33:10 analyzed results/own_base_s1
+04:40:05 analyzed results/own_A_s1
+04:57:30 analyzed own_base_s2
+04:58:26 analyzed team_base_s1
+05:08:46 analyzed own_A_s2
+05:09:45 analyzed team_A_s1
+05:16:15 analyzed team_base_s2
+05:19:19 analyzed own_Acritic_s1
+05:19:28 analyzed team_A_s2
+05:20:57 analyzed team_AB_s1
+05:22:07 analyzed own_Acritic_s2
+QUEUE DONE own_Acritic_s1 own_Acritic_s2
+05:25:30 analyzed team_AB_s2
+QUEUE DONE own_base_s2 own_A_s2 team_base_s2 team_A_s2 team_AB_s2
+05:26:15 analyzed own_AB_s2
+QUEUE DONE team_base_s1 team_A_s1 team_AB_s1 own_AB_s2

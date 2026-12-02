@@ -1,0 +1,4 @@
+team_A_s1 tune {'bank_by_N': {'2': 410.1, '3': 508.6, '4': 585.8, '5': 646.7, '6': 696.0, '7': 734.9, '8': 765.2, '9': 786.8}, 'best_N': 9}
+team_A_s1 heldout {"ppo/ppo": 810.6, "ppo/ppo resampled": 810.2, "ppo/rule:9:0": 791.4, "ppo/rule:4:0": 584.8}
+team_A_s1 ablate post=zero 806.411 stripped 0.122
+team_A_s1 ablate post=shuffle 809.972 stripped 0.121

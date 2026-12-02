@@ -1,0 +1,3 @@
+05:16:02 finished own_Acritic s1: done in 920s, final {'update': 609, 'agent_steps': 319815680, 'sps': 347560, 'ent': 0.336, 'vloss': 0.0696, 'base_ent': 0.1, 'delivered': 1060.861, 'bank': 983.752, 'workers': 4.855, 'bought': 3.855, 
+05:16:05 finished own_Acritic s2: done in 923s, final {'update': 609, 'agent_steps': 319815680, 'sps': 346630, 'ent': 0.32, 'vloss': 0.079, 'base_ent': 0.114, 'delivered': 1060.444, 'bank': 979.272, 'workers': 5.059, 'bought': 4.059, 
+ALL DONE

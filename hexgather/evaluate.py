@@ -15,8 +15,8 @@ import yaml
 
 from .baselines import greedy_actions, random_actions
 from .economy import base_rule
-from .env import A_GATHER, EnvConfig, HexGather
-from .ppo import ActorCritic, load_config
+from .env import A_GATHER, DIAL_LEVELS, EnvConfig, HexGather
+from .ppo import ActorCritic, base_policy, load_config
 
 AGENTS = ["ppo", "ppo_argmax", "strip", "careful", "random"]
 LABELS = {"ppo": "Trained AI", "ppo_argmax": "Trained AI (argmax)", "strip": "Greedy bot",
@@ -46,18 +46,37 @@ def econ_label(ag: str, T: int = 0) -> str:
 
 def load_policy(path, dev):
     ck = torch.load(path, map_location=dev)
-    net = ActorCritic(ck["obs_dim"], ck["hidden"], ck.get("n_actions", 9)).to(dev)
+    net = ActorCritic(ck["obs_dim"], ck["hidden"], ck.get("n_actions", 9), pi_cut=ck.get("pi_cut")).to(dev)
     net.load_state_dict(ck["state_dict"])
     net.eval()
     return net, ck
 
 
-def run(env: HexGather, maps, agent: str, net=None, seed=0, record=False, bnet=None):
+def run(env: HexGather, maps, agent: str, net=None, seed=0, record=False, bnet=None, ablate=None, trace=None):
+    """ablate: dict(post=real|zero|shuffle, dials=real|zero|shuffle|fixed:<i,j,..>) changes only what the
+    workers read (the base still sees the truth and chooses as usual). trace: a list to which per-turn
+    tensors are appended (dials, posted numbers, state, worker actions) for the signal analysis."""
     base_every = getattr(bnet, "every", 1)
+    nd = env.cfg.n_dials
     gen = torch.Generator(device=env.device).manual_seed(seed)
     obs = env.load(maps)
+    ablate = ablate or {}
+    env.post_mode = ablate.get("post", "real")
+    dmode = ablate.get("dials", "real")
+    fixed = None
+    if dmode.startswith("fixed:"):  # hold every dial at a given setting for the whole game
+        fixed = torch.tensor([int(x) for x in dmode[6:].split(",")], device=env.device).expand(env.B, nd)
+        dmode = "real"
+    env.dial_mode = dmode
+    pg = torch.Generator().manual_seed(seed + 99)
+    perm = torch.randperm(env.B, generator=pg)
+    perm = torch.where(perm == torch.arange(env.B), torch.roll(perm, 1), perm)  # (near-)derangement
+    env.perm = perm.to(env.device)
+    if fixed is not None:
+        env.dials = torch.tensor(DIAL_LEVELS, device=env.device)[fixed]
+        obs = env.obs()
     B, W = env.B, env.cfg.n_workers
-    acts, cum, buys, banks = [], [], [], []
+    acts, cum, buys, banks, dial_rec, post_rec = [], [], [], [], [], []
     base = None
     if "/" in agent:
         agent, base = agent.split("/")
@@ -81,13 +100,16 @@ def run(env: HexGather, maps, agent: str, net=None, seed=0, record=False, bnet=N
                 a = random_actions(env, gen)
             else:
                 a = greedy_actions(env, agent)
-            buy = None
-            if base == "ppo":
-                bl, _ = bnet(env.base_obs())
-                ok = env.can_buy() & (env.t % base_every == 0)
-                bl = torch.where(ok[:, None], bl, torch.tensor([0.0, -1e9], device=env.device))
-                buy = torch.multinomial(torch.softmax(bl, -1), 1, generator=gen).squeeze(-1).bool()
-            elif base is not None:
+            buy = dials = None
+            if bnet is not None and base is not None and (base == "ppo" or nd):
+                # the trained base: buys (unless a rule replaces it) and, with B, always sets the dials
+                is_dec = env.t % base_every == 0
+                ok = env.can_buy() & is_dec
+                ba, _, _, _ = base_policy(bnet, env.base_obs(), ok, torch.full_like(ok, is_dec), nd, gen=gen)
+                buy = ba[:, 0].bool()
+                if nd and is_dec and fixed is None:
+                    dials = ba[:, 1:]
+            if base is not None and base != "ppo":
                 buy = base_rule(env, base)
         a = torch.where(env.alive, a, torch.zeros_like(a))
         here = env.res.gather(1, env.pos)
@@ -99,7 +121,20 @@ def run(env: HexGather, maps, agent: str, net=None, seed=0, record=False, bnet=N
         if record:
             acts.append(a.cpu())
         t_now = env.t
-        obs, _, done = env.step(a, buy)
+        if trace is not None:  # per env, this turn: what the workers read and what they did
+            K = env.fert.gather(1, env.pos)
+            na = env.alive.float().sum(1)
+            ng = isg.float().sum(1)
+            trace.append(dict(
+                dials=env.dials.clone(), posted=env.posted(), workers=na,
+                gather=ng / na,                                                      # share of workers picking
+                low=((isg & (here < 0.5 * K)).float().sum(1)), n_g=ng,               # picks on a hex below K/2
+                home=((env.pos == env.base[:, :1]) & env.alive).float().sum(1) / na,  # share standing on the base
+                idle=((a == 0) & env.alive).float().sum(1) / na))                    # share doing nothing
+        if record:
+            dial_rec.append(env.dials.cpu())
+            post_rec.append(env.posted().cpu())
+        obs, _, done = env.step(a, buy, dials)
         if base is not None:
             nb = env.last_buy
             first_buy = torch.where(nb & (first_buy < 0), torch.full_like(first_buy, t_now), first_buy)
@@ -126,8 +161,10 @@ def run(env: HexGather, maps, agent: str, net=None, seed=0, record=False, bnet=N
         out["first_buy_turn_mean"] = round(first_buy[bought].mean().item(), 1) if bought.any() else None
         out["last_buy_turn_mean"] = round(last_buy[bought].mean().item(), 1) if bought.any() else None
         out["buys_by_quarter"] = [round(x, 2) for x in buys_q]
+    env.post_mode = env.dial_mode = "real"
     if record:
-        return out, torch.stack(acts, 1), torch.stack(cum, 1), torch.stack(buys, 1), torch.stack(banks, 1)
+        return out, torch.stack(acts, 1), torch.stack(cum, 1), torch.stack(buys, 1), torch.stack(banks, 1), \
+            torch.stack(dial_rec, 1), torch.stack(post_rec, 1)
     return out
 
 
@@ -137,6 +174,7 @@ def load_base(run_dir: Path, dev):
         return None
     net, ck = load_policy(p, dev)
     net.every = ck.get("every", 1)
+    net.n_dials = ck.get("n_dials", 0)
     return net
 
 
@@ -169,8 +207,7 @@ def record(run_dir: Path, out_js: Path, n_maps: int, seed: int, name: str, agent
     data = dict(name=name, cfg=ecfg.to_dict(), labels=labels, maps=[])
     runs = {}
     for ag in agents:
-        _, acts, cum, buys, banks = run(env, maps, ag, net, seed=seed + 1, record=True, bnet=bnet)
-        runs[ag] = (acts, cum, buys, banks)
+        runs[ag] = run(env, maps, ag, net, seed=seed + 1, record=True, bnet=bnet)[1:]
     for b in range(n_maps):
         base = int(maps["base"][b])
         m = dict(base=[int(cq[base]), int(cr[base])],
@@ -180,7 +217,7 @@ def record(run_dir: Path, out_js: Path, n_maps: int, seed: int, name: str, agent
                  fert=[round(float(x), 7) for x in maps["fert"][b, vi]],
                  runs={})
         for ag in agents:
-            acts, cum, buys, banks = runs[ag]
+            acts, cum, buys, banks, dials, posted = runs[ag]
             a = acts[b]  # [T, W]
             # slots come alive in order, so only a prefix is ever used: drop the never-alive tail
             # (the viewer reads missing digits as noop)
@@ -192,6 +229,12 @@ def record(run_dir: Path, out_js: Path, n_maps: int, seed: int, name: str, agent
             if ecfg.worker_cost > 0:
                 m["runs"][ag]["buys"] = "".join("1" if x else "0" for x in buys[b])
                 m["runs"][ag]["bank"] = [round(float(x), 3) for x in banks[b]]
+            if ag.startswith("ppo") and (ecfg.post_state or ecfg.n_dials):  # what these workers read from the base
+                m["runs"][ag]["reads"] = dict(post=ecfg.post_state, dials=ecfg.n_dials)
+            if ecfg.n_dials:  # B: the dial setting workers read on each turn, one digit string per dial
+                lv = torch.tensor(DIAL_LEVELS)
+                idx = (dials[b][..., None] - lv).abs().argmin(-1)  # [T, n_dials]
+                m["runs"][ag]["dials"] = ["".join(str(int(x)) for x in idx[:, k]) for k in range(ecfg.n_dials)]
         data["maps"].append(m)
     out_js.parent.mkdir(parents=True, exist_ok=True)
     out_js.write_text(f"window.GATHER_DATA = window.GATHER_DATA || {{}};\nwindow.GATHER_DATA[{json.dumps(name)}] = "

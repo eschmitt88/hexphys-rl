@@ -3,5 +3,10 @@ title: "gather-base-signals"
 format: html
 ---
 
+Comparison table, ablations and fixed-dial results: `python summarize.py` (reads `results/*/signals.json`, writes `metrics.json`).
+
 ```{python}
+import json
+m = json.load(open("metrics.json"))
+{k: (v["bank"], v["stripped_pct"], v["workers_end"], v["edge_over_best_rule"]) for k, v in m["variants"].items()}
 ```

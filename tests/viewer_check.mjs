@@ -19,7 +19,7 @@ for (const f of fs.readdirSync(dataDir).filter(f => f.endsWith(".js")))
   vm.runInContext(fs.readFileSync(path.join(dataDir, f), "utf8"), ctx);
 const { Game, greedyActions, baseRule } = ctx.window.HexGatherSim;
 
-let worst = 0, n = 0, bad = 0, nPort = 0, badPort = 0, noEnd = 0, badHex = 0, worstHex = 0;
+let worstPost = 0, worst = 0, n = 0, bad = 0, nPort = 0, badPort = 0, noEnd = 0, badHex = 0, worstHex = 0;
 for (const [name, ds] of Object.entries(ctx.window.GATHER_DATA)) {
   const T = ds.cfg.T, W = ds.cfg.n_workers, econ = ds.cfg.worker_cost > 0;
   ds.maps.forEach((m, mi) => {
@@ -41,6 +41,12 @@ for (const [name, ds] of Object.entries(ctx.window.GATHER_DATA)) {
         // both sides float64 (Python replays in double): any hex flipping at the 5% line (~1/100) fails
         const eS = Math.abs(g.stockFrac() - run.end.stock), eX = Math.abs(g.strippedFrac() - run.end.stripped);
         worstHex = Math.max(worstHex, eS, eX);
+        // A: the numbers the base posts to its workers (bank, workforce, minerals, stripped, regrowth)
+        let eP = 0;
+        if (econ && run.end.posted) { const jp = g.posted(); run.end.posted.forEach((v, k) => { eP = Math.max(eP, Math.abs(jp[k] - v)); }); }
+        else if (econ) noEnd++;
+        worstPost = Math.max(worstPost, eP);
+        if (eP > 2e-3) { badHex++; console.log(`POSTED MISMATCH ${name} map${mi} ${ag}: js=${g.posted().map(v => v.toFixed(4))} py=${run.end.posted}`); }
         if (eS > 2e-3 || eX > 2e-3) { badHex++; console.log(`HEX MISMATCH ${name} map${mi} ${ag}: stock js=${g.stockFrac().toFixed(4)} py=${run.end.stock} stripped js=${g.strippedFrac().toFixed(4)} py=${run.end.stripped}`); }
       }
       const final = econ ? run.bank[T - 1] : run.delivered[T - 1];
@@ -66,5 +72,6 @@ for (const [name, ds] of Object.entries(ctx.window.GATHER_DATA)) {
 console.log(`${n} episodes re-simulated, worst relative score error ${worst.toExponential(2)}, ${bad} mismatches`);
 console.log(`${nPort} scripted episodes re-played live by the JS bots, ${badPort} mismatches`);
 console.log(`end-of-game hex measures (stock share, stripped share) vs Python: worst abs error ${worstHex.toExponential(2)}, ${badHex} mismatches`);
+console.log(`end-of-game numbers the base posts (buying game) vs Python: worst abs error ${worstPost.toExponential(2)}`);
 if (noEnd) console.log(`${noEnd} runs without Python end stats: run python -m hexgather.viewer_data hex-stats`);
 process.exit(bad || badPort || noEnd || badHex ? 1 : 0);

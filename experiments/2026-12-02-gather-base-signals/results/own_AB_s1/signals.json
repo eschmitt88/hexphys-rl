@@ -1,0 +1,564 @@
+{
+ "run": "own_AB_s1",
+ "post_state": true,
+ "n_dials": 2,
+ "reward_mode": "own",
+ "tune": {
+  "bank_by_N": {
+   "2": 690.8,
+   "3": 862.8,
+   "4": 961.6,
+   "5": 972.6,
+   "6": 917.9,
+   "7": 838.8,
+   "8": 761.2,
+   "9": 695.8
+  },
+  "best_N": 5
+ },
+ "heldout": {
+  "ppo/ppo": {
+   "bank": 994.929,
+   "delivered": 1078.582,
+   "workers": 5.183,
+   "stripped_frac": 0.543,
+   "stock_frac": 0.156,
+   "stripped_q": [
+    0.094,
+    0.197,
+    0.362,
+    0.543
+   ],
+   "workers_q": [
+    4.46,
+    4.81,
+    4.99,
+    5.18
+   ],
+   "gather_res_mean": 3.386,
+   "empties_frac": 0.344
+  },
+  "ppo/ppo resampled": {
+   "bank": 987.115,
+   "delivered": 1069.888,
+   "workers": 5.139,
+   "stripped_frac": 0.543,
+   "stock_frac": 0.161,
+   "stripped_q": [
+    0.095,
+    0.2,
+    0.37,
+    0.543
+   ],
+   "workers_q": [
+    4.48,
+    4.83,
+    4.99,
+    5.14
+   ],
+   "gather_res_mean": 3.369,
+   "empties_frac": 0.348
+  },
+  "ppo/rule:5:0": {
+   "bank": 975.338,
+   "delivered": 1055.338,
+   "workers": 5.0,
+   "stripped_frac": 0.592,
+   "stock_frac": 0.148,
+   "stripped_q": [
+    0.125,
+    0.289,
+    0.469,
+    0.592
+   ],
+   "workers_q": [
+    5.0,
+    5.0,
+    5.0,
+    5.0
+   ],
+   "gather_res_mean": 3.247,
+   "empties_frac": 0.377
+  },
+  "ppo/rule:4:0": {
+   "bank": 961.614,
+   "delivered": 1021.614,
+   "workers": 4.0,
+   "stripped_frac": 0.365,
+   "stock_frac": 0.283,
+   "stripped_q": [
+    0.093,
+    0.18,
+    0.281,
+    0.365
+   ],
+   "workers_q": [
+    4.0,
+    4.0,
+    4.0,
+    4.0
+   ],
+   "gather_res_mean": 3.7,
+   "empties_frac": 0.278
+  }
+ },
+ "ablate": {
+  "post=zero": {
+   "bank": 997.94,
+   "delivered": 1081.318,
+   "workers": 5.169,
+   "stripped_frac": 0.499,
+   "stock_frac": 0.163,
+   "stripped_q": [
+    0.094,
+    0.196,
+    0.343,
+    0.499
+   ],
+   "workers_q": [
+    4.46,
+    4.82,
+    4.99,
+    5.17
+   ],
+   "gather_res_mean": 3.573,
+   "empties_frac": 0.308,
+   "bank_drop": -3.0
+  },
+  "post=shuffle": {
+   "bank": 998.474,
+   "delivered": 1081.872,
+   "workers": 5.17,
+   "stripped_frac": 0.531,
+   "stock_frac": 0.156,
+   "stripped_q": [
+    0.094,
+    0.196,
+    0.354,
+    0.531
+   ],
+   "workers_q": [
+    4.46,
+    4.82,
+    5.0,
+    5.17
+   ],
+   "gather_res_mean": 3.495,
+   "empties_frac": 0.324,
+   "bank_drop": -3.5
+  },
+  "dials=zero": {
+   "bank": 993.871,
+   "delivered": 1077.309,
+   "workers": 5.172,
+   "stripped_frac": 0.548,
+   "stock_frac": 0.155,
+   "stripped_q": [
+    0.094,
+    0.197,
+    0.363,
+    0.548
+   ],
+   "workers_q": [
+    4.46,
+    4.82,
+    5.0,
+    5.17
+   ],
+   "gather_res_mean": 3.381,
+   "empties_frac": 0.346,
+   "bank_drop": 1.1
+  },
+  "dials=shuffle": {
+   "bank": 993.434,
+   "delivered": 1077.477,
+   "workers": 5.202,
+   "stripped_frac": 0.55,
+   "stock_frac": 0.154,
+   "stripped_q": [
+    0.095,
+    0.198,
+    0.365,
+    0.55
+   ],
+   "workers_q": [
+    4.47,
+    4.83,
+    5.01,
+    5.2
+   ],
+   "gather_res_mean": 3.369,
+   "empties_frac": 0.348,
+   "bank_drop": 1.5
+  },
+  "dials=fixed:0,0": {
+   "bank": 987.582,
+   "delivered": 1078.305,
+   "workers": 5.536,
+   "stripped_frac": 0.641,
+   "stock_frac": 0.11,
+   "stripped_q": [
+    0.102,
+    0.232,
+    0.443,
+    0.641
+   ],
+   "workers_q": [
+    4.8,
+    5.2,
+    5.37,
+    5.54
+   ],
+   "gather_res_mean": 3.206,
+   "empties_frac": 0.385,
+   "bank_drop": 7.3
+  },
+  "dials=fixed:0,1": {
+   "bank": 989.772,
+   "delivered": 1078.854,
+   "workers": 5.454,
+   "stripped_frac": 0.62,
+   "stock_frac": 0.12,
+   "stripped_q": [
+    0.102,
+    0.226,
+    0.427,
+    0.62
+   ],
+   "workers_q": [
+    4.79,
+    5.12,
+    5.29,
+    5.45
+   ],
+   "gather_res_mean": 3.262,
+   "empties_frac": 0.373,
+   "bank_drop": 5.2
+  },
+  "dials=fixed:0,2": {
+   "bank": 995.073,
+   "delivered": 1081.792,
+   "workers": 5.336,
+   "stripped_frac": 0.566,
+   "stock_frac": 0.142,
+   "stripped_q": [
+    0.093,
+    0.202,
+    0.378,
+    0.566
+   ],
+   "workers_q": [
+    4.54,
+    4.95,
+    5.16,
+    5.34
+   ],
+   "gather_res_mean": 3.391,
+   "empties_frac": 0.344,
+   "bank_drop": -0.1
+  },
+  "dials=fixed:1,0": {
+   "bank": 993.774,
+   "delivered": 1079.79,
+   "workers": 5.301,
+   "stripped_frac": 0.594,
+   "stock_frac": 0.133,
+   "stripped_q": [
+    0.101,
+    0.218,
+    0.403,
+    0.594
+   ],
+   "workers_q": [
+    4.65,
+    4.99,
+    5.15,
+    5.3
+   ],
+   "gather_res_mean": 3.26,
+   "empties_frac": 0.372,
+   "bank_drop": 1.2
+  },
+  "dials=fixed:1,1": {
+   "bank": 994.622,
+   "delivered": 1076.966,
+   "workers": 5.117,
+   "stripped_frac": 0.541,
+   "stock_frac": 0.159,
+   "stripped_q": [
+    0.097,
+    0.207,
+    0.371,
+    0.541
+   ],
+   "workers_q": [
+    4.55,
+    4.82,
+    4.98,
+    5.12
+   ],
+   "gather_res_mean": 3.376,
+   "empties_frac": 0.347,
+   "bank_drop": 0.3
+  },
+  "dials=fixed:1,2": {
+   "bank": 992.588,
+   "delivered": 1071.592,
+   "workers": 4.95,
+   "stripped_frac": 0.473,
+   "stock_frac": 0.192,
+   "stripped_q": [
+    0.087,
+    0.176,
+    0.311,
+    0.473
+   ],
+   "workers_q": [
+    4.21,
+    4.57,
+    4.76,
+    4.95
+   ],
+   "gather_res_mean": 3.535,
+   "empties_frac": 0.312,
+   "bank_drop": 2.3
+  },
+  "dials=fixed:2,0": {
+   "bank": 992.499,
+   "delivered": 1074.199,
+   "workers": 5.085,
+   "stripped_frac": 0.534,
+   "stock_frac": 0.163,
+   "stripped_q": [
+    0.094,
+    0.196,
+    0.353,
+    0.534
+   ],
+   "workers_q": [
+    4.39,
+    4.75,
+    4.93,
+    5.08
+   ],
+   "gather_res_mean": 3.348,
+   "empties_frac": 0.351,
+   "bank_drop": 2.4
+  },
+  "dials=fixed:2,1": {
+   "bank": 991.67,
+   "delivered": 1069.326,
+   "workers": 4.883,
+   "stripped_frac": 0.478,
+   "stock_frac": 0.193,
+   "stripped_q": [
+    0.091,
+    0.18,
+    0.315,
+    0.478
+   ],
+   "workers_q": [
+    4.25,
+    4.54,
+    4.72,
+    4.88
+   ],
+   "gather_res_mean": 3.478,
+   "empties_frac": 0.324,
+   "bank_drop": 3.3
+  },
+  "dials=fixed:2,2": {
+   "bank": 972.225,
+   "delivered": 1044.784,
+   "workers": 4.628,
+   "stripped_frac": 0.382,
+   "stock_frac": 0.25,
+   "stripped_q": [
+    0.079,
+    0.154,
+    0.253,
+    0.382
+   ],
+   "workers_q": [
+    3.84,
+    4.19,
+    4.41,
+    4.63
+   ],
+   "gather_res_mean": 3.672,
+   "empties_frac": 0.281,
+   "bank_drop": 22.7
+  },
+  "post=shuffle dials=shuffle": {
+   "bank": 997.65,
+   "delivered": 1081.127,
+   "workers": 5.174,
+   "stripped_frac": 0.536,
+   "stock_frac": 0.156,
+   "stripped_q": [
+    0.095,
+    0.196,
+    0.353,
+    0.536
+   ],
+   "workers_q": [
+    4.47,
+    4.82,
+    5.0,
+    5.17
+   ],
+   "gather_res_mean": 3.491,
+   "empties_frac": 0.325,
+   "bank_drop": -2.7
+  }
+ },
+ "trace": {
+  "dial1": {
+   "share_at_level": {
+    "-1.0": 0.299,
+    "0.0": 0.42,
+    "1.0": 0.281
+   },
+   "mean": -0.018,
+   "changes_per_decision": 0.657,
+   "mean_by_eighth": [
+    0.058,
+    -0.005,
+    -0.028,
+    -0.029,
+    -0.031,
+    -0.039,
+    -0.032,
+    -0.04
+   ],
+   "corr_with": {
+    "time": -0.031,
+    "minerals_share": 0.037,
+    "stripped_share": -0.022,
+    "regrowth_share": -0.024,
+    "workers": -0.031,
+    "bank_in_workers": -0.042,
+    "map_capacity": -0.001
+   },
+   "game_mean_corr_with_capacity": -0.005,
+   "between_map_sd_of_game_mean": 0.093,
+   "behaviour_at_level": {
+    "-1.0": {
+     "turns": 313422,
+     "picking": 0.159,
+     "picks_below_half": 0.54,
+     "on_base": 0.095,
+     "idle": 0.001,
+     "picks_below_half_by_quarter": [
+      0.314,
+      0.489,
+      0.612,
+      0.741
+     ]
+    },
+    "0.0": {
+     "turns": 440893,
+     "picking": 0.161,
+     "picks_below_half": 0.556,
+     "on_base": 0.095,
+     "idle": 0.002,
+     "picks_below_half_by_quarter": [
+      0.314,
+      0.493,
+      0.628,
+      0.75
+     ]
+    },
+    "1.0": {
+     "turns": 294261,
+     "picking": 0.17,
+     "picks_below_half": 0.543,
+     "on_base": 0.098,
+     "idle": 0.001,
+     "picks_below_half_by_quarter": [
+      0.305,
+      0.494,
+      0.632,
+      0.761
+     ]
+    }
+   }
+  },
+  "dial2": {
+   "share_at_level": {
+    "-1.0": 0.31,
+    "0.0": 0.343,
+    "1.0": 0.347
+   },
+   "mean": 0.038,
+   "changes_per_decision": 0.667,
+   "mean_by_eighth": [
+    -0.022,
+    0.033,
+    0.032,
+    0.054,
+    0.043,
+    0.061,
+    0.052,
+    0.047
+   ],
+   "corr_with": {
+    "time": 0.022,
+    "minerals_share": -0.027,
+    "stripped_share": 0.017,
+    "regrowth_share": 0.017,
+    "workers": 0.026,
+    "bank_in_workers": 0.029,
+    "map_capacity": 0.006
+   },
+   "game_mean_corr_with_capacity": 0.046,
+   "between_map_sd_of_game_mean": 0.1,
+   "behaviour_at_level": {
+    "-1.0": {
+     "turns": 324615,
+     "picking": 0.167,
+     "picks_below_half": 0.546,
+     "on_base": 0.097,
+     "idle": 0.001,
+     "picks_below_half_by_quarter": [
+      0.309,
+      0.498,
+      0.631,
+      0.754
+     ]
+    },
+    "0.0": {
+     "turns": 359884,
+     "picking": 0.161,
+     "picks_below_half": 0.554,
+     "on_base": 0.096,
+     "idle": 0.002,
+     "picks_below_half_by_quarter": [
+      0.314,
+      0.491,
+      0.625,
+      0.754
+     ]
+    },
+    "1.0": {
+     "turns": 364077,
+     "picking": 0.161,
+     "picks_below_half": 0.543,
+     "on_base": 0.094,
+     "idle": 0.001,
+     "picks_below_half_by_quarter": [
+      0.309,
+      0.489,
+      0.618,
+      0.744
+     ]
+    }
+   }
+  },
+  "corr_dial1_dial2": 0.001,
+  "overall": {
+   "picks_below_half": 0.548,
+   "picking": 0.163
+  }
+ }
+}

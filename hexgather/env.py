@@ -37,6 +37,15 @@ base may buy one worker: if bank >= worker_cost and a slot is free, the
 first dead slot comes alive on the base (empty-handed, acts next turn) and
 the bank pays worker_cost. Score = the bank at the end.
 
+Base -> worker signals (rung 3, off by default; experiments/2026-12-02-gather-base-signals):
+  post_state (A)  every worker's observation ends with N_POSTED numbers the base posts, the same for
+                  all its workers: bank / worker cost (capped at 8, /4), workers / 8, minerals on the
+                  map / total capacity, share of fertile hexes stripped, regrowth now / its maximum.
+  n_dials (B)     then n_dials dial values in DIAL_LEVELS. The base sets them on its decision turns
+                  (step(..., dials=)), they hold in between, and workers read them from the next turn.
+                  No meaning is assigned: base and workers learn it from reward.
+  post_mode / dial_mode ("real" | "zero" | "shuffle") ablate what workers read, for evaluation only.
+
 Actions: 0 noop, 1..6 move along DIRS[a-1], 7 gather, 8 drop off.
 """
 from __future__ import annotations
@@ -52,6 +61,8 @@ DIRS = [(1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1)]
 N_ACTIONS = 9
 A_NOOP, A_GATHER, A_DROP = 0, 7, 8
 STRIP_FRAC = 0.05  # a hex holding under 5% of its capacity holds "essentially none"
+N_POSTED = 5      # A: bank (in workers' cost), workforce, minerals / capacity, stripped share, regrowth share
+DIAL_LEVELS = (-1.0, 0.0, 1.0)  # B: the value a worker reads for dial setting 0, 1, 2
 
 
 @dataclass
@@ -75,6 +86,9 @@ class EnvConfig:
     reward_mode: str = "own"  # own: a worker is paid for its own drop-offs; team: every worker gets the team mean
     n_start: int = 0          # rung 3: workers alive at t=0 (0 = all n_workers slots)
     worker_cost: float = 0.0  # rung 3: bank cost of one more worker (0 = no buying)
+    # base -> worker signals (rung 3; both off = the game of ADR 0008, unchanged)
+    post_state: bool = False  # A: every worker also sees N_POSTED numbers the base posts (posted())
+    n_dials: int = 0          # B: dials the base sets (DIAL_LEVELS each), held between its decisions, every worker reads them
 
     def to_dict(self):
         return asdict(self)
@@ -124,7 +138,13 @@ class HexGather:
         self.sec_table = torch.tensor(sector_of(DQ, DR), device=self.device).reshape(-1)
         self.n_patch_cells = len(offs)
         self.n_ch = 5
-        self.obs_dim = self.n_patch_cells * self.n_ch + 13
+        self.n_posted = N_POSTED if cfg.post_state else 0
+        self.obs_dim = self.n_patch_cells * self.n_ch + 13 + self.n_posted + cfg.n_dials
+        self.base_obs_dim = self.BASE_OBS_DIM + cfg.n_dials
+        # evaluation ablations of what workers read (the base always sees the truth):
+        # "real" | "zero" | "shuffle" (workers in env b read env perm[b]'s numbers at the same turn)
+        self.post_mode = self.dial_mode = "real"
+        self.perm = None
         self.t = 0
 
     # ------------------------------------------------------------------ maps
@@ -205,6 +225,7 @@ class HexGather:
         self.team = torch.zeros(B, W, dtype=torch.long, device=dev)
         self.delivered = torch.zeros(B, 1, device=dev)
         self.delivered_w = torch.zeros(B, W, device=dev)
+        self.dials = torch.zeros(B, cfg.n_dials, device=dev)  # B: current dial values (DIAL_LEVELS), 0 until the base sets them
         self.stock0 = self.res.sum(1).clone()
         self.cap_total = self.fert.sum(1)
         self.held = self.holding()  # hexes that have held minerals (>= STRIP_FRAC of capacity) so far
@@ -233,6 +254,36 @@ class HexGather:
         r = torch.where(K > 0, self.res * (1.0 - self.res / K.clamp(min=1e-9)), torch.zeros_like(K))
         return r.sum(1) / (0.25 * self.cap_total).clamp(min=1e-6)
 
+    def posted(self):
+        """A: what the base posts to its workers, [B, N_POSTED], the same for every worker of an env.
+        Mirrored by Game.posted() in docs/gather-sim.js."""
+        cost = max(self.cfg.worker_cost, 1e-6)
+        return torch.stack([
+            (self.bank / cost).clamp(max=8.0) / 4.0,          # bank, in units of a worker's cost (capped at 8)
+            self.alive.float().sum(1) / 8.0,                   # workers alive / 8
+            self.res.sum(1) / self.cap_total.clamp(min=1e-6),  # minerals on the map, share of total capacity
+            self.stripped_frac(),                              # share of fertile hexes stripped
+            self.regrowth_frac(),                              # regrowth now, share of its maximum
+        ], -1)
+
+    def _ablate(self, x: torch.Tensor, mode: str):
+        if mode == "real":
+            return x
+        if mode == "zero":
+            return torch.zeros_like(x)
+        if mode == "shuffle":
+            return x[self.perm]
+        raise ValueError(mode)
+
+    def signals(self):
+        """[B, n_posted + n_dials]: the extra inputs every worker of an env reads (A then B)."""
+        parts = []
+        if self.cfg.post_state:
+            parts.append(self._ablate(self.posted(), self.post_mode))
+        if self.cfg.n_dials:
+            parts.append(self._ablate(self.dials, self.dial_mode))
+        return torch.cat(parts, -1) if parts else torch.zeros(self.B, 0, device=self.device)
+
     # ------------------------------------------------------------------ step
     @property
     def bank(self):
@@ -242,10 +293,14 @@ class HexGather:
         c = self.cfg
         return (c.worker_cost > 0) & (self.bank + 1e-3 >= c.worker_cost) & ~self.alive.all(1)
 
-    def step(self, a: torch.Tensor, buy: torch.Tensor | None = None):
-        """a: [B, W] long; buy: [B] bool (rung 3). Returns obs, reward [B, W], done (bool).
+    def step(self, a: torch.Tensor, buy: torch.Tensor | None = None, dials: torch.Tensor | None = None):
+        """a: [B, W] long; buy: [B] bool (rung 3); dials: [B, n_dials] long setting index into
+        DIAL_LEVELS, passed on the base's decision turns only (held otherwise; workers read the
+        new values from the next observation on). Returns obs, reward [B, W], done (bool).
         The base's own reward (bank change) is in self.base_reward [B]."""
         cfg, B, W = self.cfg, self.B, self.cfg.n_workers
+        if dials is not None and cfg.n_dials:
+            self.dials = torch.tensor(DIAL_LEVELS, device=self.device)[dials]
         a = torch.where(self.alive, a, torch.zeros_like(a))
         # 1. moves
         new = self.pos + self.dir_off[a]
@@ -345,7 +400,10 @@ class HexGather:
         ], -1)
         scal = torch.cat([scal, radar], -1)
         dist_feat = torch.log1p(bd)[..., None] / 3.0
-        return torch.cat([patch, scal, dist_feat], -1)
+        out = [patch, scal, dist_feat]
+        if self.n_posted or cfg.n_dials:
+            out.append(self.signals()[:, None, :].expand(B, W, -1))
+        return torch.cat(out, -1)
 
     def base_obs(self):
         """What the base sees (rung 3): a few map-wide numbers, no map and no clusters (ADR 0008)."""
@@ -366,9 +424,10 @@ class HexGather:
             self.carry.sum(1) / (cfg.carry_cap * 8.0),
             self.cap_total / 1000.0,       # how rich this map is (total capacity)
             self.res.sum(1) / 1000.0,      # minerals on the map now
+            *self.dials.unbind(-1),        # B: the dials it has set (none when n_dials = 0)
         ], -1)
 
-    BASE_OBS_DIM = 12
+    BASE_OBS_DIM = 12  # without dials; an instance's base_obs_dim adds n_dials
 
     # ------------------------------------------------------------------ eval helpers
     def end_stats(self):

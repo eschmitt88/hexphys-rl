@@ -23,12 +23,20 @@ import torch
 import torch.nn as nn
 import yaml
 
-from .env import N_ACTIONS, EnvConfig, HexGather
+from .env import DIAL_LEVELS, N_ACTIONS, EnvConfig, HexGather
+
+NL = len(DIAL_LEVELS)
+# argument checks on every Categorical force a GPU sync each turn (about half the step time with dials);
+# they only validate, so turning them off changes no number
+torch.distributions.Distribution.set_default_validate_args(False)
 
 
 class ActorCritic(nn.Module):
-    def __init__(self, obs_dim: int, hidden: int = 256, n_actions: int = N_ACTIONS):
+    def __init__(self, obs_dim: int, hidden: int = 256, n_actions: int = N_ACTIONS, pi_cut: int | None = None):
+        """pi_cut: if set, the policy sees only inputs [:pi_cut] (the rest zeroed); the value net sees all.
+        Used to give the base's posted numbers to the critic only (a centralised-critic control)."""
         super().__init__()
+        self.pi_cut = pi_cut
 
         def layer(i, o, std=math.sqrt(2)):
             l = nn.Linear(i, o)
@@ -42,7 +50,53 @@ class ActorCritic(nn.Module):
                                layer(hidden, 1, 1.0))
 
     def forward(self, x):
-        return self.pi(x), self.v(x).squeeze(-1)
+        xp = x
+        if self.pi_cut is not None:
+            xp = torch.cat([x[..., :self.pi_cut], torch.zeros_like(x[..., self.pi_cut:])], -1)
+        return self.pi(xp), self.v(x).squeeze(-1)
+
+
+def warm_start(net: ActorCritic, path, dev, log=print):
+    """Load an earlier worker policy. If this env gives workers more inputs (posted numbers, dials:
+    appended at the end of the observation), the new input columns start at zero weight, so the
+    warm-started policy acts exactly as before until it learns to use them."""
+    sd = torch.load(path, map_location=dev)["state_dict"]
+    own = net.state_dict()
+    for k, v in sd.items():
+        if v.shape != own[k].shape:
+            assert k.endswith("0.weight") and v.shape[0] == own[k].shape[0] and v.shape[1] < own[k].shape[1], k
+            w = torch.zeros_like(own[k])
+            w[:, :v.shape[1]] = v
+            sd[k] = w
+            log(f"warm start: {k} {tuple(v.shape)} -> {tuple(w.shape)} (new inputs at zero weight)")
+    net.load_state_dict(sd)
+
+
+def base_policy(bnet, bo, ok, decide, n_dials, act=None, gen=None):
+    """The base's factored action: buy (2-way, forced to bank unless ok) and n_dials dials
+    (len(DIAL_LEVELS)-way each, only chosen on decision turns). Returns (act [B, 1+n_dials],
+    log-prob, entropy, value); act is sampled unless given. On a turn that is not a decision
+    turn the dials' terms are 0 (they are held, not chosen); masked buys contribute 0 too."""
+    logits, v = bnet(bo)
+    neg = torch.tensor([0.0, -1e9], device=bo.device)
+    lb = torch.where(ok[:, None], logits[:, :2], neg)
+    heads = [lb] + [logits[:, 2 + NL * k: 2 + NL * (k + 1)] for k in range(n_dials)]
+    if act is None:
+        cols = []
+        for h in heads:
+            pr = torch.softmax(h, -1)
+            cols.append(torch.multinomial(pr, 1, generator=gen).squeeze(-1) if gen is not None
+                        else torch.distributions.Categorical(probs=pr).sample())
+        act = torch.stack(cols, -1)
+    lp = torch.zeros(bo.shape[0], device=bo.device)
+    ent = torch.zeros_like(lp)
+    dm = decide.float()
+    for k, h in enumerate(heads):
+        d = torch.distributions.Categorical(logits=h)
+        m = 1.0 if k == 0 else dm
+        lp = lp + m * d.log_prob(act[:, k])
+        ent = ent + m * d.entropy()
+    return act, lp, ent, v
 
 
 def masked_ppo_loss(net, o, a, lp_old, adv, ret, pmask, p):
@@ -84,34 +138,41 @@ def train(cfg: dict, out_dir: Path, log=print):
     N = B * W
     D = env.obs_dim
     econ = ecfg.worker_cost > 0
-    net = ActorCritic(D, p["hidden"]).to(dev)
+    # signals_critic_only: the posted numbers / dials reach the value net but not the policy
+    pi_cut = D - env.n_posted - ecfg.n_dials if p.get("signals_critic_only") else None
+    net = ActorCritic(D, p["hidden"], pi_cut=pi_cut).to(dev)
     if p.get("init_workers"):  # warm start the worker policy from an earlier run
-        net.load_state_dict(torch.load(p["init_workers"], map_location=dev)["state_dict"])
+        warm_start(net, p["init_workers"], dev, log)
     opt = torch.optim.Adam(net.parameters(), lr=p["lr"], eps=1e-5)
     if econ:
         bp = cfg.get("base", {})
-        bnet = ActorCritic(HexGather.BASE_OBS_DIM, bp.get("hidden", 64), 2).to(dev)
+        ND = ecfg.n_dials
+        bnet = ActorCritic(env.base_obs_dim, bp.get("hidden", 64), 2 + NL * ND).to(dev)
         with torch.no_grad():  # start mostly banking, so an early buy is judged against a banking baseline
             bnet.pi[-1].bias[1] = bp.get("init_buy_bias", 0.0)
         b_lr, b_vlr = bp.get("lr", p["lr"]), bp.get("v_lr", bp.get("lr", p["lr"]))
         bopt = torch.optim.Adam([{"params": bnet.pi.parameters(), "lr": b_lr, "base_lr": b_lr},
                                  {"params": bnet.v.parameters(), "lr": b_vlr, "base_lr": b_vlr}], eps=1e-5)
         b_rscale = bp.get("reward_scale", ecfg.reward_scale) / ecfg.reward_scale
-        DB = HexGather.BASE_OBS_DIM
+        DB = env.base_obs_dim
+        every = bp.get("every", 1)
         TT = ecfg.T  # the base learns from whole games: buffers span one episode, not one rollout
         bb_o = torch.zeros(TT, B, DB, device=dev)
-        bb_a = torch.zeros(TT, B, dtype=torch.long, device=dev)
+        bb_a = torch.zeros(TT, B, 1 + ND, dtype=torch.long, device=dev)
         bb_lp = torch.zeros(TT, B, device=dev)
         bb_r = torch.zeros(TT, B, device=dev)
-        bb_ok = torch.zeros(TT, B, dtype=torch.bool, device=dev)
+        bb_ok = torch.zeros(TT, B, dtype=torch.bool, device=dev)   # may buy this turn
+        bb_dec = torch.zeros(TT, B, dtype=torch.bool, device=dev)  # a decision turn (sets dials)
         bent = torch.zeros(())
 
         def base_update():
             """PPO on one finished game per env, advantage = exact return-to-go (final-bank change) - V."""
             nonlocal bent
             ret_all = bb_r.flip(0).cumsum(0).flip(0)  # undiscounted return-to-go
-            xo, xa, xlp = bb_o.view(-1, DB), bb_a.view(-1), bb_lp.view(-1)
-            xret, xok = ret_all.view(-1), bb_ok.view(-1)
+            xo, xa, xlp = bb_o.view(-1, DB), bb_a.view(-1, 1 + ND), bb_lp.view(-1)
+            xret, xok, xdec = ret_all.view(-1), bb_ok.view(-1), bb_dec.view(-1)
+            # the policy counts a turn if the base chose anything on it: a possible buy, or the dials
+            xpm = (xok | xdec) if ND else xok
             with torch.no_grad():
                 xv = bnet(xo)[1]
             xadv = xret - xv
@@ -122,18 +183,15 @@ def train(cfg: dict, out_dir: Path, log=print):
                 perm = torch.randperm(xo.shape[0], device=dev)
                 for i in range(nmb):
                     ix = perm[i * bmb:(i + 1) * bmb]
-                    bl_ok = xok[ix]
-                    logits, v = bnet(xo[ix])
-                    logits = torch.where(bl_ok[:, None], logits, torch.tensor([0.0, -1e9], device=dev))
-                    dist = torch.distributions.Categorical(logits=logits)
-                    ratio = (dist.log_prob(xa[ix]) - xlp[ix]).exp()
-                    mk = bl_ok.float(); nm = mk.sum().clamp(min=1.0)
+                    _, lp_new, ent_, v = base_policy(bnet, xo[ix], xok[ix], xdec[ix], ND, act=xa[ix])
+                    ratio = (lp_new - xlp[ix]).exp()
+                    mk = xpm[ix].float(); nm = mk.sum().clamp(min=1.0)
                     aa = xadv[ix]
                     mu = (aa * mk).sum() / nm
                     sd = (((aa - mu) ** 2 * mk).sum() / nm).sqrt()
                     aa = (aa - mu) / (sd + 1e-8)
                     bpl = -(torch.min(ratio * aa, ratio.clamp(1 - p["clip"], 1 + p["clip"]) * aa) * mk).sum() / nm
-                    bent = (dist.entropy() * mk).sum() / nm
+                    bent = (ent_ * mk).sum() / nm
                     bvl = 0.5 * (v - xret[ix]).pow(2).mean()
                     bloss = pol_on * (bpl - bp.get("ent_coef", p["ent_coef"]) * bent) + p["vf_coef"] * bvl
                     bopt.zero_grad(set_to_none=True)
@@ -170,18 +228,19 @@ def train(cfg: dict, out_dir: Path, log=print):
                 a = dist.sample()
                 buf_o[t], buf_a[t], buf_lp[t], buf_v[t] = obs, a, dist.log_prob(a), v
                 buf_m[t] = env.alive.view(N)
-                buy = None
+                buy = dials = None
                 if econ:
                     bo_ = env.base_obs()
-                    bl, _ = bnet(bo_)
-                    ok = env.can_buy() & (env.t % bp.get("every", 1) == 0)  # base reconsiders every k turns
-                    bl = torch.where(ok[:, None], bl, torch.tensor([0.0, -1e9], device=dev))
-                    bd = torch.distributions.Categorical(logits=bl)
-                    ba = bd.sample()
+                    is_dec = env.t % every == 0  # base reconsiders every k turns
+                    ok = env.can_buy() & is_dec
+                    dec = torch.full_like(ok, is_dec)
+                    ba, blp, _, _ = base_policy(bnet, bo_, ok, dec, ND)
                     tt = env.t
-                    bb_o[tt], bb_a[tt], bb_lp[tt], bb_ok[tt] = bo_, ba, bd.log_prob(ba), ok
-                    buy = ba.bool()
-                obs, r, done = env.step(a.view(B, W), buy)
+                    bb_o[tt], bb_a[tt], bb_lp[tt], bb_ok[tt], bb_dec[tt] = bo_, ba, blp, ok, dec
+                    buy = ba[:, 0].bool()
+                    if ND and is_dec:
+                        dials = ba[:, 1:]
+                obs, r, done = env.step(a.view(B, W), buy, dials)
                 buf_r[t] = r.view(N)
                 if econ:
                     bb_r[env.t - 1] = env.base_reward * b_rscale
@@ -224,11 +283,12 @@ def train(cfg: dict, out_dir: Path, log=print):
             history.append(row)
             log(json.dumps(row))
     out_dir.mkdir(parents=True, exist_ok=True)
-    torch.save({"state_dict": net.state_dict(), "obs_dim": D, "hidden": p["hidden"], "env": ecfg.to_dict()},
+    torch.save({"state_dict": net.state_dict(), "obs_dim": D, "hidden": p["hidden"], "env": ecfg.to_dict(), "pi_cut": pi_cut},
                out_dir / "policy.pt")
     if econ:
-        torch.save({"state_dict": bnet.state_dict(), "obs_dim": HexGather.BASE_OBS_DIM,
-                    "hidden": bp.get("hidden", 64), "n_actions": 2, "every": bp.get("every", 1)}, out_dir / "base_policy.pt")
+        torch.save({"state_dict": bnet.state_dict(), "obs_dim": env.base_obs_dim,
+                    "hidden": bp.get("hidden", 64), "n_actions": 2 + NL * ND, "n_dials": ND,
+                    "every": bp.get("every", 1)}, out_dir / "base_policy.pt")
     (out_dir / "train_curve.json").write_text(json.dumps(history))
     return net, history, time.time() - t0
 
@@ -254,9 +314,14 @@ def main():
     ap.add_argument("--config", required=True)
     ap.add_argument("--run", default=None, help="name of an entry under runs: in the config")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--seed", type=int, default=None, help="override the config seed; output goes to results/<run>_s<seed>")
     a = ap.parse_args()
     cfg = load_config(a.config, a.run)
-    out = Path(a.out or Path(a.config).parent / "results" / (a.run or ""))
+    name = a.run or ""
+    if a.seed is not None:
+        cfg["seed"] = a.seed
+        name = f"{name}_s{a.seed}"
+    out = Path(a.out or Path(a.config).parent / "results" / name)
     _, hist, secs = train(cfg, out)
     print(f"done in {secs:.0f}s, final {hist[-1] if hist else None}")
 

@@ -1,0 +1,155 @@
+{
+ "run": "own_A_s1",
+ "post_state": true,
+ "n_dials": 0,
+ "reward_mode": "own",
+ "tune": {
+  "bank_by_N": {
+   "2": 691.6,
+   "3": 862.8,
+   "4": 959.1,
+   "5": 968.8,
+   "6": 912.8,
+   "7": 835.6,
+   "8": 758.3,
+   "9": 696.8
+  },
+  "best_N": 5
+ },
+ "heldout": {
+  "ppo/ppo": {
+   "bank": 990.193,
+   "delivered": 1067.224,
+   "workers": 4.852,
+   "stripped_frac": 0.51,
+   "stock_frac": 0.172,
+   "stripped_q": [
+    0.102,
+    0.206,
+    0.364,
+    0.51
+   ],
+   "workers_q": [
+    4.51,
+    4.67,
+    4.78,
+    4.85
+   ],
+   "gather_res_mean": 3.432,
+   "empties_frac": 0.336
+  },
+  "ppo/ppo resampled": {
+   "bank": 986.915,
+   "delivered": 1064.102,
+   "workers": 4.859,
+   "stripped_frac": 0.512,
+   "stock_frac": 0.174,
+   "stripped_q": [
+    0.103,
+    0.204,
+    0.359,
+    0.512
+   ],
+   "workers_q": [
+    4.49,
+    4.68,
+    4.77,
+    4.86
+   ],
+   "gather_res_mean": 3.422,
+   "empties_frac": 0.337
+  },
+  "ppo/rule:5:0": {
+   "bank": 969.901,
+   "delivered": 1049.901,
+   "workers": 5.0,
+   "stripped_frac": 0.595,
+   "stock_frac": 0.14,
+   "stripped_q": [
+    0.131,
+    0.297,
+    0.473,
+    0.595
+   ],
+   "workers_q": [
+    5.0,
+    5.0,
+    5.0,
+    5.0
+   ],
+   "gather_res_mean": 3.279,
+   "empties_frac": 0.372
+  },
+  "ppo/rule:4:0": {
+   "bank": 957.258,
+   "delivered": 1017.258,
+   "workers": 4.0,
+   "stripped_frac": 0.371,
+   "stock_frac": 0.27,
+   "stripped_q": [
+    0.097,
+    0.184,
+    0.29,
+    0.371
+   ],
+   "workers_q": [
+    4.0,
+    4.0,
+    4.0,
+    4.0
+   ],
+   "gather_res_mean": 3.668,
+   "empties_frac": 0.284
+  }
+ },
+ "ablate": {
+  "post=zero": {
+   "bank": 992.702,
+   "delivered": 1069.811,
+   "workers": 4.855,
+   "stripped_frac": 0.478,
+   "stock_frac": 0.175,
+   "stripped_q": [
+    0.104,
+    0.206,
+    0.352,
+    0.478
+   ],
+   "workers_q": [
+    4.53,
+    4.68,
+    4.79,
+    4.86
+   ],
+   "gather_res_mean": 3.548,
+   "empties_frac": 0.314,
+   "bank_drop": -2.5
+  },
+  "post=shuffle": {
+   "bank": 992.398,
+   "delivered": 1069.352,
+   "workers": 4.848,
+   "stripped_frac": 0.493,
+   "stock_frac": 0.173,
+   "stripped_q": [
+    0.103,
+    0.204,
+    0.352,
+    0.493
+   ],
+   "workers_q": [
+    4.52,
+    4.67,
+    4.78,
+    4.85
+   ],
+   "gather_res_mean": 3.512,
+   "empties_frac": 0.321,
+   "bank_drop": -2.2
+  }
+ },
+ "trace": {
+  "picks_below_half": 0.542,
+  "picking": 0.16
+ }
+}

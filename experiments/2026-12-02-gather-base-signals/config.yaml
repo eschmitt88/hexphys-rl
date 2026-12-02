@@ -1,2 +1,61 @@
-# Base -> worker signals (A: posted base state, B: base-set dials) in the standard buying game
+# Base -> worker signals in the standard buying game (start 1, T = 1024, cost 20, cap 32; ADR 0008 maps).
+#   A (env.post_state): every worker also reads 5 numbers the base posts (env.posted()): bank in units of
+#     worker cost, workers / 8, minerals on the map / capacity, share of fertile hexes stripped, regrowth now / max.
+#   B (env.n_dials): the base also sets 2 dials (3 levels each: -1, 0, +1) on its decision turns (every 16),
+#     held in between; every worker reads them. No meaning assigned.
+# Every variant: same PPO budget (320M agent-steps) as the std run of 2026-12-02-gather-fertility-field;
+# workers warm-started from the matching 8-worker long-game policy (own pay: own_long, team pay: team_long),
+# new inputs at zero weight (hexgather/ppo.py warm_start); base trained from scratch.
+#   hexgather/ppo.py --config <this> --run <name> --seed <s>   -> results/<name>_s<s>/
 seed: 42
+env:
+  R: 10
+  obs_k: 4
+  fert_blur: 10
+  barren_min: 0.45
+  barren_max: 0.75
+  kmax: 10.0
+  k_min: 1.0
+  growth: 0.01
+  seed_rate: 0.002
+  T: 1024
+  n_workers: 32
+  n_start: 1
+  worker_cost: 20
+  reward_mode: own
+ppo:
+  n_envs: 256
+  n_steps: 64
+  total_steps: 320000000
+  hidden: 256
+  lr: 0.0003
+  gamma: 0.999
+  lam: 0.95
+  clip: 0.2
+  n_epochs: 4
+  n_minibatches: 8
+  vf_coef: 0.5
+  ent_coef: 0.01
+  max_grad_norm: 0.5
+  log_every: 5
+  init_workers: experiments/2026-12-02-gather-fertility-field/results/own_long/policy.pt
+base: {hidden: 64, every: 16, lr: 0.0003, v_lr: 0.001, reward_scale: 0.01, init_buy_bias: -2.0,
+       warmup: 2, n_epochs: 8, ent_coef: 0.01, n_minibatches: 4}
+eval:
+  n_maps: 1024
+  seed: 777       # held-out maps; buy-to-N rules tuned on seed 555; training uses seed*1e6 + k
+  tune_seed: 555
+  tune_maps: 256
+runs:
+  own_base: {}                                  # (i) the current game, retrained (= fertility-field std)
+  own_A:  {env: {post_state: true}}             # (ii) + posted base state
+  own_AB: {env: {post_state: true, n_dials: 2}} # (iii) + base-set dials
+  team_base: {env: {reward_mode: team},
+              ppo: {init_workers: experiments/2026-12-02-gather-fertility-field/results/team_long/policy.pt}}
+  team_A:  {env: {reward_mode: team, post_state: true},
+            ppo: {init_workers: experiments/2026-12-02-gather-fertility-field/results/team_long/policy.pt}}
+  team_AB: {env: {reward_mode: team, post_state: true, n_dials: 2},
+            ppo: {init_workers: experiments/2026-12-02-gather-fertility-field/results/team_long/policy.pt}}
+  own_Acritic:  # control added after the first results: the posted numbers reach the value net only
+    env: {post_state: true}
+    ppo: {signals_critic_only: true}

@@ -1,0 +1,2 @@
+team_base_s1 tune {'bank_by_N': {'2': 411.6, '3': 508.2, '4': 580.9, '5': 636.3, '6': 678.2, '7': 708.9, '8': 733.3, '9': 755.0}, 'best_N': 9}
+team_base_s1 heldout {"ppo/ppo": 778.3, "ppo/ppo resampled": 778.0, "ppo/rule:9:0": 769.1, "ppo/rule:4:0": 588.8}

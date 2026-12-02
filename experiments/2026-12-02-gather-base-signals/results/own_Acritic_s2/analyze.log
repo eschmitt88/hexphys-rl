@@ -1,0 +1,4 @@
+own_Acritic_s2 tune {'bank_by_N': {'2': 686.4, '3': 854.3, '4': 947.8, '5': 956.0, '6': 906.5, '7': 834.0, '8': 766.4, '9': 706.9}, 'best_N': 5}
+own_Acritic_s2 heldout {"ppo/ppo": 972.4, "ppo/ppo resampled": 971.6, "ppo/rule:5:0": 955.8, "ppo/rule:4:0": 946.3}
+own_Acritic_s2 ablate post=zero 972.396 stripped 0.574
+own_Acritic_s2 ablate post=shuffle 972.395 stripped 0.574

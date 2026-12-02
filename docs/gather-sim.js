@@ -34,6 +34,7 @@
       this.cost = cfg.worker_cost || 0;            // rung 3: price of a worker (0 = no buying)
       this.spent = 0; this.bought = 0;
       this.stock0 = this.stock();
+      this.capTotal = 0; for (const K of this.fert) this.capTotal += K;
       // hexes that have held minerals so far (a hex is "stripped" once it has held some and holds ~none)
       this.held = new Uint8Array(this.res.length); this.markHeld();
       this.carry = new Float64Array(this.W);
@@ -56,6 +57,19 @@
       let h = 0, s = 0;
       for (let i = 0; i < this.res.length; i++) if (this.held[i]) { h++; if (!this.holding(i)) s++; }
       return s / Math.max(h, 1);
+    }
+    // logistic regrowth right now as a share of its maximum (every fertile hex at K/2), as env.py regrowth_frac()
+    regrowthFrac() {
+      let g = 0;
+      for (let i = 0; i < this.res.length; i++) { const K = this.fert[i]; if (K > 0) g += this.res[i] * (1 - this.res[i] / K); }
+      return g / Math.max(0.25 * this.capTotal, 1e-6);
+    }
+    // A: what the base posts to every worker (env.py posted()), in the same units the workers read:
+    //   [bank / worker cost (capped at 8) / 4, workers / 8, minerals / capacity, stripped share, regrowth share]
+    posted() {
+      const cost = Math.max(this.cost, 1e-6);
+      return [Math.min(this.bank / cost, 8) / 4, this.nAlive() / 8, this.stock() / Math.max(this.capTotal, 1e-6),
+        this.strippedFrac(), this.regrowthFrac()];
     }
     step(actions, buy) {
       const c = this.cfg, W = this.W, n = this.res.length;

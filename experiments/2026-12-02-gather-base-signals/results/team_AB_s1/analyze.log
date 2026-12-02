@@ -1,0 +1,16 @@
+team_AB_s1 tune {'bank_by_N': {'2': 442.7, '3': 545.2, '4': 617.1, '5': 672.6, '6': 715.3, '7': 748.5, '8': 771.0, '9': 786.6}, 'best_N': 9}
+team_AB_s1 heldout {"ppo/ppo": 793.2, "ppo/ppo resampled": 795.7, "ppo/rule:9:0": 799.2, "ppo/rule:4:0": 624.0}
+team_AB_s1 ablate post=zero 794.313 stripped 0.099
+team_AB_s1 ablate post=shuffle 794.793 stripped 0.109
+team_AB_s1 ablate dials=zero 795.185 stripped 0.111
+team_AB_s1 ablate dials=shuffle 795.39 stripped 0.111
+team_AB_s1 ablate dials=fixed:0,0 795.823 stripped 0.121
+team_AB_s1 ablate dials=fixed:0,1 797.883 stripped 0.116
+team_AB_s1 ablate dials=fixed:0,2 798.343 stripped 0.121
+team_AB_s1 ablate dials=fixed:1,0 792.708 stripped 0.108
+team_AB_s1 ablate dials=fixed:1,1 794.031 stripped 0.105
+team_AB_s1 ablate dials=fixed:1,2 795.769 stripped 0.108
+team_AB_s1 ablate dials=fixed:2,0 789.855 stripped 0.102
+team_AB_s1 ablate dials=fixed:2,1 789.691 stripped 0.097
+team_AB_s1 ablate dials=fixed:2,2 790.118 stripped 0.1
+team_AB_s1 ablate post=shuffle dials=shuffle 796.055 stripped 0.109

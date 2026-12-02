@@ -82,3 +82,4 @@ skills; read by `/lint`.
 2026-12-02 02:29 new-experiment gather-fertility-field
 2026-12-02 wrap fertility-field maps (ADR 0008): smooth K field, 45-75% barren, plain logistic growth; all rungs retrained; buying game still at threshold (Careful 7, trained 4); trained base 919 vs 899/424/117; adapts to capacity r=0.67
 2026-12-02 04:17 new-experiment gather-base-signals
+2026-12-02 05:30 ADR 0009 base posts its state to workers (A on as standard; dials B optional, unused): bank 916 -> 984 (A) / 991 (A+B) via the critic, not by workers reading it (ablations ~0, critic-only control 982); team pay restrains (12% stripped, 11.5 workers) but banks 811; viewer Buy workers readout + dial timeline

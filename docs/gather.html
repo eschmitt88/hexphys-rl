@@ -42,7 +42,13 @@
   kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px;color:var(--ink)}
   #msg{min-height:22px;margin-top:8px;font-size:14px}
   #speed{width:120px;vertical-align:middle}
-  #chart2,#chart3,#chart4{width:100%;height:92px;display:block}
+  #chart2,#chart3,#chart4,#chart5{width:100%;height:92px;display:block}
+  #chart6{width:100%;height:120px;display:block}
+  #postBox{margin-top:4px}
+  #postBox .stats{grid-template-columns:1fr 1fr 1fr}
+  #postBox .stats b{font-size:16px}
+  #postReads{font-size:12.5px;color:var(--mut);margin:2px 0 4px}
+  .dial{font-weight:700}
   #sXs{color:#ff8a80}
   #bBuy{border-color:var(--gold);color:var(--gold);font-weight:600}
   .maplegend{max-width:820px;margin-top:8px;font-size:13px;color:var(--mut);line-height:1.9}
@@ -121,6 +127,21 @@
     <canvas id="chart3"></canvas>
     <h3>Stripped hexes (% of fertile hexes)</h3>
     <canvas id="chart4"></canvas>
+    <div id="postBox" style="display:none">
+      <h3>What the base posts to its workers (this turn)</h3>
+      <div id="postReads"></div>
+      <div class="stats">
+        <div><small>bank, in workers</small><b id="pB">0</b></div>
+        <div><small>workers</small><b id="pW">0</b></div>
+        <div><small>minerals / capacity</small><b id="pM">0</b></div>
+        <div><small>stripped hexes</small><b id="pX">0</b></div>
+        <div><small>regrowth / its max</small><b id="pR">0</b></div>
+        <div id="pDbox"><small>dials 1 · 2</small><b id="pD">–</b></div>
+      </div>
+      <h3>Regrowth now (% of its maximum)</h3>
+      <canvas id="chart5"></canvas>
+      <div id="dialBox"><h3 id="dialTitle">The base's dials over the game</h3><canvas id="chart6"></canvas></div>
+    </div>
   </div>
 </div>
 <script src="gather-sim.js"></script>
@@ -142,13 +163,14 @@ const DS_NOTE = {
   rung2: "Eight workers share one trained brain, and each is paid for its own deliveries. In a 256-turn game they out-deliver both bots (556 against 403 for Careful and 392 for Greedy) by picking the rich ground bare: by the end half of the fertile hexes are stripped (Careful bot: 11%). The game ends before that costs them anything.",
   rung2long: "Eight workers, 1024 turns, each paid for its own deliveries. Now stripping costs them: 38% of the fertile hexes are stripped after the first quarter, 77% by mid-game and 92% at the end, with 1% of the minerals left. They score 894. The Careful bot, which never takes a hex below half of what it can hold, wins with 1126.",
   rung2team: "The same maps and 1024 turns, but every worker is paid the team's total. They leave much more standing: at the end 21% of the fertile hexes are stripped and 39% of the minerals are still on the map, against 92% and 1% with selfish pay. That beats the selfish workers (926 vs 894) but not the bots (Greedy 949, Careful 1126).",
-  rung3b: "The standard buying game: start with 1 worker, 1024 turns, a worker costs 20. Buying pays, up to a point. With these trained workers the best fixed rule is to stop at 4 workers (899 on average). Never buying gets 424. Buying whenever you can afford one (red) fills the map with about 31 workers that strip three quarters of the fertile hexes in the first quarter, and banks 117. The trained base buys about 4 workers in the first 250 turns, then almost stops, and sizes its workforce to the map (about 4 on poor maps, 6 on rich ones): 919. It still lets the map run down late: at the end 65% of fertile hexes are stripped. In ▶ You run the base your workers are Careful bots, which strip little (about 7%). For them the best number is about 7 (930), and past that each extra worker brings back less than its cost.",
+  rung3b: "The standard buying game: start with 1 worker, 1024 turns, a worker costs 20. New: the base now posts five numbers that every worker reads each turn (its bank in workers' worth, how many workers there are, minerals left as a share of what the map can hold, the share of fertile hexes stripped, and regrowth as a share of its maximum), and every 16 turns it sets two dials (−1, 0 or +1) with no meaning given to them. Watch both in the readout under the charts. The Trained AI banks 991 on average over 1024 unseen maps (before: 916). It ends with about 5 workers and lets 55% of fertile hexes get stripped (before: 60%). But its workers don't really read the base: blanking or scrambling the posted numbers or the dials moves the bank by less than 10. The gain comes from training. The numbers helped the workers' critic judge how a game is going, and that made them better gatherers. The base never learned to use its dials: they flip at random, so the dial chart is noise. With these workers the best fixed rule is to stop at 5 workers (973). Never buying gets 442, and buying whenever you can gets 199. 'Team pay + posted numbers' is the other way to pay workers: they hold back (12% stripped, 42% of minerals left) and the base buys about 12 of them, but each brings back less, and it banks 811. In ▶ You run the base, your workers are Careful bots.",
 };
 // rung 3 notes are filled from experiments/.../README by the record step; fallback text here
 const DS_NOTE3 = window.GATHER_NOTES || {};
 const PALETTE = { ppo: "#3987e5", ppo_argmax: "#3987e5", strip: "#d95926", careful: "#199e70", random: "#8a8f99", you: "#d55181",
   "ppo/ppo": "#3987e5", "ppo/rule": "#86b4ee", "careful/never": "#199e70", "careful/asap": "#d95926", "careful/rule": "#a07ee0",
-  "strip/rule": "#c9a227", "careful/ppo": "#5fc7a0", "ppo/asap": "#e06c6c", "ppo/never": "#8a8f99" };
+  "strip/rule": "#c9a227", "careful/ppo": "#5fc7a0", "ppo/asap": "#e06c6c", "ppo/never": "#8a8f99",
+  "ppo1/ppo": "#5a6b85", "ppo2/ppo": "#9d7cd8", "ppo3/ppo": "#73daca" };
 const KEYMAP = { d: 1, e: 2, q: 3, a: 4, z: 5, c: 6, s: 7, " ": 8, x: 0 };
 const $ = s => document.querySelector(s);
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || v;
@@ -233,13 +255,13 @@ function timelines() {
   const m = curMap(); if (m._tl) { st.tl = m._tl; return; }
   const ds = dataset(), T = ds.cfg.T, out = {};
   for (const a of agents()) {
-    const run = m.runs[a], g = new S.Game(ds.cfg, m), W = g.W, w = [], sk = [], sx = [];
+    const run = m.runs[a], g = new S.Game(ds.cfg, m), W = g.W, w = [], sk = [], sx = [], rg = [];
     for (let t = 0; t < T; t++) {
       const acts = []; for (let k = 0; k < W; k++) acts.push(+(run.actions[k * T + t] || 0));
       g.step(acts, run.buys && run.buys[t] === "1");
-      w.push(g.nAlive()); sk.push(100 * g.stockFrac()); sx.push(100 * g.strippedFrac());
+      w.push(g.nAlive()); sk.push(100 * g.stockFrac()); sx.push(100 * g.strippedFrac()); rg.push(100 * g.regrowthFrac());
     }
-    out[a] = { score: run.bank || run.delivered, workers: w, stock: sk, stripped: sx };
+    out[a] = { score: run.bank || run.delivered, workers: w, stock: sk, stripped: sx, regrowth: rg };
   }
   m._tl = out; st.tl = out;
 }
@@ -248,7 +270,7 @@ function restart() {
   const ds = dataset(), m = curMap();
   st.game = new S.Game(ds.cfg, m);
   st.ghost = st.who === "you" && !econ() && m.runs.ppo ? new S.Game(ds.cfg, m, 1) : null;
-  st.playing = false; st.acc = 0; st.fx = []; st.youCurve = []; st.youW = []; st.youS = []; st.youX = []; st.buyNext = false;
+  st.playing = false; st.acc = 0; st.fx = []; st.youCurve = []; st.youW = []; st.youS = []; st.youX = []; st.youR = []; st.buyNext = false;
   st.prevPos = Array.from(st.game.pos);
   st.stepT = 0;
   const you = st.who === "you";
@@ -291,7 +313,7 @@ function doStep(acts, buy) {
     st.fx.push({ cell: g.base, ring: true, t0: now, life: 900 });
   }
   if (st.ghost) st.ghost.step(recordedActions(st.ghost, curMap().runs.ppo));
-  if (st.who === "you") { st.youCurve.push(econ() ? g.bank : g.delivered); st.youW.push(g.nAlive()); st.youS.push(100 * g.stockFrac()); st.youX.push(100 * g.strippedFrac()); }
+  if (st.who === "you") { st.youCurve.push(econ() ? g.bank : g.delivered); st.youW.push(g.nAlive()); st.youS.push(100 * g.stockFrac()); st.youX.push(100 * g.strippedFrac()); st.youR.push(100 * g.regrowthFrac()); }
   if (g.done()) onDone();
 }
 function onDone() {
@@ -441,6 +463,7 @@ function updStats() {
   }
   $("#sS").innerHTML = `${pct(g.stockFrac())}<small> of start</small>`;
   $("#sXs").textContent = pct(g.strippedFrac());
+  updPosted();
 }
 // one small line chart: every agent faint, the selected one bold up to the current turn
 function lineChart(id, key, ymaxFix, fmt, step) {
@@ -449,7 +472,7 @@ function lineChart(id, key, ymaxFix, fmt, step) {
   c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
   const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height);
   const T = dataset().cfg.T, t = st.game.t, tl = st.tl;
-  const you = { score: st.youCurve, workers: st.youW, stock: st.youS, stripped: st.youX };
+  const you = { score: st.youCurve, workers: st.youW, stock: st.youS, stripped: st.youX, regrowth: st.youR || [] };
   const series = agents().map(a => ({ a, ys: tl[a][key] }));
   if (st.who === "you") series.push({ a: "you", ys: you[key] });
   const vals = series.flatMap(s => s.ys);
@@ -495,6 +518,63 @@ function drawCharts() {
   if (econ()) lineChart("#chart2", "workers", dataset().cfg.n_workers + 0.5, v => v.toFixed(0), true);
   lineChart("#chart3", "stock", 0, v => v.toFixed(0) + "%", false);
   lineChart("#chart4", "stripped", 100, v => v.toFixed(0) + "%", false);
+  if (econ()) { lineChart("#chart5", "regrowth", 100, v => v.toFixed(0) + "%", false); dialChart(); }
+}
+// ------------------------------------------------------------------ what the base posts (A numbers + B dials)
+const DIAL_SYM = { 0: "−1", 1: "0", 2: "+1" }, DIAL_COL = ["#e0af68", "#7dcfff"];
+function curRun() { return st.who === "you" ? null : curMap().runs[st.who]; }
+// what these workers read: run.reads = {post, dials}, written by the record step (old recordings: nothing)
+function readsOf(run) { return (run && run.reads) || { post: false, dials: 0 }; }
+function dialAt(run, k, t) { const d = run && run.dials; if (!d) return null; return +d[k][Math.min(t, d[k].length - 1)]; }
+function updPosted() {
+  const box = $("#postBox"); if (!econ()) { box.style.display = "none"; return; }
+  box.style.display = "block";
+  const g = st.game, p = g.posted(), run = curRun(), rd = readsOf(run);
+  $("#pB").textContent = 4 * p[0] >= 8 ? "8+" : (4 * p[0]).toFixed(1);
+  $("#pW").textContent = (8 * p[1]).toFixed(0);
+  $("#pM").textContent = pct(p[2]); $("#pX").textContent = pct(p[3]); $("#pR").textContent = pct(p[4]);
+  const nd = run && run.dials ? run.dials.length : 0;
+  $("#pDbox").style.display = nd ? "block" : "none"; $("#dialBox").style.display = nd ? "block" : "none";
+  if (nd) $("#pD").innerHTML = run.dials.map((_, k) => `<span class="dial" style="color:${DIAL_COL[k]}">${DIAL_SYM[dialAt(run, k, g.t)]}</span>`).join(" · ");
+  const who = st.who === "you" ? "Your workers are Careful bots: they read none of it."
+    : rd.post && rd.dials ? "These workers read all of it: the five numbers and the dials (set by the base every 16 turns, no meaning given). Measured on 1024 maps: they barely use either, and the base sets the dials at random."
+    : rd.post ? "These workers read the five numbers (no dials). Measured: they barely use them."
+    : rd.dials ? "These workers read the dials only."
+    : "These workers read none of it (shown for comparison: the same numbers, computed from the map).";
+  $("#postReads").textContent = who;
+}
+function dialChart() {
+  const c = $("#chart6"), run = curRun(); if (!run || !run.dials) return;
+  const dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect(); if (!r.width) return;
+  c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
+  const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height);
+  const T = dataset().cfg.T, t = st.game.t, nd = run.dials.length;
+  const L = 22 * dpr, Rm = 70 * dpr, Tp = 6 * dpr, Bt = 14 * dpr, w = c.width - L - Rm, h = c.height - Tp - Bt;
+  // one band per dial, each with three levels (−1 bottom, +1 top)
+  const band = h / nd;
+  x.font = `${10 * dpr}px sans-serif`; x.textBaseline = "middle";
+  for (let k = 0; k < nd; k++) {
+    const y0 = Tp + band * k, Y = lv => y0 + band * (0.85 - 0.35 * lv);
+    x.strokeStyle = "#2a2f3a"; x.lineWidth = 1;
+    for (const lv of [0, 1, 2]) { x.beginPath(); x.moveTo(L, Y(lv)); x.lineTo(L + w, Y(lv)); x.stroke(); }
+    x.fillStyle = "#9aa4b2"; x.textAlign = "right"; x.fillText("+1", L - 3 * dpr, Y(2)); x.fillText("−1", L - 3 * dpr, Y(0));
+    const s = run.dials[k];
+    for (const [upto, alpha, lw] of [[T, 0.3, 1.2], [t, 1, 2.2]]) {
+      if (!upto) continue;
+      x.strokeStyle = DIAL_COL[k]; x.globalAlpha = alpha; x.lineWidth = lw * dpr; x.beginPath();
+      for (let i = 0; i < upto; i++) {
+        const X = L + w * i / T, X1 = L + w * (i + 1) / T, yv = Y(+s[i]);
+        if (!i) x.moveTo(X, yv); else x.lineTo(X, yv);
+        x.lineTo(X1, yv);
+      }
+      x.stroke(); x.globalAlpha = 1;
+    }
+    x.fillStyle = DIAL_COL[k]; x.textAlign = "left";
+    x.fillText(`dial ${k + 1}: ${DIAL_SYM[dialAt(run, k, t)]}`, L + w + 5 * dpr, y0 + band / 2);
+  }
+  if (t > 0 && t < T) { const X = L + w * t / T; x.strokeStyle = "rgba(255,255,255,.3)"; x.beginPath(); x.moveTo(X, Tp); x.lineTo(X, Tp + h); x.stroke(); }
+  x.fillStyle = "#9aa4b2"; x.textAlign = "left"; x.textBaseline = "alphabetic"; x.font = `${10.5 * dpr}px sans-serif`;
+  x.fillText("turn " + t, L, c.height - 2 * dpr);
 }
 
 // ------------------------------------------------------------------ input

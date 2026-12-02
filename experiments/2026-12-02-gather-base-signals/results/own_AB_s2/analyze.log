@@ -1,0 +1,16 @@
+own_AB_s2 tune {'bank_by_N': {'2': 689.8, '3': 859.8, '4': 958.8, '5': 968.5, '6': 912.2, '7': 835.3, '8': 759.6, '9': 696.0}, 'best_N': 5}
+own_AB_s2 heldout {"ppo/ppo": 986.7, "ppo/ppo resampled": 983.3, "ppo/rule:5:0": 969.9, "ppo/rule:4:0": 956.9}
+own_AB_s2 ablate post=zero 993.259 stripped 0.503
+own_AB_s2 ablate post=shuffle 987.159 stripped 0.546
+own_AB_s2 ablate dials=zero 984.202 stripped 0.564
+own_AB_s2 ablate dials=shuffle 986.106 stripped 0.56
+own_AB_s2 ablate dials=fixed:0,0 982.384 stripped 0.482
+own_AB_s2 ablate dials=fixed:0,1 984.565 stripped 0.479
+own_AB_s2 ablate dials=fixed:0,2 986.59 stripped 0.475
+own_AB_s2 ablate dials=fixed:1,0 984.15 stripped 0.572
+own_AB_s2 ablate dials=fixed:1,1 985.587 stripped 0.561
+own_AB_s2 ablate dials=fixed:1,2 987.688 stripped 0.52
+own_AB_s2 ablate dials=fixed:2,0 975.138 stripped 0.651
+own_AB_s2 ablate dials=fixed:2,1 983.188 stripped 0.616
+own_AB_s2 ablate dials=fixed:2,2 985.593 stripped 0.535
+own_AB_s2 ablate post=shuffle dials=shuffle 988.496 stripped 0.547

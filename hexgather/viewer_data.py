@@ -6,7 +6,8 @@ hex-stats: replay every recorded episode in the Python env (CPU, float64, from t
 recorded maps and actions, exactly what the browser replays) and write the
 map-level measures at the end of the game into each run:
     run.end = {stock: minerals on the map / at the start,
-               stripped: share of mineral hexes stripped}      (ADR 0007)
+               stripped: share of mineral hexes stripped,      (ADR 0007)
+               posted: (buying game) the 5 numbers the base posts to workers, env.posted()}
 tests/viewer_check.mjs checks the JS rules reproduce them. It also drops the
 per-cell patch ids older recordings carried (`pid`): the viewer no longer has
 patches.
@@ -50,6 +51,7 @@ def replay(cfg: EnvConfig, maps: list[dict], agent: str):
     # float64 like the browser, so the end measures match it (float32 drifts on near-bare maps)
     for k in ("res", "fert", "carry", "spent", "delivered", "delivered_w", "stock0"):
         setattr(env, k, getattr(env, k).double())
+    env.cap_total = env.fert.sum(1)
     env.obs = lambda: None  # replaying recorded actions: no policy, no observations
     acts = torch.zeros(B, W, T, dtype=torch.long)
     buys = torch.zeros(B, T, dtype=torch.bool)
@@ -63,6 +65,7 @@ def replay(cfg: EnvConfig, maps: list[dict], agent: str):
     for t in range(T):
         env.step(acts[:, :, t], buys[:, t] if econ else None)
     s = env.end_stats()
+    s["posted"] = env.posted()
     return s
 
 
@@ -79,6 +82,8 @@ def hex_stats(path: Path):
             rec = (run["bank"] if "bank" in run else run["delivered"])[-1]
             worst = max(worst, abs(py - rec) / max(1.0, abs(rec), run["delivered"][-1]))
             run["end"] = dict(stock=round(float(s["stock_frac"][b]), 4), stripped=round(float(s["stripped_frac"][b]), 4))
+            if cfg.worker_cost > 0:  # A: what the base posts, at the end (docs/gather-sim.js Game.posted())
+                run["end"]["posted"] = [round(float(x), 5) for x in s["posted"][b]]
     for m in maps:
         m.pop("pid", None)
     write_js(path, head, data)

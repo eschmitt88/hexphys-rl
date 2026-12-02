@@ -1,0 +1,2 @@
+own_base_s1 tune {'bank_by_N': {'2': 660.7, '3': 819.5, '4': 901.2, '5': 899.9, '6': 849.9, '7': 783.9, '8': 726.5, '9': 676.3}, 'best_N': 4}
+own_base_s1 heldout {"ppo/ppo": 923.6, "ppo/ppo resampled": 921.1, "ppo/rule:4:0": 901.4}

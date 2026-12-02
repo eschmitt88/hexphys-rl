@@ -1,0 +1,30 @@
+{
+ "ppo/never": {
+  "bank": {
+   "mean": 442.294,
+   "std": 67.591
+  },
+  "workers": {
+   "mean": 1.0,
+   "std": 0.0
+  },
+  "stripped_frac": {
+   "mean": 0.025,
+   "std": 0.027
+  }
+ },
+ "ppo/asap": {
+  "bank": {
+   "mean": 198.575,
+   "std": 161.776
+  },
+  "workers": {
+   "mean": 31.278,
+   "std": 1.785
+  },
+  "stripped_frac": {
+   "mean": 0.702,
+   "std": 0.068
+  }
+ }
+}

@@ -95,3 +95,22 @@ SessionEnd hook backstops this if you forget.
 - Team-paid workers under the learned base: careful-like gathering supports ~8 workers, so the bank could go above 893.
 - Hide map richness from the threshold (per-map regrowth rate, unobserved) so the base has to infer saturation from returns.
 - Rung 4 (second faction) starts from this game. Not started, per Eric.
+
+## 2026-12-02 — No patches: minerals shown and measured hex by hex
+
+### Did
+- On Eric's complaint after playing the viewer ("Why is there a concept of patches at all?"; relayed, he agreed to drop it), removed patches from everything a person sees and from the metrics. ADR `docs/decisions/0007-no-patches-hexes-only.md`. The rules, constants and map generation are unchanged, so every trained policy and the rung 3b result stand.
+- Viewer `docs/gather.html`, all tabs: each hex is filled from dark brown (empty) to gold (full, relative to what **that** hex can hold). A **stripped** hex (has held minerals, now under 5% of its capacity) is dark red with a red ×. Plain slate means nothing grows. A one-line legend sits under the board. Gone: patch outlines, the DEAD label, the "patch died" flash, the patches-alive tile and timeline, per-cell patch ids in the data. New tiles and timelines: **minerals on the map (% of start)** and **stripped hexes (% of hexes that have held minerals)**. The tab notes were rewritten with the new numbers.
+- Eval: `end_stats` / `evaluate.py` / `tune.py` report `stock_frac` and `stripped_frac` (and by quarter) instead of `patches_alive`. Re-ran the held-out eval (eval only; scores identical to the record) into `metrics_hex.json` for rung 2 and rung 3b.
+- Parity: `python -m hexgather.viewer_data hex-stats` replays every recorded episode in Python (float64) and stores the end measures. `evaluate.py --record` now does this itself. `tests/viewer_check.mjs` and the headless self-test compare the JS against them: worst error 5e-5, 0 mismatches. Found and fixed a JS port bug along the way: it zeroed sub-1e-4 minerals only on the hexes just gathered from, while env.py zeroes every hex. Score drift fell from 1.8e-3 to 4.7e-5.
+
+### Findings
+- The hex measures tell the patches-alive story with more resolution. Standard game, end of game, share of mineral hexes stripped: trained base 60% (9/20/37/60% by quarter), buy-to-4 40%, buy-ASAP 98% by mid-game, never-buy 3%, Careful workers 3–4% under any base. Rung 2 long game: selfish 79% (9% of minerals left), team pay 13%, Careful 3%.
+- The Careful bot is not at 0% stripped: crowded workers split a hex proportionally and can empty it together.
+- "Minerals on the map" can exceed 100% of the start (up to ~140% when no one gathers), because empty edge ground around each deposit fills up.
+- With the labels gone, the starting layout still looks stamped on: every deposit is a hard-edged disc of full capacity-10 hexes inside a ring of empty capacity-5 hexes, on ground where nothing else can grow. A smooth fertility field (e.g. blurred noise, capacity varying continuously, starting near capacity) would look natural and make the "how full of what it can hold" shading carry more information. Not changed: it needs a retune of the buying game and retraining. Eric's call.
+
+### Next
+- **Eric:** look at "Buy workers" (Trained AI vs "Trained workers: buys ASAP") and "Long game, selfish pay". Can you read stripping at a glance? Decide on a smooth fertility field.
+- The trained bases still observe two deposit-level numbers in `base_obs` (deposits above 10% of start, mean per-deposit stock). They are invisible, but they are the last trace of patches. Swapping them for `stripped_frac` / `stock_frac` is a one-line change plus a ~5 min base retrain. Do it together with any map-generation change.
+- Earlier Next items still stand (team-paid workers under the learned base; hidden map richness). Rung 4 not started, per Eric.

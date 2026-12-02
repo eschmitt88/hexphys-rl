@@ -1,7 +1,7 @@
 # 0007 — No patches: minerals are shown and measured hex by hex
 
 - **Date:** 2026-12-02
-- **Status:** accepted (Eric agreed to "drop the patch concept and show depletion hex by
+- **Status:** accepted; decision 3 (map generation unchanged) and the remaining deposit inputs of `base_obs` are **superseded by ADR 0008** (smooth fertility field; field-level base inputs). (Eric agreed to "drop the patch concept and show depletion hex by
   hex" on a call; implemented by Claude, Eric to look)
 - **Supersedes:** the dead-patch display contract of ADR 0005 and the "3 patches" wording
   of ADR 0006. The rules and constants of the standard game (ADR 0006) are unchanged, so

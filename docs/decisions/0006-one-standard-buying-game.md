@@ -1,7 +1,7 @@
 # 0006 — One standard buying game: start with 1 worker, 1024 turns, cost 20, 3 patches
 
 - **Date:** 2026-11-30
-- **Status:** accepted (made by Claude on Eric's go-ahead; Eric to confirm). Rules unchanged by ADR 0007, which drops patches from the display and the metrics ("3 patches" = minerals start in 3 deposits).
+- **Status:** accepted (made by Claude on Eric's go-ahead; Eric to confirm). Rules unchanged by ADR 0007, which drops patches from the display and the metrics ("3 patches" = minerals start in 3 deposits). **The map (3 deposits) and the tuning table below are superseded by ADR 0008** (smooth fertility field); the game itself (start 1, T = 1024, cost 20, cap 32) is kept and was re-measured there.
 - **Supersedes:** the economy constants of ADR 0005 (decision 2). ADR 0005's score rule
   (score = the bank at the end) and the dead-patch display contract still stand.
 

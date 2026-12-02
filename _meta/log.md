@@ -81,3 +81,4 @@ skills; read by `/lint`.
 2026-12-02 02:40 ADR 0007 no patches: gather viewer + eval measure minerals hex by hex (fill = held/capacity, red × = stripped; tiles/timelines: minerals on map % of start, stripped hexes %); metrics_hex.json for rung 2 / 3b; JS sub-1e-4 zeroing fixed to match env.py
 2026-12-02 02:29 new-experiment gather-fertility-field
 2026-12-02 wrap fertility-field maps (ADR 0008): smooth K field, 45-75% barren, plain logistic growth; all rungs retrained; buying game still at threshold (Careful 7, trained 4); trained base 919 vs 899/424/117; adapts to capacity r=0.67
+2026-12-02 04:17 new-experiment gather-base-signals

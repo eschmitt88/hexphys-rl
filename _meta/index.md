@@ -65,6 +65,8 @@ Eulerian track:
 
 (list of `experiments/YYYY-MM-DD-<slug>/` folders currently in flight)
 
+- `experiments/2026-12-02-gather-base-signals/`
+
 
 
 

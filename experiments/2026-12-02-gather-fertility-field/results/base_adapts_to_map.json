@@ -1,0 +1,38 @@
+{
+ "corr_workers_capacity": 0.665,
+ "poor": {
+  "ppo": 715.6,
+  "rule:3:0": 719.5,
+  "rule:4:0": 720.9,
+  "rule:5:0": 657.6,
+  "rule:6:0": 587.1,
+  "rule:7:0": 533.7,
+  "ppo_workers": 4.07,
+  "capacity": 491.7,
+  "best_fixed": "rule:4:0"
+ },
+ "mid": {
+  "ppo": 899.0,
+  "rule:3:0": 836.2,
+  "rule:4:0": 918.1,
+  "rule:5:0": 895.2,
+  "rule:6:0": 824.6,
+  "rule:7:0": 750.7,
+  "ppo_workers": 4.83,
+  "capacity": 622.9,
+  "best_fixed": "rule:4:0"
+ },
+ "rich": {
+  "ppo": 1140.5,
+  "rule:3:0": 906.7,
+  "rule:4:0": 1056.5,
+  "rule:5:0": 1140.8,
+  "rule:6:0": 1134.8,
+  "rule:7:0": 1074.9,
+  "ppo_workers": 5.67,
+  "capacity": 785.1,
+  "best_fixed": "rule:5:0"
+ },
+ "oracle_best_fixed_N_per_map": 991.9,
+ "ppo_bank": 918.6
+}

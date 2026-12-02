@@ -100,7 +100,8 @@
         this.alive[w] = true; this.pos[w] = this.base; this.carry[w] = 0;
         this.spent += this.cost; this.bought += 1; this.last.bought = w;
       }
-      // 5. regrowth (logistic) + spread (seeding from the neighbour mean) into fertile ground
+      // 5. growth, as env.py regrow(): logistic from what the hex holds + spread from the neighbour
+      //    mean, both slowing softly to zero at the hex's capacity K. No clamps (it stays in [0, K]).
       const r = this.res, nr = new Float64Array(n);
       for (let i = 0; i < n; i++) {
         let nb = 0; const ns = this.grid.nbr[i];
@@ -108,7 +109,7 @@
         nb /= 6;
         const K = this.fert[i];
         const room = K > 0 ? 1 - r[i] / K : 0;
-        nr[i] = Math.min(Math.max(r[i] + (c.growth * r[i] + c.seed_rate * nb) * room, 0), K);
+        nr[i] = r[i] + (c.growth * r[i] + c.seed_rate * nb) * room;
       }
       this.res = nr;
       this.markHeld();
@@ -118,7 +119,10 @@
   }
 
   // Scripted gatherers, a mirror of hexgather/baselines.py greedy_actions (full-map view).
-  const GREEDY = { strip: { gather_min: 0.5, target_min: 2.0 }, careful: { gather_min: 6.0, target_min: 6.0 } };
+  // careful: only a hex holding >= half its capacity + one pick, so it never goes below K/2
+  const GREEDY = { strip: { gather_min: 0.5, target_min: 2.0 }, careful: { keep: 0.5 } };
+  const worth = (g, p, i, min) => p.keep !== undefined
+    ? g.fert[i] > 0 && g.res[i] >= p.keep * g.fert[i] + g.cfg.gather_rate - 1e-6 : g.res[i] >= min;
   function stepToward(g, from, to) {
     const [fq, fr] = g.grid.cells[from], [tq, tr] = g.grid.cells[to];
     let bestD = null, bestA = 0;
@@ -135,14 +139,14 @@
       const pos = g.pos[w], [q, r] = cells[pos];
       const dhome = hexDist(bq - q, br - r), here = g.res[pos];
       let best = 1e9, target = -1;
-      for (let i = 0; i < cells.length; i++) if (g.res[i] >= p.target_min) {
+      for (let i = 0; i < cells.length; i++) if (worth(g, p, i, p.target_min)) {
         const d = hexDist(cells[i][0] - q, cells[i][1] - r); if (d < best) { best = d; target = i; }
       }
       const has = target >= 0, full = g.carry[w] >= c.carry_cap - 1e-6;
       const goHome = g.carry[w] > 0 && (full || left <= dhome + 2 || !has);
       let a = A_NOOP;
       if (has) a = stepToward(g, pos, target);
-      if (here >= p.gather_min && !full && !(left <= dhome + 1)) a = A_GATHER;
+      if (worth(g, p, pos, p.gather_min) && !full && !(left <= dhome + 1)) a = A_GATHER;
       if (goHome) a = stepToward(g, pos, g.base);
       if (dhome === 0 && g.carry[w] > 0) a = A_DROP;
       out.push(g.alive[w] ? a : 0);

@@ -144,7 +144,7 @@ def evaluate(run_dir: Path, n_maps: int, seed: int, env_over: dict | None = None
              bnet=None):
     dev = torch.device("cuda")
     net, ck = load_policy(run_dir / "policy.pt", dev)
-    ecfg = replace(EnvConfig(**ck["env"]), **(env_over or {}))
+    ecfg = replace(EnvConfig.from_dict(ck["env"]), **(env_over or {}))
     env = HexGather(ecfg, n_maps, dev)
     maps = env.generate(seed)
     res = {}
@@ -160,7 +160,7 @@ def record(run_dir: Path, out_js: Path, n_maps: int, seed: int, name: str, agent
     The viewer re-simulates them with the same rules (checked by tests/viewer_check.mjs)."""
     dev = torch.device("cuda")
     net, ck = load_policy(run_dir / "policy.pt", dev)
-    ecfg = replace(EnvConfig(**ck["env"]), **(env_over or {}))
+    ecfg = replace(EnvConfig.from_dict(ck["env"]), **(env_over or {}))
     env = HexGather(ecfg, n_maps, dev)
     maps = env.generate(seed)
     vi = env.valid_idx.cpu()
@@ -174,8 +174,10 @@ def record(run_dir: Path, out_js: Path, n_maps: int, seed: int, name: str, agent
     for b in range(n_maps):
         base = int(maps["base"][b])
         m = dict(base=[int(cq[base]), int(cr[base])],
-                 res0=[round(float(x), 4) for x in maps["res"][b, vi]],
-                 fert=[round(float(x), 4) for x in maps["fert"][b, vi]],
+                 # 7 decimals ~ float32 precision: the Careful bot compares a hex's holding with K/2 + 2,
+                 # so the JS port must see the same K as the env (4 decimals broke a near-tie, ADR 0008)
+                 res0=[round(float(x), 7) for x in maps["res"][b, vi]],
+                 fert=[round(float(x), 7) for x in maps["fert"][b, vi]],
                  runs={})
         for ag in agents:
             acts, cum, buys, banks = runs[ag]

@@ -5,12 +5,13 @@ under every "buy to N" rule at once (one env per (rule, map) pair) and report
 the mean final bank per N. N=1 is never-buy (the game starts with 1 worker),
 N=cap is buy-as-soon-as-affordable.
 
-  uv run python -u -m hexgather.tune --setups 'R=10,np=4,cost=20' 'R=8,np=3,cost=20' \
+  uv run python -u -m hexgather.tune --setups 'cost=20' 'cost=20,bmin=0.4,bmax=0.7' \
       --gatherers careful,strip,ppo:experiments/.../policy.pt --out curves.jsonl
 
 Prints one JSON line per (setup, gatherer): the curve, the best N, and the
 "decision matters" gaps: (best - never) / best and (best - ASAP) / best.
 Tuning maps use seed 555, disjoint from eval (777/778) and training.
+Keys: R blur bmin bmax cost cap T growth spread kmax start (EnvConfig fields in KEYS).
 """
 from __future__ import annotations
 
@@ -23,10 +24,10 @@ import torch
 from .baselines import greedy_actions
 from .env import EnvConfig, HexGather
 
-# np = number of starting deposits (n_patches in EnvConfig)
-KEYS = {"R": ("R", int), "np": ("n_patches", int), "rmin": ("patch_r_min", int), "rmax": ("patch_r_max", int),
+# map keys are the fertility field's (ADR 0008): blur passes, per-map barren share range, peak capacity
+KEYS = {"R": ("R", int), "blur": ("fert_blur", int), "bmin": ("barren_min", float), "bmax": ("barren_max", float),
         "cost": ("worker_cost", float), "cap": ("n_workers", int), "T": ("T", int), "growth": ("growth", float),
-        "kmax": ("kmax", float), "start": ("n_start", int), "bmd": ("base_min_dist", int)}
+        "spread": ("seed_rate", float), "kmax": ("kmax", float), "start": ("n_start", int)}
 
 
 def parse_setup(s: str, base: EnvConfig) -> EnvConfig:

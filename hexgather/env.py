@@ -1,18 +1,23 @@
 """HexGather: a vectorized top-down hex-grid resource-gathering environment.
 
-One hexagon-shaped map (axial coords, pointy-top), one base, and minerals
-that start in a few clusters ("deposits") and live hex by hex: each hex
-REGROWS (logistic, from what it holds) and gets SPREAD (seeding from the
-neighbour mean) up to its own capacity (fert). A stripped hex never regrows on
-its own, only from its neighbours. There is no patch object in the rules:
-the clusters are only where the minerals start (ADR 0007).
+One hexagon-shaped map (axial coords, pointy-top), one base, and minerals that
+live hex by hex on a smooth random FERTILITY FIELD (ADR 0008): every hex has its
+own capacity K (fert), varying gradually across the map, with real barren
+ground (K = 0, nothing ever grows) between rich and thin areas. Each hex starts
+full (res = K). Growth per turn is the plain logistic law plus a spread term:
+
+    r <- r + (growth * r + seed_rate * mean of the 6 neighbours) * (1 - r / K)
+
+no clamps: with K >= k_min the step never overshoots K (see regrow()). A hex
+picked to zero has no growth of its own and refills only by spread from its
+neighbours. There is no patch, cluster or deposit object anywhere.
 
 Map-level measures (ADR 0007), the same in docs/gather-sim.js:
-  stock_frac     minerals on the map / minerals at the start
-  stripped_frac  share of mineral hexes that are stripped: a hex is a mineral
-                 hex once it has held >= STRIP_FRAC of its capacity, and is
-                 stripped while it holds less than that (edge ground that
-                 starts empty is not "stripped" until it has grown some).
+  stock_frac     minerals on the map / minerals at the start (= share of total
+                 capacity, since every hex starts full)
+  stripped_frac  share of fertile hexes that are stripped: holding less than
+                 STRIP_FRAC of their capacity (every fertile hex starts full,
+                 so every fertile hex counts from turn 0).
 
 Data layout (built for the later rungs, only rung 1/2 are used now):
   B envs, W worker slots per env, F factions (F=1 for now).
@@ -37,7 +42,7 @@ Actions: 0 noop, 1..6 move along DIRS[a-1], 7 gather, 8 drop off.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass, fields
 
 import numpy as np
 import torch
@@ -55,14 +60,15 @@ class EnvConfig:
     obs_k: int = 4           # egocentric patch radius (61 cells at k=4)
     T: int = 256             # steps per episode
     n_workers: int = 1
-    n_patches: int = 4       # number of starting deposits (clusters); the name is kept so saved configs load
-    patch_r_min: int = 1     # deposit radius range
-    patch_r_max: int = 2
-    base_min_dist: int = 4   # deposit centre at least this far from the base
-    kmax: float = 10.0       # capacity of a deposit's core hexes (they start full)
-    fringe_k: float = 5.0    # capacity of the ring just outside a deposit (starts empty)
+    # fertility field (ADR 0008): blurred white noise -> capacity K per hex
+    fert_blur: int = 10      # hex-neighbour smoothing passes (length scale ~ sqrt(passes) hexes)
+    barren_min: float = 0.45  # per-map share of the map left barren (K = 0), drawn uniformly in [min, max]
+    barren_max: float = 0.75
+    fert_top: float = 0.95   # noise quantile at which K reaches kmax (the top 5% of hexes are at kmax)
+    kmax: float = 10.0       # highest capacity of any hex
+    k_min: float = 1.0       # a hex whose K would be under this is barren (keeps the logistic step from overshooting)
     growth: float = 0.01     # logistic regrowth rate per step
-    seed_rate: float = 0.005  # spread: growth from the neighbour mean
+    seed_rate: float = 0.002  # spread: growth from the neighbour mean (ADR 0008: was 0.005)
     gather_rate: float = 2.0
     carry_cap: float = 6.0
     reward_scale: float = 0.1
@@ -72,6 +78,12 @@ class EnvConfig:
 
     def to_dict(self):
         return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "EnvConfig":
+        """Load a saved config, dropping keys of the old deposit map generator (n_patches, ...)."""
+        names = {f.name for f in fields(cls)}
+        return cls(**{k: v for k, v in d.items() if k in names})
 
 
 def hex_dist(dq, dr):
@@ -90,6 +102,8 @@ def sector_of(dq: np.ndarray, dr: np.ndarray) -> np.ndarray:
 class HexGather:
     def __init__(self, cfg: EnvConfig, B: int, device="cuda"):
         self.cfg, self.B, self.device = cfg, B, torch.device(device)
+        # the no-clamp logistic step (regrow) stays inside [0, K] only under this bound
+        assert cfg.growth + cfg.seed_rate * cfg.kmax / cfg.k_min < 1.0, "growth/spread too fast for k_min"
         R, P = cfg.R, cfg.obs_k
         self.P = P
         self.S = S = 2 * R + 1 + 2 * P
@@ -114,36 +128,64 @@ class HexGather:
         self.t = 0
 
     # ------------------------------------------------------------------ maps
+    def blur(self, z: torch.Tensor, valid: torch.Tensor, passes: int) -> torch.Tensor:
+        """Repeated hex-neighbour averaging over valid cells (z: [B, S*S], valid: [S*S] bool)."""
+        S, vf = self.S, valid.float()
+        z = z * vf
+        cnt = vf.clone()
+        for dq, dr in DIRS:
+            cnt = cnt + torch.roll(vf, -(dq * S + dr))
+        for _ in range(passes):
+            acc = z.clone()
+            for dq, dr in DIRS:
+                acc += torch.roll(z, -(dq * S + dr), dims=1)
+            z = acc / cnt.clamp(min=1.0) * vf
+        return z
+
     def generate(self, seed: int, B: int | None = None):
-        """Random maps, deterministic in seed (generated on CPU)."""
+        """Random maps, deterministic in seed (generated on CPU).
+
+        Fertility: white noise, blurred (fert_blur passes), standardised per map. A per-map
+        barren share q ~ U[barren_min, barren_max] sets the threshold t = quantile(z, q);
+        K = kmax * clip((z - t) / (quantile(z, fert_top) - t), 0, 1), and K < k_min -> 0.
+        So capacity rises smoothly from the edge of barren ground to kmax in the richest spots,
+        and maps differ in layout and in how much of them is fertile.
+        Base: a hex at most R-2 from the centre whose surroundings (capacity within 4 hexes)
+        rank between the 40th and 90th percentile of such hexes on that map: next to
+        fertile ground, not stranded in a desert, not always on the richest spot. Its own
+        hex is made barren. Every hex starts full."""
         cfg, S = self.cfg, self.S
         B = B or self.B
         g = torch.Generator().manual_seed(seed)
         cq, cr, valid = self.cq.cpu(), self.cr.cpu(), self.valid.cpu()
         n = S * S
-        # base: any cell at most R-2 from the centre
-        w = (valid & (hex_dist(cq, cr) <= cfg.R - 2)).float().expand(B, n)
-        base = torch.multinomial(w, 1, generator=g).squeeze(1)  # [B]
-        bq, br = cq[base], cr[base]
-        dist_base = hex_dist(cq[None] - bq[:, None], cr[None] - br[:, None])  # [B, n]
-        ok = valid[None] & (dist_base >= cfg.base_min_dist) & (hex_dist(cq, cr) <= cfg.R - 1)[None]
-        centres = torch.multinomial(ok.float(), cfg.n_patches, replacement=False, generator=g)  # [B, np]
-        rad = torch.randint(cfg.patch_r_min, cfg.patch_r_max + 1, (B, cfg.n_patches), generator=g)
-        pq, pr = cq[centres], cr[centres]
-        d = hex_dist(cq[None, None] - pq[..., None], cr[None, None] - pr[..., None])  # [B, np, n]
-        core = (d <= rad[..., None]) & valid[None, None]
-        ring = (d == rad[..., None] + 1) & valid[None, None]
-        fert = torch.where(core.any(1), torch.tensor(cfg.kmax),
-                           torch.where(ring.any(1), torch.tensor(cfg.fringe_k), torch.tensor(0.0)))
+        vi = torch.nonzero(valid).squeeze(1)
+        # blur over the whole padded square (a torus), not only the map: the same smoothing
+        # everywhere, so the rim is no richer or poorer than the middle
+        z = self.blur(torch.randn(B, n, generator=g), torch.ones(n, dtype=torch.bool), cfg.fert_blur)
+        zv = z[:, vi]
+        zv = (zv - zv.mean(1, keepdim=True)) / zv.std(1, keepdim=True).clamp(min=1e-9)
+        q = cfg.barren_min + (cfg.barren_max - cfg.barren_min) * torch.rand(B, 1, generator=g)
+        srt = zv.sort(1).values
+        nv = zv.shape[1]
+        thr = srt.gather(1, (q * (nv - 1)).round().long())
+        top = srt[:, [round(cfg.fert_top * (nv - 1))]]
+        kv = cfg.kmax * ((zv - thr) / (top - thr).clamp(min=1e-6)).clamp(0.0, 1.0)
+        kv = torch.where(kv < cfg.k_min, torch.zeros_like(kv), kv)
+        fert = torch.zeros(B, n)
+        fert[:, vi] = kv
+        # base: surroundings between the 40th and 90th percentile of candidate hexes
+        dd = hex_dist(cq[vi][:, None] - cq[vi][None], cr[vi][:, None] - cr[vi][None])  # [nv, nv]
+        near = (dd <= 4).float()
+        local = kv @ near  # [B, nv] capacity within 4 hexes
+        cand = (hex_dist(cq[vi], cr[vi]) <= cfg.R - 2)
+        lc = torch.where(cand[None], local, torch.full_like(local, float("nan")))
+        lo = torch.nanquantile(lc, 0.4, dim=1, keepdim=True)
+        hi = torch.nanquantile(lc, 0.9, dim=1, keepdim=True)
+        w = (cand[None] & (local >= lo) & (local <= hi)).float()
+        base = vi[torch.multinomial(w, 1, generator=g).squeeze(1)]
         fert[torch.arange(B), base] = 0.0
-        res = torch.where(core.any(1), fert, torch.zeros(()))
-        res[torch.arange(B), base] = 0.0
-        # deposit id per cell (nearest centre among deposits covering it), -1 none. Only the trained
-        # rung-3 bases read it (base_obs); nothing else may treat a deposit as a unit (ADR 0007)
-        dd = torch.where(core | ring, d, torch.full_like(d, 10_000))
-        pid = dd.argmin(1)
-        pid = torch.where((core | ring).any(1), pid, torch.full_like(pid, -1))
-        return dict(base=base, res=res, fert=fert, patch_id=pid)
+        return dict(base=base, res=fert.clone(), fert=fert)
 
     def load(self, maps: dict):
         dev, cfg = self.device, self.cfg
@@ -151,8 +193,6 @@ class HexGather:
         self.B = B
         self.res = maps["res"].to(dev).float().clone()
         self.fert = maps["fert"].to(dev).float().clone()
-        pid = maps.get("patch_id")
-        self.patch_id = pid.to(dev) if pid is not None else torch.full_like(self.res, -1, dtype=torch.long)
         self.base = maps["base"].to(dev).long().view(B, 1)  # [B, F]
         W = cfg.n_workers
         self.pos = self.base[:, :1].expand(B, W).clone()
@@ -166,7 +206,7 @@ class HexGather:
         self.delivered = torch.zeros(B, 1, device=dev)
         self.delivered_w = torch.zeros(B, W, device=dev)
         self.stock0 = self.res.sum(1).clone()
-        self.patch_stock0 = self.patch_stock()
+        self.cap_total = self.fert.sum(1)
         self.held = self.holding()  # hexes that have held minerals (>= STRIP_FRAC of capacity) so far
         self.t = 0
         return self.obs()
@@ -187,12 +227,11 @@ class HexGather:
     def stock_frac(self):
         return self.res.sum(1) / self.stock0.clamp(min=1e-6)
 
-    def patch_stock(self):
-        """Per-deposit stock. Legacy: an input of the trained rung-3 bases only (base_obs)."""
-        npch = self.cfg.n_patches
-        out = torch.zeros(self.B, npch + 1, device=self.device)
-        out.scatter_add_(1, (self.patch_id + 1).clamp(min=0), self.res)
-        return out[:, 1:]
+    def regrowth_frac(self):
+        """Logistic regrowth right now as a share of its maximum (every fertile hex at K/2)."""
+        K = self.fert
+        r = torch.where(K > 0, self.res * (1.0 - self.res / K.clamp(min=1e-9)), torch.zeros_like(K))
+        return r.sum(1) / (0.25 * self.cap_total).clamp(min=1e-6)
 
     # ------------------------------------------------------------------ step
     @property
@@ -252,6 +291,10 @@ class HexGather:
         return self.obs(), dropped * cfg.reward_scale, done
 
     def regrow(self):
+        """dr = (growth * r + seed_rate * nb) * (1 - r/K): logistic growth from what the hex holds,
+        plus spread from the neighbour mean nb, both slowing softly to zero as r approaches K.
+        No clamps needed: for 0 <= r <= K, K - r' = (K - r) * (1 - (growth*r + seed_rate*nb)/K), and
+        growth*r + seed_rate*nb <= (growth + seed_rate*kmax/k_min) * K < K, so 0 <= r' <= K."""
         cfg, S = self.cfg, self.S
         r = self.res
         nb = torch.zeros_like(r)
@@ -260,7 +303,7 @@ class HexGather:
         nb = nb / 6.0
         K = self.fert
         room = torch.where(K > 0, 1.0 - r / K.clamp(min=1e-9), torch.zeros_like(r))
-        self.res = torch.minimum(torch.clamp(r + (cfg.growth * r + cfg.seed_rate * nb) * room, min=0.0), K)
+        self.res = r + (cfg.growth * r + cfg.seed_rate * nb) * room
 
     # ------------------------------------------------------------------ obs
     def obs(self):
@@ -305,14 +348,10 @@ class HexGather:
         return torch.cat([patch, scal, dist_feat], -1)
 
     def base_obs(self):
-        """What the base sees (rung 3): a few global numbers, no map.
-        Two inputs (alive_p, the per-deposit stock mean) still summarise deposits; the trained
-        bases were trained on them, so they stay until a retrain (ADR 0007). Not shown anywhere."""
+        """What the base sees (rung 3): a few map-wide numbers, no map and no clusters (ADR 0008)."""
         cfg = self.cfg
         n = self.alive.float().sum(1)
         W = cfg.n_workers
-        st = self.patch_stock()
-        alive_p = (st >= 0.1 * self.patch_stock0).float().mean(1)
         cost = max(cfg.worker_cost, 1e-6)
         return torch.stack([
             torch.full_like(n, self.t / cfg.T),
@@ -321,12 +360,12 @@ class HexGather:
             n / W,
             n / 8.0,
             self.can_buy().float(),
-            self.res.sum(1) / self.stock0.clamp(min=1e-6),
-            alive_p,
-            (st / self.patch_stock0.clamp(min=1e-6)).clamp(max=2.0).mean(1),
+            self.res.sum(1) / self.cap_total.clamp(min=1e-6),  # minerals on the map, share of total capacity
+            self.stripped_frac(),                              # share of fertile hexes stripped
+            self.regrowth_frac(),                              # regrowth now, share of its maximum
             self.carry.sum(1) / (cfg.carry_cap * 8.0),
-            self.stock0 / 500.0,           # how rich this map was at the start
-            self.res.sum(1) / 500.0,       # minerals on the map now
+            self.cap_total / 1000.0,       # how rich this map is (total capacity)
+            self.res.sum(1) / 1000.0,      # minerals on the map now
         ], -1)
 
     BASE_OBS_DIM = 12

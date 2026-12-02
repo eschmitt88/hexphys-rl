@@ -68,7 +68,7 @@ def replay(cfg: EnvConfig, maps: list[dict], agent: str):
 
 def hex_stats(path: Path):
     head, data = read_js(path)
-    cfg = EnvConfig(**data["cfg"])
+    cfg = EnvConfig.from_dict(data["cfg"])
     maps = data["maps"]
     worst = 0.0
     for ag in maps[0]["runs"]:

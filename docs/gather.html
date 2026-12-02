@@ -48,7 +48,10 @@
   .maplegend{max-width:820px;margin-top:8px;font-size:13px;color:var(--mut);line-height:1.9}
   .maplegend span.it{white-space:nowrap;margin-right:14px}
   .maplegend .hx{display:inline-block;width:14px;height:15px;vertical-align:-3px;margin-right:5px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);text-align:center;font-size:11px;line-height:15px;font-weight:700}
-  .maplegend .ramp{display:inline-block;width:46px;height:12px;vertical-align:-1px;margin-right:5px;border-radius:3px;background:linear-gradient(90deg,#3a2e1d,#e0af68)}
+  .maplegend .ramp{display:inline-block;width:46px;height:12px;vertical-align:-1px;margin-right:5px;border-radius:3px;background:linear-gradient(90deg,#342614,#805e2c)}
+  .maplegend .hx.core{background:#805e2c;position:relative;margin-right:3px}
+  .maplegend .hx.core span{position:absolute;left:1.5px;top:1.5px;width:11px;height:12px;background:#f5c86e;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+  .maplegend .hx.core.half span{left:4px;top:4px;width:6px;height:7px}
   .maplegend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px}
 </style>
 </head>
@@ -62,7 +65,9 @@
 <p class="rules">
   <b>The whole game:</b> each turn a worker steps to a neighbouring hex, <b>picks up</b> minerals (2 per turn, carries 6),
   or <b>drops them off</b> at the blue base. <b id="scoreRule">Score = minerals delivered in 256 turns.</b>
-  Each hex regrows from what it still holds and gets a trickle from its neighbours, up to what that hex can hold.
+  Each hex can hold its own amount (its soil colour: light brown holds the most) and starts full;
+  it regrows from what it still holds and gets a trickle from its neighbours, slowing down as it gets close to full.
+  Dark ground with a dot is barren: nothing ever grows there.
   A hex picked bare (<b style="color:#ff8a80">red ×</b>) only refills from its neighbours, so a stripped area creeps back in from its edges,
   and if nothing around it holds minerals any more, it stays bare.
   <span id="econRule"></span>
@@ -70,9 +75,10 @@
 <div class="wrap">
   <div><canvas id="board"></canvas>
     <div class="maplegend">
-      <span class="it"><span class="ramp"></span>minerals: how full each hex is, of what it can hold</span>
-      <span class="it"><span class="hx" style="background:#4d1818;color:#ff8a80">×</span>stripped: had minerals, now empty, refills only from its neighbours</span>
-      <span class="it"><span class="hx" style="background:#1f2430"></span>nothing grows</span>
+      <span class="it"><span class="ramp"></span>soil: how much a hex can hold (dim = poor, light = rich)</span>
+      <span class="it"><span class="hx core"><span></span></span><span class="hx core half"><span></span></span>gold: minerals on it now (big = full, small = picked down)</span>
+      <span class="it"><span class="hx" style="background:#4d1818;color:#ff8a80">×</span>stripped: picked bare, refills only from its neighbours</span>
+      <span class="it"><span class="hx" style="background:#1c2029;color:#2b3140">•</span>barren: nothing ever grows</span>
       <span class="it"><i style="background:var(--base)"></i>base</span>
       <span class="it"><i style="background:#11141b;border:2px solid #fff"></i>worker (gold inside = its load)</span>
     </div>
@@ -113,7 +119,7 @@
     <div id="wBox"><h3>Workers</h3><canvas id="chart2"></canvas></div>
     <h3>Minerals on the map (% of start)</h3>
     <canvas id="chart3"></canvas>
-    <h3>Stripped hexes (% of hexes that have held minerals)</h3>
+    <h3>Stripped hexes (% of fertile hexes)</h3>
     <canvas id="chart4"></canvas>
   </div>
 </div>
@@ -122,23 +128,21 @@
 <script src="gather-data/rung2.js" onerror="void 0"></script>
 <script src="gather-data/rung2long.js" onerror="void 0"></script>
 <script src="gather-data/rung2team.js" onerror="void 0"></script>
-<!-- rung 3's first setup (start 2, cost 40; 256 and 1024 turns) is kept in gather-data/rung3*.js and
-     still checked by tests/viewer_check.mjs, but no longer shown: ADR 0006 replaced it with one standard game -->
+<!-- the old deposit-map recordings (rung3*.js, and the first rung3b/rung1/rung2 recordings) are in git history before ADR 0008 -->
 <script src="gather-data/rung3b.js" onerror="void 0"></script>
 <script>
 "use strict";
 const S = window.HexGatherSim;
 const DATA = window.GATHER_DATA || {};
 const DS_LABEL = { rung1: "One worker", rung2: "Eight workers", rung2long: "Long game, selfish pay", rung2team: "Long game, team pay",
-  rung3: "Buy workers (256 turns, old)", rung3long: "Buy workers (1024 turns, old)", rung3b: "Buy workers" };
+  rung3b: "Buy workers" };
+// every tab: the fertility-field maps of ADR 0008 (soil = how much a hex can hold, gold = what it holds now)
 const DS_NOTE = {
-  rung1: "One worker, trained with PPO for about a minute. It delivers slightly more than the scripted bots, which can see the whole map (102 vs 99 on average). Press ▶ You play to try to beat it.",
-  rung2: "Eight workers share one trained brain, and each is paid for its own deliveries. In a 256-turn game they out-deliver both bots (506 vs 396 on average) by stripping the ground bare: by the end about 42% of the hexes that held minerals are stripped (the Careful bot: 2%). The game ends before that costs them anything.",
-  rung2team: "The same maps and 1024 turns, but every worker is paid the team's total. They learn to leave the minerals standing: at the end about 13% of mineral hexes are stripped and three quarters of the minerals are still on the map, against 79% stripped and under a tenth left with selfish pay. They beat the selfish AI and the Greedy bot, though not the Careful bot (1236 vs 1312).",
-  rung2long: "Eight workers, 1024 turns, each paid for its own deliveries. Now stripping costs them: by mid-game over half the mineral hexes are stripped, and by the end 79%, with under a tenth of the minerals left. The Careful bot, which never takes a hex below 4, wins (1312 vs 1154).",
-  rung3: "A short game: a new worker barely pays for itself in 256 turns. The trained base buys 1 or 2 workers around turns 50 to 100 and then banks: 201 on average against 185 for never buying and 23 for buying whenever it can afford one. A buy-to-5 rule tuned for these workers ties it (204).",
-  rung3b: "The standard buying game: start with 1 worker, 1024 turns, a worker costs 20, and the minerals start in three deposits. Buying pays, up to a point. With these trained workers the best fixed rule is to stop at 4 (841 on average). Never buying gets 367, and buying whenever you can afford one (red) fills the map with about 28 workers that strip half the mineral hexes in the first quarter and nearly all (98%) by mid-game, and bank 58. The trained base buys about 4 workers in the first 250 turns, then stops, and sizes its workforce to the map (about 4 on poor maps, 6 on rich ones): 893. It still lets the map run down late: at the end 60% of mineral hexes are stripped. In ▶ You run the base your workers are Careful bots, which strip almost nothing (about 3%). For them the best number is about 8 (896), and past that each extra worker brings back less than its cost.",
-  rung3long: "A long game: buying pays. The trained base buys about 4 workers, mostly before turn 250, and then banks: 1073 on average against 662 for never buying. Buying whenever it can afford one (red) fills all 16 slots, and these trained workers strip the map bare by mid-game: 349. The trained base still lets much of the ground get stripped late in the game.",
+  rung1: "One worker, trained with PPO for about a minute. It delivers slightly more than the scripted bots, which can see the whole map: 130 on average against 126 for the Greedy bot and 110 for the Careful bot. Press ▶ You play to try to beat it.",
+  rung2: "Eight workers share one trained brain, and each is paid for its own deliveries. In a 256-turn game they out-deliver both bots (556 against 403 for Careful and 392 for Greedy) by picking the rich ground bare: by the end half of the fertile hexes are stripped (Careful bot: 11%). The game ends before that costs them anything.",
+  rung2long: "Eight workers, 1024 turns, each paid for its own deliveries. Now stripping costs them: 38% of the fertile hexes are stripped after the first quarter, 77% by mid-game and 92% at the end, with 1% of the minerals left. They score 894. The Careful bot, which never takes a hex below half of what it can hold, wins with 1126.",
+  rung2team: "The same maps and 1024 turns, but every worker is paid the team's total. They leave much more standing: at the end 21% of the fertile hexes are stripped and 39% of the minerals are still on the map, against 92% and 1% with selfish pay. That beats the selfish workers (926 vs 894) but not the bots (Greedy 949, Careful 1126).",
+  rung3b: "The standard buying game: start with 1 worker, 1024 turns, a worker costs 20. Buying pays, up to a point. With these trained workers the best fixed rule is to stop at 4 workers (899 on average). Never buying gets 424. Buying whenever you can afford one (red) fills the map with about 31 workers that strip three quarters of the fertile hexes in the first quarter, and banks 117. The trained base buys about 4 workers in the first 250 turns, then almost stops, and sizes its workforce to the map (about 4 on poor maps, 6 on rich ones): 919. It still lets the map run down late: at the end 65% of fertile hexes are stripped. In ▶ You run the base your workers are Careful bots, which strip little (about 7%). For them the best number is about 7 (930), and past that each extra worker brings back less than its cost.",
 };
 // rung 3 notes are filled from experiments/.../README by the record step; fallback text here
 const DS_NOTE3 = window.GATHER_NOTES || {};
@@ -148,9 +152,13 @@ const PALETTE = { ppo: "#3987e5", ppo_argmax: "#3987e5", strip: "#d95926", caref
 const KEYMAP = { d: 1, e: 2, q: 3, a: 4, z: 5, c: 6, s: 7, " ": 8, x: 0 };
 const $ = s => document.querySelector(s);
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || v;
-// per-hex look: brown (empty) -> gold (full, of what that hex can hold); stripped = dark red with a red x
-const EMPTY_RGB = [0x3a, 0x2e, 0x1d], FULL_RGB = [0xe0, 0xaf, 0x68], PLAIN = "#1f2430", STRIP_FILL = "#4d1818", STRIP_MARK = "#ff8a80";
-const fillOf = f => `rgb(${EMPTY_RGB.map((e, k) => Math.round(e + (FULL_RGB[k] - e) * f)).join(",")})`;
+// per-hex look (ADR 0008): two things at once.
+//   soil = how much the hex can hold (its capacity K): dim brown (poor) -> light brown (rich)
+//   gold core = the minerals on it now: core area = how full it is (held / K), core colour also brightens with K
+// stripped = dark red with a red x; barren (nothing ever grows) = flat cold slate with a dot
+const SOIL_LO = [0x34, 0x26, 0x14], SOIL_HI = [0x80, 0x5e, 0x2c], GOLD_LO = [0x9c, 0x78, 0x38], GOLD_HI = [0xf5, 0xc8, 0x6e];
+const BARREN = "#1c2029", BARREN_DOT = "#2b3140", STRIP_FILL = "#4d1818", STRIP_MARK = "#ff8a80";
+const mix = (a, b, f) => `rgb(${a.map((e, k) => Math.round(e + (b[k] - e) * f)).join(",")})`;
 const pct = v => (100 * v).toFixed(0) + "%";
 
 const st = { ds: null, mapI: 0, who: "ppo", game: null, ghost: null, playing: false, acc: 0,
@@ -294,14 +302,14 @@ function onDone() {
     st.youBest[key] = Math.max(st.youBest[key] ?? -1e9, sc);
     if (econ()) {
       const cmp = agents().filter(a => a === "ppo/ppo" || a.startsWith("careful/")).map(a => `${labelOf(a)} ${scoreOf(m.runs[a]).toFixed(0)}`).join(", ");
-      $("#msg").innerHTML = `Done. <b>Your bank: ${sc.toFixed(0)}</b> with ${g.nAlive()} workers (${g.bought} bought). Minerals left on the map: ${pct(g.stockFrac())} of the start; ${pct(g.strippedFrac())} of mineral hexes stripped. On this map: ${cmp}. Press R to try again.`;
+      $("#msg").innerHTML = `Done. <b>Your bank: ${sc.toFixed(0)}</b> with ${g.nAlive()} workers (${g.bought} bought). Minerals left on the map: ${pct(g.stockFrac())} of the start; ${pct(g.strippedFrac())} of fertile hexes stripped. On this map: ${cmp}. Press R to try again.`;
     } else {
       const ai = m.runs.ppo.delivered[dataset().cfg.T - 1], gr = m.runs.strip.delivered[dataset().cfg.T - 1];
       $("#msg").innerHTML = `Done. <b>You delivered ${g.delivered.toFixed(1)}</b>. Trained AI ${ai.toFixed(1)}, greedy bot ${gr.toFixed(1)}. Press R to try again.`;
     }
     buildWho();
   } else {
-    const left = `minerals on the map ${pct(g.stockFrac())} of the start, ${pct(g.strippedFrac())} of mineral hexes stripped.`;
+    const left = `minerals on the map ${pct(g.stockFrac())} of the start, ${pct(g.strippedFrac())} of fertile hexes stripped.`;
     $("#msg").textContent = econ() ? `Finished: ${g.bank.toFixed(1)} in the bank, ${g.nAlive()} workers; ${left}`
       : `Finished: ${g.delivered.toFixed(1)} delivered; ${left}`;
   }
@@ -359,14 +367,24 @@ function draw() {
   const g = st.game; if (!g) return;
   const s = geo.size, cells = g.grid.cells;
   cx.clearRect(0, 0, cv.width, cv.height);
-  // every hex on its own: how full it is of what it can hold, or stripped, or plain ground
+  // every hex on its own: soil = capacity, gold core = how full; or stripped, or barren
+  const kmax = g.cfg.kmax || 10;
   for (let i = 0; i < cells.length; i++) {
     const [x, y] = px(cells[i][0], cells[i][1]);
-    const strip = i !== g.base && g.isStripped(i);
+    const K = g.fert[i];
     hexPath(x, y, s * 0.96);
-    cx.fillStyle = i === g.base ? css("--base") : strip ? STRIP_FILL : g.fert[i] > 0 ? fillOf(Math.min(g.res[i] / g.fert[i], 1)) : PLAIN;
-    cx.fill();
-    if (strip) cross(x, y, s, STRIP_MARK);
+    if (i === g.base) { cx.fillStyle = css("--base"); cx.fill(); continue; }
+    if (!(K > 0)) {
+      cx.fillStyle = BARREN; cx.fill();
+      cx.beginPath(); cx.arc(x, y, Math.max(1, s * 0.09), 0, 2 * Math.PI); cx.fillStyle = BARREN_DOT; cx.fill();
+      continue;
+    }
+    const k = Math.min(K / kmax, 1);
+    if (g.isStripped(i)) { cx.fillStyle = STRIP_FILL; cx.fill(); cross(x, y, s, STRIP_MARK); continue; }
+    cx.fillStyle = mix(SOIL_LO, SOIL_HI, k); cx.fill();
+    const f = Math.min(Math.max(g.res[i] / K, 0), 1);
+    // the core never covers the whole hex: a rim of soil always shows the capacity, even when full
+    if (f > 0.01) { hexPath(x, y, s * 0.78 * Math.sqrt(f)); cx.fillStyle = mix(GOLD_LO, GOLD_HI, k); cx.fill(); }
   }
   // base glyph
   { const [x, y] = px(cells[g.base][0], cells[g.base][1]);

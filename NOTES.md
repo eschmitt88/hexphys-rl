@@ -146,3 +146,34 @@ next_candidates:
   - "hide map richness from the base"
   - "team-paid workers under the learned base"
 ```
+
+### Did (later: the base posts to its workers, ADR 0009)
+- On Eric's request (voice, relayed; go-ahead given): "Let's add some parameters to the base that can be read by a worker." Built both readings, switchable and off by default (`EnvConfig.post_state`, `n_dials`). **A**: every worker reads five numbers the base posts (bank in workers' worth, workers, minerals / capacity, stripped share, regrowth share; `env.posted()`, JS `Game.posted()`). **B**: the base also sets 2 dials (−1/0/+1) every 16 turns, held in between, with no meaning assigned (`ppo.base_policy` factored buy + dial heads). Checked that the old game evaluates bit-identically with both off.
+- Experiment `experiments/2026-12-02-gather-base-signals/`: own pay and team pay × baseline / A / A+B, plus an A-to-critic-only control, 2 seeds each (14 runs, 320M steps each, 8–13 min). Evaluated on 1024 held-out maps, with buy-to-N tuned per variant, ablations (zero / shuffle posted numbers and dials, every dial setting held all game) and a dial trace analysis (`analyze.py`, `summarize.py` → `metrics.json`).
+- Viewer "Buy workers": re-recorded with Trained AI = own A+B seed 1. Kept "Trained AI before (no signals)", "posted numbers only" and "team pay + posted numbers". New readout "What the base posts to its workers (this turn)", regrowth timeline and dial timeline. Viewer check also compares the JS posted numbers with Python (5e-6). `make gather-check` passes, and the live site has 0 problems.
+- Sped up dial training ~1.6× by turning off `torch.distributions` argument validation (a GPU sync per Categorical; no numerical effect).
+
+### Findings
+- **The bank rose, but not because workers read the base.** Own pay: 916 → 984 (A) → 991 (A+B). Stripped 60% → 53–55%. Workers at end 4.7 → 4.9–5.1. Blanking or shuffling the signals at play never lowers the bank by more than 3. **The A-to-critic-only control gives the same 982**: the posted numbers sharpen the workers' value function in training (critic weights 1.5–2.5 on them, policy 0.1–0.5), and the better-trained policy does not need them when it plays.
+- **The base never learned to use the dials.** In every run they are uniformly random (66% of decisions change; |corr| ≤ 0.10 with any game state). Held at one setting all game, they move stripping between 38% and 65%, with no consistent meaning across seeds and little effect on the bank.
+- **The base's edge over the best buy-to-N is unchanged** (+16 to +18). The best N for the new workers is 5 (973).
+- **Team pay gives the restraint, but not the bank:** 11–17% stripped, ~40% of minerals left, ~11.5 workers, but bank 769 / 811 / 796 (baseline / A / A+B). Each worker delivers less, and the extra ones cost ~130.
+
+### Next
+- **Eric:** watch "Buy workers" → Trained AI, and the readout and dial timeline under the charts. Choices made for you: dials discrete (3 levels) and set every 16 turns; Trained AI = A+B (tied with A; picked to show the dials); A adopted as the standard for future training (ADR 0009); team runs warm-started from team_long. Confirm ADR 0009, and say whether to keep the dials in the shown Trained AI.
+- To give the dials a real chance: a differentiable message trained by the workers' loss (DIAL), or pay that rewards obeying. Then the same ablations.
+- Team pay with better credit assignment, to keep the restraint without losing ~170 bank.
+- Earlier items stand (hide map richness from the base). Rung 4 not started, per Eric.
+
+### Structured
+```yaml
+intended_effect_confirmed: partial
+leakage_check: "map seeds disjoint: training seed*1e6+k, tuning 555, held-out 777, recordings 778"
+overfitting_signal: "last training game ~980 vs held-out 984 (own A); none"
+delta_from_prior: "vs gather-fertility-field: trained AI 919 -> 991 (A+B) / 984 (A), via the critic (critic-only control 982)"
+unexpected_findings: "signals help only through the value function; ablation at play changes nothing; dials stay uniformly random; team pay restrains but banks ~170 less"
+next_candidates:
+  - "differentiable base->worker message (DIAL) with the same ablations"
+  - "team pay with per-worker credit assignment"
+  - "full base observation to the workers' critic (centralised critic)"
+```

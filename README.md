@@ -27,8 +27,8 @@ is free augmentation.
 ## Current track: Hex Gather (RL first)
 
 ▶ **[Play / watch it →](https://eschmitt88.github.io/hexphys-rl/gather.html)**: one top-down
-hex map, a base, regrowing mineral patches, and workers that step, pick up and drop off
-(ADR 0004). The env is `hexgather/env.py` (PyTorch, ~1M agent-steps/s on one GPU), with PPO in
+hex map, a base, minerals that regrow hex by hex, and workers that step, pick up and drop off
+(ADR 0004; no patch objects, ADR 0007). The env is `hexgather/env.py` (PyTorch, ~1M agent-steps/s on one GPU), with PPO in
 `hexgather/ppo.py` and baselines in `hexgather/baselines.py`. Train and evaluate:
 
 ```sh
@@ -40,8 +40,8 @@ make gather-check                  # JS viewer rules == Python env; page loads h
 
 Rungs so far: 1 one worker; 2 eight workers sharing one policy (a commons problem);
 3 the base spends its bank on more workers (score = the bank at the end, ADR 0005). The standard
-buying game (ADR 0006) starts with 1 worker, runs 1024 turns, a worker costs 20, and the map
-has 3 patches. `hexgather/tune.py` measures the bank-versus-workforce curve that sets these.
+buying game (ADR 0006) starts with 1 worker, runs 1024 turns, a worker costs 20, and the minerals
+start in 3 deposits. `hexgather/tune.py` measures the bank-versus-workforce curve that sets these.
 Experiments are under `experiments/2026-11-30-gather-rung*/`.
 
 ## How it's organized

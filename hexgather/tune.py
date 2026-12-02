@@ -23,6 +23,7 @@ import torch
 from .baselines import greedy_actions
 from .env import EnvConfig, HexGather
 
+# np = number of starting deposits (n_patches in EnvConfig)
 KEYS = {"R": ("R", int), "np": ("n_patches", int), "rmin": ("patch_r_min", int), "rmax": ("patch_r_max", int),
         "cost": ("worker_cost", float), "cap": ("n_workers", int), "T": ("T", int), "growth": ("growth", float),
         "kmax": ("kmax", float), "start": ("n_start", int), "bmd": ("base_min_dist", int)}
@@ -60,7 +61,7 @@ def curve(cfg: EnvConfig, Ns: list[int], n_maps: int, seed: int, gatherer: str, 
     gen = torch.Generator(device=dev).manual_seed(seed)
     B, W = env.B, cfg.n_workers
     obs = env.obs()
-    first_dead = torch.full((B,), -1.0, device=dev)  # turn the first patch died (-1 never)
+    peak_stripped = torch.zeros(B, device=dev)  # the largest share of mineral hexes stripped at once
     first_buy = torch.full((B,), -1.0, device=dev)
     done = False
     while not done:
@@ -73,8 +74,7 @@ def curve(cfg: EnvConfig, Ns: list[int], n_maps: int, seed: int, gatherer: str, 
         obs, _, done = env.step(a, buy)
         first_buy = torch.where(env.last_buy & (first_buy < 0), torch.full_like(first_buy, env.t), first_buy)
         if env.t % 32 == 0:
-            dead = (env.patch_stock() < 0.1 * env.patch_stock0).any(1)
-            first_dead = torch.where(dead & (first_dead < 0), torch.full_like(first_dead, env.t), first_dead)
+            peak_stripped = torch.maximum(peak_stripped, env.stripped_frac())
     s = env.end_stats()
     out = []
     for i, N in enumerate(Ns):
@@ -83,9 +83,10 @@ def curve(cfg: EnvConfig, Ns: list[int], n_maps: int, seed: int, gatherer: str, 
         out.append(dict(N=N, bank=round(bank.mean().item(), 1), se=round((bank.std() / n_maps ** 0.5).item(), 1),
                         delivered=round(s["delivered"][sl].mean().item(), 1),
                         workers=round(s["workers"][sl].mean().item(), 2),
-                        patches=round(s["patches_alive"][sl].mean().item(), 2),
+                        stock=round(s["stock_frac"][sl].mean().item(), 3),
+                        stripped=round(s["stripped_frac"][sl].mean().item(), 3),
                         first_buy=round(first_buy[sl][first_buy[sl] >= 0].mean().item(), 1) if N > 1 else None,
-                        frac_maps_patch_died=round((first_dead[sl] >= 0).float().mean().item(), 2)))
+                        peak_stripped=round(peak_stripped[sl].mean().item(), 3)))
     return out
 
 
@@ -95,7 +96,7 @@ def summarize(rows):
     return dict(best_N=best["N"], best=best["bank"], never=never["bank"], asap=asap["bank"],
                 gap_never=round((best["bank"] - never["bank"]) / best["bank"], 3),
                 gap_asap=round((best["bank"] - asap["bank"]) / best["bank"], 3),
-                first_buy=asap["first_buy"], best_patches=best["patches"], asap_patches=asap["patches"],
+                first_buy=asap["first_buy"], best_stripped=best["stripped"], asap_stripped=asap["stripped"],
                 # how sharp the peak is: the bank one step either side of best, relative to best
                 within5pct=[r["N"] for r in rows if r["bank"] >= 0.95 * best["bank"]])
 

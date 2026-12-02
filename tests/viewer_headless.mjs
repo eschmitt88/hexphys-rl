@@ -1,5 +1,6 @@
 // Load docs/gather.html in headless Chromium, fail on any page error, run the
-// page's self-test (every agent on every map + a short human-play sequence),
+// page's self-test (every agent on every map: score and the end-of-game hex measures
+// against Python, + a short human-play sequence),
 // and save a screenshot.   node tests/viewer_headless.mjs [out.png]
 // Needs a playwright install: PLAYWRIGHT_DIR (default /mnt/projects/tmp/ladder-test).
 import { createRequire } from "node:module";
@@ -26,6 +27,8 @@ for (const r of res) {
   // same tolerance as viewer_check.mjs: relative to the larger of the score and minerals delivered
   // (a buy-ASAP bank ends near 0 after ~1000 delivered, so float32 drift in Python is ~1 absolute)
   if (Math.abs(r[3] - r[4]) > 2e-3 * Math.max(1, Math.abs(r[4]), r[5] || 0)) { bad++; console.log("MISMATCH", r); }
+  // the page's hex measures at the end (minerals left, stripped share) vs Python's replay (viewer_data.py hex-stats)
+  if (r[7] == null || Math.abs(r[6] - r[7]) > 2e-3 || Math.abs(r[8] - r[9]) > 2e-3) { bad++; console.log("HEX MISMATCH", r); }
 }
 console.log(res.filter(r => r[0] !== "play" && r[0] !== "buyplay").length, "replays run in page,", bad, "problems");
 // real interaction: start a replay, let it run, then play a few keys

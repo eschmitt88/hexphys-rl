@@ -65,7 +65,7 @@ def run(env: HexGather, maps, agent: str, net=None, seed=0, record=False, bnet=N
     first_buy = torch.full((B,), -1.0, device=env.device)
     last_buy = torch.full((B,), -1.0, device=env.device)
     buys_q = [0.0] * 4          # purchases per quarter of the game
-    workers_q, patches_q = [], []  # at the end of each quarter
+    workers_q, stock_q, stripped_q = [], [], []  # at the end of each quarter
     g_n = g_res = g_empty = g_late_n = g_late_empty = 0.0
     done = False
     while not done:
@@ -107,7 +107,8 @@ def run(env: HexGather, maps, agent: str, net=None, seed=0, record=False, bnet=N
             buys_q[min(3, 4 * t_now // T)] += nb.float().mean().item()
         if env.t % (T // 4) == 0:
             workers_q.append(round(env.alive.float().sum(1).mean().item(), 2))
-            patches_q.append(round((env.patch_stock() >= 0.1 * env.patch_stock0).float().sum(1).mean().item(), 2))
+            stock_q.append(round(env.stock_frac().mean().item(), 3))
+            stripped_q.append(round(env.stripped_frac().mean().item(), 3))
         if record:
             cum.append(env.delivered[:, 0].cpu())
             buys.append(env.last_buy.cpu())
@@ -117,7 +118,8 @@ def run(env: HexGather, maps, agent: str, net=None, seed=0, record=False, bnet=N
     out["gather_res_mean"] = round(g_res / max(g_n, 1), 3)
     out["gather_empties_frac"] = round(g_empty / max(g_n, 1), 3)
     out["gather_empties_frac_last20pct"] = round(g_late_empty / max(g_late_n, 1), 3)
-    out["workers_by_quarter"], out["patches_alive_by_quarter"] = workers_q, patches_q
+    out["workers_by_quarter"] = workers_q
+    out["stock_frac_by_quarter"], out["stripped_frac_by_quarter"] = stock_q, stripped_q
     if base is not None:
         bought = first_buy >= 0
         out["frac_games_buying"] = round(bought.float().mean().item(), 3)
@@ -174,7 +176,6 @@ def record(run_dir: Path, out_js: Path, n_maps: int, seed: int, name: str, agent
         m = dict(base=[int(cq[base]), int(cr[base])],
                  res0=[round(float(x), 4) for x in maps["res"][b, vi]],
                  fert=[round(float(x), 4) for x in maps["fert"][b, vi]],
-                 pid=[int(x) for x in maps["patch_id"][b, vi]],
                  runs={})
         for ag in agents:
             acts, cum, buys, banks = runs[ag]
@@ -193,6 +194,8 @@ def record(run_dir: Path, out_js: Path, n_maps: int, seed: int, name: str, agent
     out_js.parent.mkdir(parents=True, exist_ok=True)
     out_js.write_text(f"window.GATHER_DATA = window.GATHER_DATA || {{}};\nwindow.GATHER_DATA[{json.dumps(name)}] = "
                       + json.dumps(data, separators=(",", ":")) + ";\n")
+    from .viewer_data import hex_stats
+    hex_stats(out_js)  # the end-of-game hex measures the viewer check compares against
     print("wrote", out_js, out_js.stat().st_size // 1024, "KB")
 
 
@@ -203,6 +206,8 @@ def main():
     ap.add_argument("--record", default=None)
     ap.add_argument("--record-name", default="rung1")
     ap.add_argument("--record-maps", type=int, default=8)
+    ap.add_argument("--metrics-out", default="metrics.json",
+                    help="file in the experiment folder (e.g. metrics_hex.json to add measures without touching the record)")
     a = ap.parse_args()
     exp = Path(a.exp)
     cfg = load_config(exp / "config.yaml", a.run)
@@ -217,7 +222,7 @@ def main():
     for tag, over in ev.get("settings", {"base": {}}).items():
         r, _ = evaluate(run_dir, ev.get("n_maps", 2048), ev.get("seed", 777), over, tag, agents=agents, bnet=bnet)
         metrics[tag] = r
-    mpath = exp / "metrics.json"
+    mpath = exp / a.metrics_out
     if a.run:
         allm = json.loads(mpath.read_text()) if mpath.exists() else {}
         allm[a.run] = metrics

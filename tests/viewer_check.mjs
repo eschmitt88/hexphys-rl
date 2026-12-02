@@ -1,6 +1,8 @@
 // Re-simulate every recorded episode in docs/gather-data/*.js with the JS rules
 // (docs/gather-sim.js) and check it matches Python's record:
-//   1. the score trajectory (delivered; and for rung 3 the bank and every buy);
+//   1. the score trajectory (delivered; and for rung 3 the bank and every buy), and the
+//      map-level hex measures at the end (minerals on the map as a share of the start,
+//      share of mineral hexes stripped) against Python's replay (viewer_data.py hex-stats);
 //   2. the JS port of the scripted players (greedyActions + baseRule), driven
 //      live instead of from the record, reproduces the recorded episode.
 //   node tests/viewer_check.mjs
@@ -17,11 +19,10 @@ for (const f of fs.readdirSync(dataDir).filter(f => f.endsWith(".js")))
   vm.runInContext(fs.readFileSync(path.join(dataDir, f), "utf8"), ctx);
 const { Game, greedyActions, baseRule } = ctx.window.HexGatherSim;
 
-let worst = 0, n = 0, bad = 0, nPort = 0, badPort = 0, noPid = 0;
+let worst = 0, n = 0, bad = 0, nPort = 0, badPort = 0, noEnd = 0, badHex = 0, worstHex = 0;
 for (const [name, ds] of Object.entries(ctx.window.GATHER_DATA)) {
   const T = ds.cfg.T, W = ds.cfg.n_workers, econ = ds.cfg.worker_cost > 0;
   ds.maps.forEach((m, mi) => {
-    if (!m.pid) noPid++;
     for (const [ag, run] of Object.entries(m.runs)) {
       // 1. replay the recorded actions
       const g = new Game(ds.cfg, m);
@@ -34,6 +35,13 @@ for (const [name, ds] of Object.entries(ctx.window.GATHER_DATA)) {
           maxErr = Math.max(maxErr, Math.abs(g.bank - run.bank[t]));
           if ((g.last.bought >= 0) !== (run.buys[t] === "1")) buyErr++;
         }
+      }
+      if (!run.end) noEnd++;
+      else {
+        // both sides float64 (Python replays in double): any hex flipping at the 5% line (~1/100) fails
+        const eS = Math.abs(g.stockFrac() - run.end.stock), eX = Math.abs(g.strippedFrac() - run.end.stripped);
+        worstHex = Math.max(worstHex, eS, eX);
+        if (eS > 2e-3 || eX > 2e-3) { badHex++; console.log(`HEX MISMATCH ${name} map${mi} ${ag}: stock js=${g.stockFrac().toFixed(4)} py=${run.end.stock} stripped js=${g.strippedFrac().toFixed(4)} py=${run.end.stripped}`); }
       }
       const final = econ ? run.bank[T - 1] : run.delivered[T - 1];
       const rel = maxErr / Math.max(1, Math.abs(final), run.delivered[T - 1]);
@@ -57,5 +65,6 @@ for (const [name, ds] of Object.entries(ctx.window.GATHER_DATA)) {
 }
 console.log(`${n} episodes re-simulated, worst relative score error ${worst.toExponential(2)}, ${bad} mismatches`);
 console.log(`${nPort} scripted episodes re-played live by the JS bots, ${badPort} mismatches`);
-if (noPid) console.log(`${noPid} maps without patch ids (dead-patch display needs them)`);
-process.exit(bad || badPort || noPid ? 1 : 0);
+console.log(`end-of-game hex measures (stock share, stripped share) vs Python: worst abs error ${worstHex.toExponential(2)}, ${badHex} mismatches`);
+if (noEnd) console.log(`${noEnd} runs without Python end stats: run python -m hexgather.viewer_data hex-stats`);
+process.exit(bad || badPort || noEnd || badHex ? 1 : 0);

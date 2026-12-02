@@ -5,3 +5,4 @@
 - own_long: 1154, 0.72 patches alive, loses to careful (1312). team_long: 1236, 3.97 alive.
 - Recorded viewer data: rung2.js (own), rung2long.js (own_long), rung2team.js (team_long), all on the same 6 held-out maps (seed 778). Worst JS/Python score drift is 6e-4 relative over 1024 turns (float32 vs float64).
 - No runs killed; nothing outlives the session.
+- 2026-12-02 (ADR 0007, no patches): re-ran the same held-out eval (seed 777, eval only, identical scores) to add the hex-level measures in `metrics_hex.json` (`stock_frac`, `stripped_frac`, and both by quarter). `metrics.json` keeps its `patches_alive` numbers. End of game, share of mineral hexes stripped: own_long trained 79% (stock 9% of start), team_long trained 13% (stock 74%), Careful 3%, Greedy 25%. T=256 own: trained 42%, Careful 2%.

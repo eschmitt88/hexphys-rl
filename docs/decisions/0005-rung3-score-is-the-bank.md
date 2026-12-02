@@ -1,7 +1,7 @@
 # 0005 — Rung 3: the score is the bank; a worker costs 40
 
 - **Date:** 2026-11-30
-- **Status:** accepted; decision 2 (economy constants) **superseded by ADR 0006** (start 1, T=1024, cost 20, 3 patches). The score rule and the patch-display contract still stand.
+- **Status:** accepted; decision 2 (economy constants) **superseded by ADR 0006** (start 1, T=1024, cost 20, 3 patches). The score rule still stands; the patch-display contract is **superseded by ADR 0007** (no patches, hexes only).
 - **Refines:** ADR 0004, rung 3 of the ladder
 
 ## Context

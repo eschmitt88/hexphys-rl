@@ -14,6 +14,6 @@ for rule in ["rule:4:0","rule:5:0","two:4:5:400","two:4:6:400","two:4:6:300","tw
         while not done:
             a=torch.multinomial(torch.softmax(net(obs.view(-1,obs.shape[-1]))[0],-1),1,generator=gen).view(512,-1)
             obs,_,done=env.step(a,base_rule(env,rule))
-    s=env.end_stats(); out[rule]=dict(bank=round(s["bank"].mean().item(),1),se=round(s["bank"].std().item()/512**.5,1),workers=round(s["workers"].mean().item(),2),patches=round(s["patches_alive"].mean().item(),2))
+    s=env.end_stats(); out[rule]=dict(bank=round(s["bank"].mean().item(),1),se=round(s["bank"].std().item()/512**.5,1),workers=round(s["workers"].mean().item(),2),stripped=round(s["stripped_frac"].mean().item(),3))  # was patches_alive (ADR 0007); results/ keep the old field
     print(rule,out[rule],flush=True)
 json.dump(out,open("experiments/2026-11-30-gather-rung3b-threshold-game/results/two_phase_rules.json","w"),indent=1)

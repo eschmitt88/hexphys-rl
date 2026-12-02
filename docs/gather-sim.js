@@ -6,6 +6,7 @@
   // axial (dq, dr), pointy-top, screen y down: E, NE, NW, W, SW, SE  (actions 1..6)
   const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
   const A_NOOP = 0, A_GATHER = 7, A_DROP = 8;
+  const STRIP_FRAC = 0.05;  // as env.py: a hex holding under 5% of its capacity holds "essentially none"
   const hexDist = (dq, dr) => (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
 
   function makeGrid(R) {
@@ -32,10 +33,9 @@
       this.alive = Array.from({ length: this.W }, (_, w) => w < n0);
       this.cost = cfg.worker_cost || 0;            // rung 3: price of a worker (0 = no buying)
       this.spent = 0; this.bought = 0;
-      // patches: per-cell patch id (-1 none) and each patch's starting stock
-      this.pid = map.pid || null;
-      this.nPatch = cfg.n_patches;
-      this.patchStock0 = this.patchStock(Float64Array.from(map.res0));
+      this.stock0 = this.stock();
+      // hexes that have held minerals so far (a hex is "stripped" once it has held some and holds ~none)
+      this.held = new Uint8Array(this.res.length); this.markHeld();
       this.carry = new Float64Array(this.W);
       this.delivered = 0;
       this.deliveredW = new Float64Array(this.W);
@@ -46,16 +46,17 @@
     get bank() { return this.delivered - this.spent; }
     nAlive() { let n = 0; for (const a of this.alive) n += a; return n; }
     canBuy() { return this.cost > 0 && this.bank + 1e-3 >= this.cost && this.nAlive() < this.W; }
-    patchStock(res) {
-      const out = new Float64Array(this.nPatch);
-      if (!this.pid) return out;
-      const r = res || this.res;
-      for (let i = 0; i < r.length; i++) if (this.pid[i] >= 0) out[this.pid[i]] += r[i];
-      return out;
+    // per-hex state, a mirror of env.py holding() / stripped()
+    holding(i) { return this.fert[i] > 0 && this.res[i] >= STRIP_FRAC * this.fert[i]; }
+    markHeld() { for (let i = 0; i < this.res.length; i++) if (this.holding(i)) this.held[i] = 1; }
+    isStripped(i) { return this.held[i] === 1 && !this.holding(i); }
+    // map-level measures, as env.py stock_frac() / stripped_frac()
+    stockFrac() { return this.stock() / Math.max(this.stock0, 1e-6); }
+    strippedFrac() {
+      let h = 0, s = 0;
+      for (let i = 0; i < this.res.length; i++) if (this.held[i]) { h++; if (!this.holding(i)) s++; }
+      return s / Math.max(h, 1);
     }
-    // a patch is dead when it holds under 10% of its starting minerals (as env.end_stats)
-    patchAlive() { const s = this.patchStock(); return Array.from(s, (v, k) => v >= 0.1 * this.patchStock0[k]); }
-    patchesAlive() { return this.patchAlive().filter(Boolean).length; }
     step(actions, buy) {
       const c = this.cfg, W = this.W, n = this.res.length;
       if (this.done()) return;
@@ -81,7 +82,9 @@
         this.carry[w] += take; this.last.took[w] = take;
         taken.set(p, (taken.get(p) || 0) + take);
       }
-      for (const [p, v] of taken) { this.res[p] -= v; if (this.res[p] < 1e-4) this.res[p] = 0; }
+      for (const [p, v] of taken) this.res[p] -= v;
+      // as env.py: every hex under 1e-4 is zeroed (not only the ones just gathered from)
+      for (let i = 0; i < n; i++) if (this.res[i] < 1e-4) this.res[i] = 0;
       // 3. drop-offs at the base
       for (let w = 0; w < W; w++) {
         this.last.dropped[w] = 0;
@@ -108,6 +111,7 @@
         nr[i] = Math.min(Math.max(r[i] + (c.growth * r[i] + c.seed_rate * nb) * room, 0), K);
       }
       this.res = nr;
+      this.markHeld();
       this.t += 1;
     }
     stock() { let s = 0; for (const v of this.res) s += v; return s; }

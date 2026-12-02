@@ -1,10 +1,15 @@
 """Viewer data maintenance.
 
-  uv run python -m hexgather.viewer_data add-pid docs/gather-data/rung1.js [--seed 778]
+  uv run python -m hexgather.viewer_data hex-stats docs/gather-data/*.js
 
-add-pid: older recordings (rung 1/2) lack the per-cell patch id the viewer
-needs to say which patch is dead. Regenerate the same maps from their seed,
-check they are identical to the recorded ones, and write `pid` into each map.
+hex-stats: replay every recorded episode in the Python env (CPU, float64, from the
+recorded maps and actions, exactly what the browser replays) and write the
+map-level measures at the end of the game into each run:
+    run.end = {stock: minerals on the map / at the start,
+               stripped: share of mineral hexes stripped}      (ADR 0007)
+tests/viewer_check.mjs checks the JS rules reproduce them. It also drops the
+per-cell patch ids older recordings carried (`pid`): the viewer no longer has
+patches.
 """
 from __future__ import annotations
 
@@ -23,29 +28,70 @@ def read_js(path: Path):
     return head + "] = ", json.loads(body.rstrip().rstrip(";"))
 
 
-def add_pid(path: Path, seed: int):
+def write_js(path: Path, head: str, data: dict):
+    path.write_text(head + json.dumps(data, separators=(",", ":")) + ";\n")
+
+
+@torch.no_grad()
+def replay(cfg: EnvConfig, maps: list[dict], agent: str):
+    """Replay one agent's recorded actions on every map at once; return end stats per map."""
+    env = HexGather(cfg, len(maps), "cpu")
+    B, n, T, W = len(maps), env.S * env.S, cfg.T, cfg.n_workers
+    vi = env.valid_idx
+    res = torch.zeros(B, n)
+    fert = torch.zeros(B, n)
+    base = torch.zeros(B, dtype=torch.long)
+    off = cfg.R + env.P
+    for b, m in enumerate(maps):
+        res[b, vi] = torch.tensor(m["res0"])
+        fert[b, vi] = torch.tensor(m["fert"])
+        base[b] = (m["base"][0] + off) * env.S + (m["base"][1] + off)
+    env.load(dict(res=res, fert=fert, base=base))
+    # float64 like the browser, so the end measures match it (float32 drifts on near-bare maps)
+    for k in ("res", "fert", "carry", "spent", "delivered", "delivered_w", "stock0"):
+        setattr(env, k, getattr(env, k).double())
+    env.obs = lambda: None  # replaying recorded actions: no policy, no observations
+    acts = torch.zeros(B, W, T, dtype=torch.long)
+    buys = torch.zeros(B, T, dtype=torch.bool)
+    for b, m in enumerate(maps):
+        run = m["runs"][agent]
+        a = torch.tensor([int(c) for c in run["actions"]], dtype=torch.long).view(-1, T)
+        acts[b, :a.shape[0]] = a
+        if "buys" in run:
+            buys[b] = torch.tensor([c == "1" for c in run["buys"]])
+    econ = cfg.worker_cost > 0
+    for t in range(T):
+        env.step(acts[:, :, t], buys[:, t] if econ else None)
+    s = env.end_stats()
+    return s
+
+
+def hex_stats(path: Path):
     head, data = read_js(path)
     cfg = EnvConfig(**data["cfg"])
-    env = HexGather(cfg, len(data["maps"]), "cpu")
-    maps = env.generate(seed)
-    vi = env.valid_idx
-    for b, m in enumerate(data["maps"]):
-        res0 = maps["res"][b, vi]
-        assert max(abs(float(x) - y) for x, y in zip(res0, m["res0"])) < 1e-3, f"map {b} differs; wrong seed?"
-        m["pid"] = [int(x) for x in maps["patch_id"][b, vi]]
-    path.write_text(head.split("\n", 1)[0] + "\n" + head.split("\n", 1)[1]
-                    + json.dumps(data, separators=(",", ":")) + ";\n")
-    print("added pid to", path, len(data["maps"]), "maps")
+    maps = data["maps"]
+    worst = 0.0
+    for ag in maps[0]["runs"]:
+        s = replay(cfg, maps, ag)
+        for b, m in enumerate(maps):
+            run = m["runs"][ag]
+            py = float(s["bank"][b] if cfg.worker_cost > 0 else s["delivered"][b])
+            rec = (run["bank"] if "bank" in run else run["delivered"])[-1]
+            worst = max(worst, abs(py - rec) / max(1.0, abs(rec), run["delivered"][-1]))
+            run["end"] = dict(stock=round(float(s["stock_frac"][b]), 4), stripped=round(float(s["stripped_frac"][b]), 4))
+    for m in maps:
+        m.pop("pid", None)
+    write_js(path, head, data)
+    print(f"{path}: {len(maps)} maps x {len(maps[0]['runs'])} agents; replayed score vs record, worst rel err {worst:.1e}")
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["add-pid"])
+    ap.add_argument("cmd", choices=["hex-stats"])
     ap.add_argument("files", nargs="+")
-    ap.add_argument("--seed", type=int, default=778)
     a = ap.parse_args()
     for f in a.files:
-        add_pid(Path(f), a.seed)
+        hex_stats(Path(f))
 
 
 if __name__ == "__main__":

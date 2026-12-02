@@ -1,9 +1,18 @@
 """HexGather: a vectorized top-down hex-grid resource-gathering environment.
 
-One hexagon-shaped map (axial coords, pointy-top), one base, a few resource
-patches that REGROW (logistic) and SPREAD (seeding from neighbours) into
-fertile ground. A stripped cell never regrows on its own, only from its
-neighbours, so stripping a whole patch kills it.
+One hexagon-shaped map (axial coords, pointy-top), one base, and minerals
+that start in a few clusters ("deposits") and live hex by hex: each hex
+REGROWS (logistic, from what it holds) and gets SPREAD (seeding from the
+neighbour mean) up to its own capacity (fert). A stripped hex never regrows on
+its own, only from its neighbours. There is no patch object in the rules:
+the clusters are only where the minerals start (ADR 0007).
+
+Map-level measures (ADR 0007), the same in docs/gather-sim.js:
+  stock_frac     minerals on the map / minerals at the start
+  stripped_frac  share of mineral hexes that are stripped: a hex is a mineral
+                 hex once it has held >= STRIP_FRAC of its capacity, and is
+                 stripped while it holds less than that (edge ground that
+                 starts empty is not "stripped" until it has grown some).
 
 Data layout (built for the later rungs, only rung 1/2 are used now):
   B envs, W worker slots per env, F factions (F=1 for now).
@@ -37,6 +46,7 @@ import torch
 DIRS = [(1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1)]
 N_ACTIONS = 9
 A_NOOP, A_GATHER, A_DROP = 0, 7, 8
+STRIP_FRAC = 0.05  # a hex holding under 5% of its capacity holds "essentially none"
 
 
 @dataclass
@@ -45,12 +55,12 @@ class EnvConfig:
     obs_k: int = 4           # egocentric patch radius (61 cells at k=4)
     T: int = 256             # steps per episode
     n_workers: int = 1
-    n_patches: int = 4
-    patch_r_min: int = 1
+    n_patches: int = 4       # number of starting deposits (clusters); the name is kept so saved configs load
+    patch_r_min: int = 1     # deposit radius range
     patch_r_max: int = 2
-    base_min_dist: int = 4   # patch centre at least this far from the base
-    kmax: float = 10.0       # capacity of a patch core cell
-    fringe_k: float = 5.0    # capacity of the ring just outside a patch (starts empty)
+    base_min_dist: int = 4   # deposit centre at least this far from the base
+    kmax: float = 10.0       # capacity of a deposit's core hexes (they start full)
+    fringe_k: float = 5.0    # capacity of the ring just outside a deposit (starts empty)
     growth: float = 0.01     # logistic regrowth rate per step
     seed_rate: float = 0.005  # spread: growth from the neighbour mean
     gather_rate: float = 2.0
@@ -128,7 +138,8 @@ class HexGather:
         fert[torch.arange(B), base] = 0.0
         res = torch.where(core.any(1), fert, torch.zeros(()))
         res[torch.arange(B), base] = 0.0
-        # patch id per cell (nearest centre among patches covering it), -1 none
+        # deposit id per cell (nearest centre among deposits covering it), -1 none. Only the trained
+        # rung-3 bases read it (base_obs); nothing else may treat a deposit as a unit (ADR 0007)
         dd = torch.where(core | ring, d, torch.full_like(d, 10_000))
         pid = dd.argmin(1)
         pid = torch.where((core | ring).any(1), pid, torch.full_like(pid, -1))
@@ -140,7 +151,8 @@ class HexGather:
         self.B = B
         self.res = maps["res"].to(dev).float().clone()
         self.fert = maps["fert"].to(dev).float().clone()
-        self.patch_id = maps["patch_id"].to(dev)
+        pid = maps.get("patch_id")
+        self.patch_id = pid.to(dev) if pid is not None else torch.full_like(self.res, -1, dtype=torch.long)
         self.base = maps["base"].to(dev).long().view(B, 1)  # [B, F]
         W = cfg.n_workers
         self.pos = self.base[:, :1].expand(B, W).clone()
@@ -155,13 +167,28 @@ class HexGather:
         self.delivered_w = torch.zeros(B, W, device=dev)
         self.stock0 = self.res.sum(1).clone()
         self.patch_stock0 = self.patch_stock()
+        self.held = self.holding()  # hexes that have held minerals (>= STRIP_FRAC of capacity) so far
         self.t = 0
         return self.obs()
 
     def reset(self, seed: int):
         return self.load(self.generate(seed))
 
+    def holding(self):
+        return (self.fert > 0) & (self.res >= STRIP_FRAC * self.fert)
+
+    def stripped(self):
+        """[B, S*S] bool: mineral hexes that now hold essentially nothing."""
+        return self.held & ~self.holding()
+
+    def stripped_frac(self):
+        return self.stripped().float().sum(1) / self.held.float().sum(1).clamp(min=1.0)
+
+    def stock_frac(self):
+        return self.res.sum(1) / self.stock0.clamp(min=1e-6)
+
     def patch_stock(self):
+        """Per-deposit stock. Legacy: an input of the trained rung-3 bases only (base_obs)."""
         npch = self.cfg.n_patches
         out = torch.zeros(self.B, npch + 1, device=self.device)
         out.scatter_add_(1, (self.patch_id + 1).clamp(min=0), self.res)
@@ -217,6 +244,7 @@ class HexGather:
         self.base_reward = (dropped.sum(1) - self.last_buy.float() * cfg.worker_cost) * cfg.reward_scale
         # 5. regrowth + spread
         self.regrow()
+        self.held |= self.holding()
         self.t += 1
         done = self.t >= cfg.T
         if cfg.reward_mode == "team":
@@ -277,7 +305,9 @@ class HexGather:
         return torch.cat([patch, scal, dist_feat], -1)
 
     def base_obs(self):
-        """What the base sees (rung 3): a few global numbers, no map."""
+        """What the base sees (rung 3): a few global numbers, no map.
+        Two inputs (alive_p, the per-deposit stock mean) still summarise deposits; the trained
+        bases were trained on them, so they stay until a retrain (ADR 0007). Not shown anywhere."""
         cfg = self.cfg
         n = self.alive.float().sum(1)
         W = cfg.n_workers
@@ -303,14 +333,12 @@ class HexGather:
 
     # ------------------------------------------------------------------ eval helpers
     def end_stats(self):
-        st = self.patch_stock()
-        alive = (st >= 0.1 * self.patch_stock0).float()
         return dict(
             delivered=self.delivered[:, 0],
             bank=self.bank,
             workers=self.alive.float().sum(1),
             bought=self.bought.float(),
-            stock_frac=self.res.sum(1) / self.stock0,
-            patches_alive=alive.sum(1),
+            stock_frac=self.stock_frac(),
+            stripped_frac=self.stripped_frac(),
             from_regrowth=self.delivered[:, 0] + self.carry.sum(1) - (self.stock0 - self.res.sum(1)),
         )

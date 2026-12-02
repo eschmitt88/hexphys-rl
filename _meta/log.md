@@ -80,3 +80,4 @@ skills; read by `/lint`.
 2026-11-30 06:19 rung 3b (ADR 0006): one buying game, start 1 / T=1024 / cost 20 / 3 patches; best buy-to-N Careful 8 (905), trained 4 (843); trained base 893 vs 841 / never 367 / ASAP 58; base sizes workforce to map richness
 2026-12-02 02:40 ADR 0007 no patches: gather viewer + eval measure minerals hex by hex (fill = held/capacity, red × = stripped; tiles/timelines: minerals on map % of start, stripped hexes %); metrics_hex.json for rung 2 / 3b; JS sub-1e-4 zeroing fixed to match env.py
 2026-12-02 02:29 new-experiment gather-fertility-field
+2026-12-02 wrap fertility-field maps (ADR 0008): smooth K field, 45-75% barren, plain logistic growth; all rungs retrained; buying game still at threshold (Careful 7, trained 4); trained base 919 vs 899/424/117; adapts to capacity r=0.67

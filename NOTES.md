@@ -114,3 +114,35 @@ SessionEnd hook backstops this if you forget.
 - **Eric:** look at "Buy workers" (Trained AI vs "Trained workers: buys ASAP") and "Long game, selfish pay". Can you read stripping at a glance? Decide on a smooth fertility field.
 - The trained bases still observe two deposit-level numbers in `base_obs` (deposits above 10% of start, mean per-deposit stock). They are invisible, but they are the last trace of patches. Swapping them for `stripped_frac` / `stock_frac` is a one-line change plus a ~5 min base retrain. Do it together with any map-generation change.
 - Earlier Next items still stand (team-paid workers under the learned base; hidden map richness). Rung 4 not started, per Eric.
+
+### Did (later: smooth fertility-field maps, ADR 0008)
+- On Eric's request (voice, relayed; go-ahead given), replaced the deposit discs with a **smooth random fertility field**: blurred noise → per-hex capacity K (0–10), 45–75% of each map barren (K = 0, never grows), soft edges, every hex starts full. Base placed next to fertile ground (40th–90th percentile of local capacity), not always on the richest spot. ADR `docs/decisions/0008-smooth-fertility-field.md`; experiment `experiments/2026-12-02-gather-fertility-field/`.
+- Growth is now the plain logistic law plus spread, `r += (0.01·r + 0.002·neighbour mean)·(1 − r/K)`. Dropped the inert `[0, K]` clamp (an assert now guarantees the step stays in range) and the empty "fringe" rings. Spread lowered from 0.005 to 0.002 so the logistic term dominates. Python and JS both changed.
+- Removed the base's two per-deposit inputs; it now sees stock / total capacity, share of fertile hexes stripped, and regrowth now / its maximum. The Careful bot is now relative: it never takes a hex below K/2.
+- Tuned by measurement (`hexgather/tune.py`, three sweeps), then retrained every rung on the new maps (rung 1, rung 2 own / own_long / team_long, rung 3b std; 159–289 s each). Evaluated on 1024 held-out maps, re-recorded every viewer tab.
+- Viewer `docs/gather.html`: soil colour = capacity (dim → light brown), gold core = minerals held (size = how full, always leaving a soil rim), dotted dark slate = barren, red × = stripped. Legend and notes rewritten. Old deposit-map recordings dropped (in git history). Recordings now store K to 7 decimals (4 decimals broke parity for the relative Careful bot). `make gather-check` and the live site (https://eschmitt88.github.io/hexphys-rl/gather.html): 172 replays and 70 live bot replays with 0 mismatches; 146 in-page replays with 0 problems.
+
+### Findings
+- **The buying game still reaches the threshold** with start 1, T = 1024 and cost 20 unchanged. Bank vs buy-to-N (tuning maps): Careful 408 (N=1) → **921 (N=7)** → 803 (16) → 492 (32); final trained workers 423 → **901 (N=4)**, 898 (5) → 444 (16) → 117 (32). Never-buy loses 53–56%, buy-ASAP loses 47% (Careful) / 87% (trained).
+- The first, richer field (30–60% barren, spread 0.005) failed: Careful peaked at 16 and ASAP was only 15% behind. Barren share and spread set the threshold.
+- **Trained base 919** vs tuned buy-to-4 899, never 424, ASAP 117 (held-out). It buys ~3.6 workers in the first quarter, ends with 4.9, and lets 65% of fertile hexes get stripped by the end (buy-to-4: 50%).
+- **It still sizes its workforce to the map:** final workers correlate 0.67 with total capacity (4.1 / 4.8 / 5.7 on poor / mid / rich maps). But its edge shrank to +20 (+52 on the deposit maps), all from rich maps. With Careful workers it buys 5.7 and gets 923, short of buy-to-7 (930).
+- Rungs 1–2 on the new maps: one worker 130 (Greedy 126, Careful 110). Selfish 8 workers at T = 1024: 894, 92% of fertile hexes stripped, Careful 1126. Team pay: 926, 21% stripped, now behind the Greedy bot (949).
+
+### Next
+- **Eric:** look at any tab (start with "Buy workers": Trained AI vs "Trained workers: buys ASAP"). Can you read capacity (soil rim) and fullness (gold core) at a glance? Confirm ADR 0008. Two choices were made for you: spread 0.002 and the 45–75% barren range.
+- Hide map richness: drop the total-capacity input and see whether the base can infer it from regrowth / returns.
+- Team-paid workers under the learned base (Careful-like gathering supports ~7 workers, so the bank could exceed 919).
+- Rung 4 not started, per Eric.
+
+### Structured
+```yaml
+intended_effect_confirmed: yes
+leakage_check: "map seeds disjoint: tuning 555, training 42e6+k, eval 777, recordings 778"
+overfitting_signal: "train ~930 vs held-out 919; none"
+delta_from_prior: "vs gather-rung3b-threshold-game: trained base 893 -> 919; margin over tuned rule +52 -> +20 (new map + field-level base inputs)"
+unexpected_findings: "Careful bot still strips 7-11% (crowding); 4-decimal K in recordings broke JS/Python parity for the relative Careful bot"
+next_candidates:
+  - "hide map richness from the base"
+  - "team-paid workers under the learned base"
+```

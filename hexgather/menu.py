@@ -49,7 +49,13 @@ BASE_WEIGHTS = {
 }
 
 # typical totals per unit per game under the base policy (filled from measurement; see README)
-TYPICAL: dict[str, dict[str, float]] = {"gatherer": {}, "fighter": {}}
+# (experiments/2026-12-18-text-units/units/_base/*/unit.json: gatherer on 64 held-out maps, 4 workers,
+# 256 turns; fighter 3 v 3 against the rusher bot, 48 turns)
+TYPICAL: dict[str, dict[str, float]] = {
+    "gatherer": {"delivered": 90, "gathered": 93, "walked": 187, "idle": 0.1, "depletion": 37, "far_from_base": 92},
+    "fighter": {"damage_dealt": 12, "damage_taken": 3.6, "kills": 2.5, "alive": 16, "near_allies": 24,
+                "enemy_dist": 69, "walked": 2.8, "idle": 5.1, "win": 0.86},
+}
 
 
 class MenuError(ValueError):

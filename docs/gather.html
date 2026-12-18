@@ -151,12 +151,13 @@
 <script src="gather-data/rung2team.js" onerror="void 0"></script>
 <!-- the old deposit-map recordings (rung3*.js, and the first rung3b/rung1/rung2 recordings) are in git history before ADR 0008 -->
 <script src="gather-data/rung3b.js" onerror="void 0"></script>
+<script src="gather-data/units.js" onerror="void 0"></script>
 <script>
 "use strict";
 const S = window.HexGatherSim;
 const DATA = window.GATHER_DATA || {};
 const DS_LABEL = { rung1: "One worker", rung2: "Eight workers", rung2long: "Long game, selfish pay", rung2team: "Long game, team pay",
-  rung3b: "Buy workers" };
+  rung3b: "Buy workers", units: "Text units" };
 // every tab: the fertility-field maps of ADR 0008 (soil = how much a hex can hold, gold = what it holds now)
 const DS_NOTE = {
   rung1: "One worker, trained with PPO for about a minute. It delivers slightly more than the scripted bots, which can see the whole map: 130 on average against 126 for the Greedy bot and 110 for the Careful bot. Press ▶ You play to try to beat it.",
@@ -165,6 +166,7 @@ const DS_NOTE = {
   rung2team: "The same maps and 1024 turns, but every worker is paid the team's total. They leave much more standing: at the end 21% of the fertile hexes are stripped and 39% of the minerals are still on the map, against 92% and 1% with selfish pay. That beats the selfish workers (926 vs 894) but not the bots (Greedy 949, Careful 1126).",
   rung3b: "The standard buying game: start with 1 worker, 1024 turns, a worker costs 20. New: the base now posts five numbers that every worker reads each turn (its bank in workers' worth, how many workers there are, minerals left as a share of what the map can hold, the share of fertile hexes stripped, and regrowth as a share of its maximum), and every 16 turns it sets two dials (−1, 0 or +1) with no meaning given to them. Watch both in the readout under the charts. The Trained AI banks 991 on average over 1024 unseen maps (before: 916). It ends with about 5 workers and lets 55% of fertile hexes get stripped (before: 60%). But its workers don't really read the base: blanking or scrambling the posted numbers or the dials moves the bank by less than 10. The gain comes from training. The numbers helped the workers' critic judge how a game is going, and that made them better gatherers. The base never learned to use its dials: they flip at random, so the dial chart is noise. With these workers the best fixed rule is to stop at 5 workers (973). Never buying gets 442, and buying whenever you can gets 199. 'Team pay + posted numbers' is the other way to pay workers: they hold back (12% stripped, 42% of minerals left) and the base buys about 12 of them, but each brings back less, and it banks 811. In ▶ You run the base, your workers are Careful bots.",
 };
+DS_NOTE.units = "Text-prompted units (experiments/2026-12-18-text-units): each unit was researched from a line of text. One LLM call turned the text into weights on a small reward menu (delivered, gathered, walked, idle, depletion, far from base), then the base gatherer was fine-tuned on that reward for a few minutes. Four workers of one unit share each map, 256 turns. Pick a unit under the map to watch it; compare with the base gatherer and the two bots on the same map.";
 // rung 3 notes are filled from experiments/.../README by the record step; fallback text here
 const DS_NOTE3 = window.GATHER_NOTES || {};
 const PALETTE = { ppo: "#3987e5", ppo_argmax: "#3987e5", strip: "#d95926", careful: "#199e70", random: "#8a8f99", you: "#d55181",
@@ -190,7 +192,11 @@ function dataset() { return DATA[st.ds]; }
 function curMap() { return dataset().maps[st.mapI]; }
 function econ() { return dataset().cfg.worker_cost > 0; }
 function agKey(a) { return a.replace(/rule:[0-9:]+/, "rule"); }
-function colorOf(a) { return PALETTE[agKey(a)] || "#fff"; }
+const UNIT_COLORS = ["#e0b23a", "#c45ad6", "#4fc1d6", "#e06c6c", "#8fd16a", "#f08a4b"];
+function colorOf(a) {
+  if (a.startsWith("unit:")) { const ks = Object.keys(curMap().runs).filter(k => k.startsWith("unit:")); return UNIT_COLORS[ks.indexOf(a) % UNIT_COLORS.length]; }
+  return PALETTE[agKey(a)] || "#fff";
+}
 function agents() { return Object.keys(curMap().runs).filter(a => a !== "ppo_argmax"); }
 function scoreOf(run) { const T = dataset().cfg.T; return run.bank ? run.bank[T - 1] : run.delivered[T - 1]; }
 function labelOf(a) { return a === "you" ? (econ() ? "You (base)" : "You") : dataset().labels[a]; }

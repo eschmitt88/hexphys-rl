@@ -750,6 +750,46 @@ def cmd_skirmish(a):
         Path(a.json).write_text(json.dumps(dict(a=a.a, b=a.b, **strip_replay(ev)), indent=1))
 
 
+def cmd_viewer(a):
+    """Record every gatherer unit (plus the base and the scripted bots) on the same few maps into
+    docs/gather-data/units.js: the browser viewer (docs/gather.html, tab "Text units") replays them
+    with its JS copy of the rules, and `make gather-check` checks it matches Python."""
+    from .evaluate import run
+    from .viewer_data import hex_stats
+    dev = device()
+    ecfg = EnvConfig(R=10, T=256, n_workers=4)
+    env = HexGather(ecfg, a.maps, dev)
+    maps = env.generate(a.seed)
+    vi = env.valid_idx.cpu()
+    cq, cr = env.cq.cpu(), env.cr.cpu()
+    gs = [u for u in all_units() if u["type"] == "gatherer"]
+    agents = [("ppo", "Base gatherer (delivered +1)", load_net(base_path("gatherer"), dev)),
+              ("careful", "Careful bot", None), ("strip", "Greedy bot", None)]
+    for u in gs:
+        agents.append((f"unit:{u['name']}", f"{u['name']}: \"{u.get('text') or M.fmt_weights(u['weights'])}\"",
+                       load_net(unit_dir(u["name"]) / "policy.pt", dev)))
+    data = dict(name="units", cfg=ecfg.to_dict(), labels={k: lbl for k, lbl, _ in agents}, maps=[],
+                units={f"unit:{u['name']}": dict(text=u.get("text"), weights=u["weights"],
+                                                 explanation=u.get("explanation")) for u in gs})
+    recs = {k: run(env, maps, "ppo" if net is not None else k, net, seed=a.seed + 1, record=True)[1:3]
+            for k, _, net in agents}
+    for b in range(a.maps):
+        base = int(maps["base"][b])
+        m = dict(base=[int(cq[base]), int(cr[base])],
+                 res0=[round(float(x), 7) for x in maps["res"][b, vi]],
+                 fert=[round(float(x), 7) for x in maps["fert"][b, vi]], runs={})
+        for k, _, _ in agents:
+            acts, cum = recs[k]
+            m["runs"][k] = dict(actions="".join(str(int(x)) for x in acts[b].T.reshape(-1)),
+                                delivered=[round(float(x), 3) for x in cum[b]])
+        data["maps"].append(m)
+    out = ROOT / "docs/gather-data/units.js"
+    out.write_text("window.GATHER_DATA = window.GATHER_DATA || {};\nwindow.GATHER_DATA[\"units\"] = "
+                   + json.dumps(data, separators=(",", ":")) + ";\n")
+    hex_stats(out)
+    print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size // 1024} KB): {len(agents)} players x {a.maps} maps")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m hexgather.units", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -781,9 +821,12 @@ def main(argv=None):
     p.add_argument("--seed", type=int, default=HELD_OUT + 1)
     p.add_argument("--replay", default=None, help="write one game as an HTML replay")
     p.add_argument("--json", default=None, help="write the result as JSON")
+    p = sub.add_parser("viewer", help="record gatherer units for the browser viewer (docs/gather.html)")
+    p.add_argument("--maps", type=int, default=6)
+    p.add_argument("--seed", type=int, default=778)
     a = ap.parse_args(argv)
     {"menu": cmd_menu, "base": cmd_base, "research": cmd_research, "units": cmd_units,
-     "inspect": cmd_inspect, "skirmish": cmd_skirmish}[a.cmd](a)
+     "inspect": cmd_inspect, "skirmish": cmd_skirmish, "viewer": cmd_viewer}[a.cmd](a)
 
 
 if __name__ == "__main__":

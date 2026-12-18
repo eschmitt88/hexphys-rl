@@ -177,3 +177,42 @@ next_candidates:
   - "team pay with per-worker credit assignment"
   - "full base observation to the workers' critic (centralised critic)"
 ```
+
+## 2026-12-18 — Text-prompted trained units (prototype, branch `text-units`)
+
+### Did
+- At Eric's request (voice design chat, relayed; go-ahead given), built "text-prompted trained units" alongside the gather game, without changing it. Text goes to one LLM call (`claude -p`; this box has no API key), which returns weights on a small reward menu (`hexgather/menu.py`, validated and clamped). A timed PPO fine-tune of a base policy follows (`hexgather/units.py`, default 2.5 min). Buildings are env generators: the training house (fertility-field worlds) and the barracks (new `hexgather/arena.py`: hp, melee 3, shot 1, rocks, scripted dummy/rusher/kiter/turret, or a saved unit as sparring partner).
+- CLI `python -m hexgather.units`: `menu`, `base`, `research`, `units`, `inspect`, `skirmish` (mixed types and counts; gatherers get a shared-map field test), `league`, `viewer`. HTML replays (`hexgather/replay.py`), tab "Text units" in docs/gather.html (`make gather-check` passes), `make units-check`.
+- Experiment `experiments/2026-12-18-text-units/`: bases (gatherer warm-started from own_long, 3 min; fighter from scratch, 8 min), six researched units (hauler, farmer, scout, berserker, archer, anti_berserker), 4 skirmishes, 2 field tests, a 3 v 3 league. ADR 0010 is proposed.
+
+### Findings
+- The weighted counts moved the asked way in 2.5 min, for 5 of 6 units.
+  - Farmer: 0% of fertile hexes stripped (base 22%), but it delivers 22 per worker (base 90).
+  - Scout: delivers 0 and roams the rim.
+  - Hauler: identical to the base, since "haul a lot" is the base reward.
+  - Berserker: half the distance to the enemy; fights end in 11.7 turns (base 16.5).
+  - Anti-berserker: beats the berserker 82% (base 62%).
+- The archer only partly matches its text. It takes 28% less damage but doesn't kite: it waits and drags fights out, since `enemy_dist` pays per turn alive. With allies in front it camps at spawn and deals 0.7 damage.
+- Camping is the arena's attractor. Anti-berserker vs archer is 100% draws. The berserker is the only learned unit that beats the dummy and turret bots, but it loses to every learned unit. League means: anti_berserker 0.68, base 0.68, archer 0.66, berserker 0.62.
+
+### Next
+- **Eric:** try `research "<text>" --type fighter --vs berserker`, the `skirmish` command, and the viewer tab "Text units". Confirm ADR 0010 (menu contents, ±3 clamp, 2.5 min default). Choices made for you:
+  - The unit store is under the experiment folder.
+  - The arena is R=6, 48 turns, and a timeout is won on hp share.
+  - The base fighter spars with rusher, kiter and turret.
+- Stop free camping: add a `lose` term or a time cost on the menu, or spar against a mix. Then re-research the archer with the same text.
+- Gatherer competition needs two bases on one map (F = 2).
+- Merge `text-units` into main once Eric has looked.
+
+### Structured
+```yaml
+intended_effect_confirmed: partial
+leakage_check: "seeds disjoint: training 1e6*seed+k, eval 777000 (+1 skirmish, +2 league)"
+overfitting_signal: "anti_berserker 82% vs its sparring partner, 0.50 vs every non-charging opponent (narrow counter)"
+delta_from_prior: "n/a (new game mode); gatherer base 90 delivered per worker on 4-worker 256-turn maps"
+unexpected_findings: "archer camps instead of kiting; units without a pull toward the enemy draw against campers; hauler = base"
+next_candidates:
+  - "lose term / time cost on the fighter menu, then re-research the archer"
+  - "spar fine-tunes against a mix (named partner + base pool) to keep counters general"
+  - "two bases on one map so gatherer types compete"
+```

@@ -4,10 +4,10 @@
   .venv/bin/python -u experiments/2026-12-18-fort-play/ingame_compare.py assault <brain> [<brain> ...] [--games 12]
 
 defend: a fixed scripted player: keeps 2 workers, spends the rest on warriors; every warrior gets
-  `brain` and the same hand order, guard the hall with radius 3. Raids come as in the game (enemy
+  `brain` and the same hand order, guard the hall with radius 6. Raids come as in the game (enemy
   trained attackers from wave 4). Reports per game: survived?, end tick, building value lost, raids held
   (a raid that ended with no building value lost), raiders killed, warriors lost.
-assault: raids off; 6 warriors with `brain` get an attack order on the enemy camp (radius 3) at
+assault: raids off; 6 warriors with `brain` get an attack order on the enemy camp (radius 5) at
   tick 0. Reports: camp razed (all enemy buildings) and by when, value razed, warriors lost.
 """
 from __future__ import annotations
@@ -38,7 +38,7 @@ def defend(brain, seed, ticks):
         ws = warriors(g)
         for i in ws:
             g.brain[i] = brain
-            g.set_order([i], "guard", hall, 3)
+            g.set_order([i], "guard", hall, 6)
         workers = sum(1 for i in range(e.U) if bool(e.ualive[0, i]) and int(e.uteam[0, i]) == 0 and int(e.ukind[0, i]) == WORKER)
         if workers < 2 and g.bank[0] >= 10:
             g.cmd({"type": "build", "kind": "worker"})
@@ -56,7 +56,7 @@ def defend(brain, seed, ticks):
                 raids_held=held, raids_over=len(over), enemy_killed=killed, warriors_lost=lost_w)
 
 
-def assault(brain, seed, ticks=200, n=6):
+def assault(brain, seed, ticks=300, n=6):
     g = Game(seed=seed)
     g.next_raid = 10 ** 9
     camp = g.camp_centre()
@@ -64,7 +64,7 @@ def assault(brain, seed, ticks=200, n=6):
         g.spawn(0, WARRIOR, g.hall(0), brain)
     for i in warriors(g):
         g.brain[i] = brain
-        g.set_order([i], "attack", camp, 3)
+        g.set_order([i], "attack", camp, 5)
     v1 = g.value(1)
     for t in range(ticks):
         g.step()
@@ -79,7 +79,7 @@ def main():
     ap.add_argument("mode", choices=["defend", "assault"])
     ap.add_argument("brains", nargs="+")
     ap.add_argument("--games", type=int, default=12)
-    ap.add_argument("--ticks", type=int, default=600)
+    ap.add_argument("--ticks", type=int, default=1200)
     ap.add_argument("--json", default=None)
     a = ap.parse_args()
     out = {}

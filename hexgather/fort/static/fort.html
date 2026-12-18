@@ -21,15 +21,17 @@ table{border-collapse:collapse;width:100%;font-size:11.5px} td,th{padding:1px 4p
  <div id="hud"><span>Wood <b id="wood">0</b></span><span>Wave <b id="wave">0</b></span><span>Next raid in <b id="raid">-</b></span>
   <span id="val"></span><button id="pause">Pause</button>
   <select id="speed"><option value="2">slow</option><option value="4" selected>normal</option><option value="8">fast</option></select>
-  <button id="raidnow" title="call the next raid now">Raid now</button><button id="newgame">New game</button></div>
+  <button id="raidnow" title="call the next raid now">Raid now</button><button id="newgame">New game</button><button id="fit" title="zoom to fit (F); wheel zooms, right-drag or arrows pan">Fit</button></div>
  <div id="mode"></div></div>
 <div id="side">
  <h3>Build</h3>
  <div class="row"><button id="bworker">Worker (10 wood)</button><button id="bwarrior">Warrior (15 wood)</button></div>
+ <div class="small">Workers gather and haul wood on their own. New warriors guard around the hall.</div>
+ <div class="row"><button id="qdefend" title="every warrior guards around the hall (D)">All warriors: defend base (D)</button><button id="qassault" title="selected warriors (or all) attack the enemy camp">Attack enemy camp</button></div>
  <h3>Selected</h3>
  <div id="selinfo" class="small">Click a unit, or drag a box around yours. Shift adds.</div>
  <div class="row"><button id="selwar">All warriors</button><button id="selwork">All workers</button><button id="selnone">None</button></div>
- <div class="row"><button id="oguard">Guard area (G)</button><button id="oattack">Attack area (A)</button><button id="ogather">Gather area (W)</button><button id="ostop">Stop (S)</button></div>
+ <div class="row"><button id="oguard">Guard area (G)</button><button id="oattack">Attack area (A)</button><button id="ogather" title="optional: send selected workers to gather in an area">Gather area (W)</button><button id="ostop">Stop (S)</button></div>
  <div class="row small">Orders: press a button, then drag a circle on the map: press at the centre, drag out the radius. Tight = stand on that spot, wide = patrol.</div>
  <div class="row">Brain <select id="brainsel"></select><button id="brainset">Give to selected warriors</button></div>
  <h3>Barracks: research a warrior</h3>
@@ -53,7 +55,9 @@ let glide = {}, sel = new Set(), mode = null, drag = null, brains = [], groundCa
 const SQ3 = Math.sqrt(3);
 function resize() { dpr = window.devicePixelRatio || 1; const r = cv.getBoundingClientRect(); cv.width = r.width * dpr; cv.height = r.height * dpr; groundKey = ""; }
 window.addEventListener("resize", resize); resize();
-function layout() { const R = S ? S.R : 8; size = Math.min(cv.width / (SQ3 * (2 * R + 2)), cv.height / (3 * R + 3.5)); ox = cv.width / 2; oy = cv.height / 2 + size * 0.3; }
+let zoom = 1, panX = 0, panY = 0, mouse = null, stackOff = {}, stacks = [];
+function layout() { const R = S ? S.R : 16; const fit = Math.min(cv.width / (SQ3 * (2 * R + 2)), cv.height / (3 * R + 3.5));
+  size = fit * zoom; ox = cv.width / 2 + panX; oy = cv.height / 2 + size * 0.3 + panY; }
 function px(q, r) { return [ox + size * SQ3 * (q + r / 2), oy + size * 1.5 * r]; }
 function toHex(x, y) { x = (x - ox) / size; y = (y - oy) / size; let q = SQ3 / 3 * x - y / 3, r = 2 / 3 * y, s = -q - r;
   let rq = Math.round(q), rr = Math.round(r), rs = Math.round(s); const dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s);
@@ -65,7 +69,7 @@ async function api(path, body) { const r = await fetch(path, body ? { method: "P
 
 // ---------------------------------------------------------------- drawing
 function drawGround() {
-  const key = `${cv.width}x${cv.height}`;
+  const key = `${cv.width}x${cv.height}:${size.toFixed(2)}:${ox.toFixed(1)}:${oy.toFixed(1)}`;
   if (groundKey !== key) {
     groundCache = document.createElement("canvas"); groundCache.width = cv.width; groundCache.height = cv.height;
     const g = groundCache.getContext("2d"), R = S.R;
@@ -111,8 +115,13 @@ function drawBuilding(b) { const [x, y] = px(b.q, b.r), s = size, mine = b.team 
   if (!dead) { cx.fillStyle = "#111"; cx.fillRect(x - s * 0.6, y + s * 0.5, s * 1.2, 4); cx.fillStyle = mine ? "#6c6" : "#e88"; cx.fillRect(x - s * 0.6, y + s * 0.5, s * 1.2 * b.hp / b.max, 4); }
   cx.fillStyle = "#f2c14e"; cx.beginPath(); cx.arc(x + s * 0.7, y - s * 0.6, s * 0.28, 0, 7); cx.fill(); cx.fillStyle = "#222"; cx.font = `bold ${Math.round(s * 0.36)}px system-ui`;
   cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(b.value, x + s * 0.7, y - s * 0.58); }
-function unitPos(u, now) { const g = glide[u.id]; if (!g) return px(u.q, u.r); const f = Math.min(1, (now - tState) / tickMs);
-  const a = px(g.from[0], g.from[1]), b = px(u.q, u.r); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
+function unitPos(u, now) { const o = stackOff[u.id] || [0, 0], g = glide[u.id];
+  if (!g) { const p = px(u.q, u.r); return [p[0] + o[0] * size, p[1] + o[1] * size]; } const f = Math.min(1, (now - tState) / tickMs);
+  const a = px(g.from[0], g.from[1]), b = px(u.q, u.r); return [a[0] + (b[0] - a[0]) * f + o[0] * size, a[1] + (b[1] - a[1]) * f + o[1] * size]; }
+function computeStacks() { stackOff = {}; stacks = []; const by = {};
+  S.units.forEach(u => { const k = `${u.q},${u.r}`; (by[k] = by[k] || []).push(u); });
+  Object.values(by).forEach(us => { if (us.length < 2) return; stacks.push([us[0].q, us[0].r, us.length]);
+    us.forEach((u, k) => { const a = 2 * Math.PI * k / us.length; stackOff[u.id] = [0.34 * Math.cos(a), 0.26 * Math.sin(a)]; }); }); }
 function drawUnit(u, now) { const [x, y] = unitPos(u, now), s = size, mine = u.team === 0, w = u.kind === "warrior", rad = s * (w ? 0.42 : 0.32);
   cx.fillStyle = "rgba(0,0,0,.3)"; cx.beginPath(); cx.ellipse(x, y + rad * 0.8, rad, rad * 0.4, 0, 0, 7); cx.fill();
   const trained = !["dummy", "worker", "raider"].includes(u.brain);
@@ -140,6 +149,13 @@ function draw() {
   S.units.filter(u => sel.has(u.id) && u.verb !== "none").forEach(u => { const k = `${u.verb}${u.oq},${u.orr},${u.orad}`; if (done.has(k)) return; done.add(k); areaCircle(u.oq, u.orr, u.orad, VCOL[u.verb], true); });
   S.units.forEach(u => items.push([u.r + 0.1, () => drawUnit(u, now)]));
   items.sort((a, b) => a[0] - b[0]).forEach(i => i[1]());
+  stacks.forEach(([q, r, n]) => { if (n < 3) return; const [x, y] = px(q, r); cx.fillStyle = "#111d"; cx.beginPath(); cx.arc(x + size * 0.55, y - size * 0.75, size * 0.3, 0, 7); cx.fill();
+    cx.fillStyle = "#fff"; cx.font = `bold ${Math.round(size * 0.36)}px system-ui`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(n, x + size * 0.55, y - size * 0.74); });
+  let hover = null; if (mouse) S.units.forEach(u => { if (u.team !== 0) return; const [x, y] = unitPos(u, now); const dd = Math.hypot(x - mouse[0], y - mouse[1]); if (dd < size * 0.7 && (!hover || dd < hover[0])) hover = [dd, u]; });
+  const labelled = S.units.filter(u => u.team === 0 && ((sel.has(u.id) && sel.size <= 8) || (hover && hover[1].id === u.id)));
+  labelled.forEach(u => { const [x, y] = unitPos(u, now); const t = u.status || ""; if (!t) return; const fs = Math.max(10, Math.min(13 * dpr, Math.round(size * 0.42))); cx.font = `${fs}px system-ui`;
+    const w = cx.measureText(t).width + 6; cx.fillStyle = t.startsWith("stuck") ? "#7a1f1fdd" : "#000b"; cx.fillRect(x - w / 2, y + size * 0.42, w, fs + 4);
+    cx.fillStyle = "#fff"; cx.textAlign = "center"; cx.textBaseline = "top"; cx.fillText(t, x, y + size * 0.45); });
   const f = Math.min(1, (now - tState) / tickMs);
   S.hits.forEach(([q1, r1, q2, r2, d]) => { const [x1, y1] = px(q1, r1), [x2, y2] = px(q2, r2); cx.globalAlpha = 1 - f * 0.7;
     cx.strokeStyle = d >= 2 ? "#ffdd55" : "#ffb070"; cx.lineWidth = d >= 2 ? 4 : 2; cx.setLineDash(d >= 2 ? [] : [5, 4]);
@@ -155,13 +171,20 @@ requestAnimationFrame(draw);
 function canvasXY(ev) { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) * dpr, (ev.clientY - r.top) * dpr]; }
 function setMode(m) { mode = m; document.querySelectorAll("#oguard,#oattack,#ogather").forEach(b => b.classList.remove("on"));
   if (m) $("#o" + m).classList.add("on");
-  $("#mode").textContent = m ? `${m.toUpperCase()}: press at the centre of the area and drag out the radius. Esc cancels.` : "Left-click / drag a box to select your units. Then G (guard), A (attack), W (gather) and drag a circle."; }
+  $("#mode").textContent = m ? `${m.toUpperCase()}: press at the centre of the area and drag out the radius. Esc cancels.` : "Select: click / drag a box. Then G guard, A attack, W gather and drag a circle. D = all warriors defend. Wheel zooms, right-drag pans."; }
 setMode(null);
+cv.addEventListener("contextmenu", ev => ev.preventDefault());
+cv.addEventListener("wheel", ev => { ev.preventDefault(); if (!S) return; const [x, y] = canvasXY(ev); layout();
+  const wx = (x - ox) / size, wy = (y - oy) / size; zoom = Math.min(5, Math.max(1, zoom * Math.exp(-Math.sign(ev.deltaY) * Math.min(Math.abs(ev.deltaY), 120) * 0.0015))); layout();
+  panX += x - (ox + wx * size); panY += y - (oy + wy * size); if (zoom === 1) { panX = 0; panY = 0; } }, { passive: false });
+cv.addEventListener("mouseleave", () => { mouse = null; });
 cv.addEventListener("mousedown", ev => { if (!S) return; const [x, y] = canvasXY(ev);
+  if (ev.button !== 0) { drag = { pan: true, x0: x, y0: y, p0: [panX, panY] }; return; }
   if (mode) { drag = { circle: true, c: toHex(x, y), rad: 0 }; } else drag = { box: true, x0: x, y0: y, x1: x, y1: y, shift: ev.shiftKey }; });
-cv.addEventListener("mousemove", ev => { if (!drag) return; const [x, y] = canvasXY(ev);
-  if (drag.circle) drag.rad = Math.min(8, Math.round(hd(toHex(x, y), drag.c))); else { drag.x1 = x; drag.y1 = y; } });
-window.addEventListener("mouseup", async ev => { if (!drag) return; const d = drag; drag = null;
+cv.addEventListener("mousemove", ev => { const [x, y] = canvasXY(ev); mouse = [x, y]; if (!drag) return;
+  if (drag.pan) { panX = drag.p0[0] + x - drag.x0; panY = drag.p0[1] + y - drag.y0; return; }
+  if (drag.circle) drag.rad = Math.min(S.R, Math.round(hd(toHex(x, y), drag.c))); else { drag.x1 = x; drag.y1 = y; } });
+window.addEventListener("mouseup", async ev => { if (!drag) return; const d = drag; drag = null; if (d.pan) return;
   if (d.circle) { const ids = [...sel]; if (!ids.length) { flash("select units first"); return; }
     const r = await api("/api/cmd", { type: "order", ids, verb: mode, q: d.c[0], r: d.c[1], rad: d.rad }); if (!r.ok) flash(r.msg); setMode(null); return; }
   if (!d.shift) sel.clear();
@@ -172,7 +195,10 @@ window.addEventListener("mouseup", async ev => { if (!drag) return; const d = dr
   updSel(); });
 window.addEventListener("keydown", ev => { if (ev.target.tagName === "TEXTAREA" || ev.target.tagName === "INPUT") return;
   const k = ev.key.toLowerCase(); if (k === "g") setMode("guard"); else if (k === "a") setMode("attack"); else if (k === "w") setMode("gather");
-  else if (k === "s") order("stop"); else if (k === "escape") setMode(null); else if (k === " ") { ev.preventDefault(); $("#pause").click(); } });
+  else if (k === "s") order("stop"); else if (k === "escape") setMode(null); else if (k === " ") { ev.preventDefault(); $("#pause").click(); }
+  else if (k === "d") quick("defend"); else if (k === "f") $("#fit").click();
+  else if (ev.key.startsWith("Arrow")) { ev.preventDefault(); const st = 80 * dpr; if (ev.key === "ArrowLeft") panX += st; if (ev.key === "ArrowRight") panX -= st; if (ev.key === "ArrowUp") panY += st; if (ev.key === "ArrowDown") panY -= st; } });
+async function quick(what) { const r = await api("/api/cmd", { type: what, ids: [...sel] }); if (!r.ok) flash(r.msg); }
 function flash(msg) { $("#mode").textContent = msg; setTimeout(() => setMode(mode), 2500); }
 async function order(verb) { if (verb === "stop") { await api("/api/cmd", { type: "order", ids: [...sel], verb: "stop", q: 0, r: 0, rad: 0 }); return; } setMode(verb); }
 $("#oguard").onclick = () => setMode("guard"); $("#oattack").onclick = () => setMode("attack"); $("#ogather").onclick = () => setMode("gather"); $("#ostop").onclick = () => order("stop");
@@ -184,6 +210,8 @@ $("#bwarrior").onclick = async () => { const r = await api("/api/cmd", { type: "
 $("#pause").onclick = () => api("/api/cmd", { type: "pause" });
 $("#speed").onchange = () => api("/api/cmd", { type: "speed", tps: +$("#speed").value });
 $("#raidnow").onclick = () => api("/api/cmd", { type: "raid" });
+$("#qdefend").onclick = () => quick("defend"); $("#qassault").onclick = () => quick("assault");
+$("#fit").onclick = () => { zoom = 1; panX = 0; panY = 0; };
 $("#newgame").onclick = () => { if (confirm("Start a new game? (trained warriors are kept)")) { sel.clear(); api("/api/cmd", { type: "new" }); } };
 $("#brainset").onclick = async () => { const r = await api("/api/cmd", { type: "brain", ids: [...sel], brain: $("#brainsel").value }); if (!r.ok) flash(r.msg); };
 $("#rgo").onclick = async () => { const obj = document.querySelector("input[name=obj]:checked").value, text = $("#rtext").value.trim();
@@ -191,7 +219,7 @@ $("#rgo").onclick = async () => { const obj = document.querySelector("input[name
   const r = await api("/api/research", { objective: obj, text, minutes: +$("#rmin").value, vs: $("#rvs").value }); if (!r.ok) flash(r.msg || r.error); };
 document.querySelectorAll("input[name=obj]").forEach(x => x.onchange = fillVs);
 function updSel() { if (!S) return; const us = S.units.filter(u => sel.has(u.id)); if (!us.length) { $("#selinfo").textContent = "Nothing selected. Click a unit, or drag a box around yours. Shift adds."; return; }
-  const by = {}; us.forEach(u => { const k = `${u.kind} (${u.brain})${u.verb !== "none" ? `, ${u.verb} r=${u.orad}` : ""}`; by[k] = (by[k] || 0) + 1; });
+  const by = {}; us.forEach(u => { const k = `${u.kind} (${u.brain}${u.verb !== "none" ? `, ${u.verb} r=${u.orad}` : ""}): ${u.status || "…"}`; by[k] = (by[k] || 0) + 1; });
   $("#selinfo").innerHTML = Object.entries(by).map(([k, n]) => `<span class="tag">${n} x ${k}</span>`).join(" "); }
 
 // ---------------------------------------------------------------- panels
@@ -230,7 +258,7 @@ async function poll() {
   try { const st = await api("/api/state"); const now = performance.now();
     if (S) { const f = Math.min(1, (now - tState) / tickMs); const old = {}; S.units.forEach(u => old[u.id] = u);
       glide = {}; st.units.forEach(u => { const o = old[u.id]; if (o) { const g0 = (prevGlide[u.id] || { from: [o.q, o.r] }).from; glide[u.id] = { from: [g0[0] + (o.q - g0[0]) * f, g0[1] + (o.r - g0[1]) * f] }; } }); }
-    prevGlide = glide; prevS = S; S = st; tState = now; tickMs = 1000 / st.tps;
+    prevGlide = glide; prevS = S; S = st; tState = now; tickMs = 1000 / st.tps; computeStacks();
     $("#wood").textContent = st.bank.toFixed(0); $("#wave").textContent = st.wave; $("#raid").textContent = st.paused ? "paused" : st.next_raid;
     $("#val").textContent = `Buildings: yours ${st.value[0]} · enemy ${st.value[1]}`; $("#pause").textContent = st.paused ? "Resume" : "Pause";
     $("#log").textContent = st.log.slice().reverse().join("\n"); $("#bworker").disabled = st.bank < st.cost.worker; $("#bwarrior").disabled = st.bank < st.cost.warrior;

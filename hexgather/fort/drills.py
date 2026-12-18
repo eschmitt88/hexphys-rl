@@ -36,7 +36,7 @@ from .world import as_target, random_base, reflect, split, tensorize, tweak
 VARIANTS = ("exact", "tweaked", "random")
 N_SENTRY = 2
 STAND_WAGE = 0.1
-HOME = 3  # guard drills: damage / kills count within this many hexes of the area or an own building  # guard objective: per turn x share of the base still standing
+HOME = 6  # guard drills: damage / kills count within this many hexes of the area or an own building (R = 16)
 
 
 class Scripted:
@@ -94,7 +94,7 @@ def _pick(score, mask, k):
 class Drill:
     kind = "fighter"
 
-    def __init__(self, objective, B, dev, world, opponents, prio=None, n_learn=3, n_opp=4, T=64,
+    def __init__(self, objective, B, dev, world, opponents, prio=None, n_learn=3, n_opp=4, T=112,
                  pool=768, seed=0):
         assert objective in ("guard", "attack")
         self.objective, self.B, self.L, self.T, self.dev = objective, B, n_learn, T, torch.device(dev)
@@ -140,40 +140,40 @@ class Drill:
         if self.objective == "guard":
             hall = st["bpos"].gather(1, ((bk == BNAME["hall"]) & (st["bteam"] == 0)).float().argmax(1, keepdim=True)).squeeze(1)
             onb = st["bpos"].gather(1, torch.where((bk > 0) & (st["bteam"] == 0), rnd(B, bk.shape[1]), -1.0).argmax(1, keepdim=True)).squeeze(1)
-            near = env.valid[None] & (dist_to(hall) <= 3)
+            near = env.valid[None] & (dist_to(hall) <= 6)
             rc = _pick(rnd(B, n), near, 1)[0].squeeze(1)
             centre = torch.where(rnd(B) < 0.6, onb, rc)
-            rad = torch.randint(0, 5, (B,), generator=g).to(dev)
+            rad = torch.randint(0, 9, (B,), generator=g).to(dev)
             dc = dist_to(centre)
-            li, lok = _pick(rnd(B, n) + 2.0 * (dc <= 2) + 1.0 * (dc <= 5), pas, L)
+            li, lok = _pick(rnd(B, n) + 2.0 * (dc <= 4) + 1.0 * (dc <= 10), pas, L)
             dh = dist_to(hall)
             no, ns = self.n_opp, self.n_sentry
-            oi, ook = _pick(rnd(B, n) + 2.0 * (dh >= 8) + dh / 20.0, pas, no + ns)
+            oi, ook = _pick(rnd(B, n) + 2.0 * (dh >= 16) + dh / 40.0, pas, no + ns)
             k_opp = torch.randint(2, no + 1, (B,), generator=g).to(dev)
             upos[:, :L], upos[:, L:] = li, oi
             ualive[:, :L] = lok
             ualive[:, self.osl] = ook[:, :no] & (torch.arange(no, device=dev)[None] < k_opp[:, None])
             ualive[:, self.ssl] = ook[:, no:] & (rnd(B, ns) < 0.7)
             overb[:, :L], ocell[:, :L], orad[:, :L] = GUARD, centre[:, None], rad[:, None]
-            overb[:, self.osl], ocell[:, self.osl], orad[:, self.osl] = ATTACK, hall[:, None], 4
+            overb[:, self.osl], ocell[:, self.osl], orad[:, self.osl] = ATTACK, hall[:, None], 6
             # sentries hold their own spot far away and never come; half the raiders wait 0-30 turns first,
             # so a guard can't tell which far enemy will come and must not leave the base for any of them
-            overb[:, self.ssl], ocell[:, self.ssl], orad[:, self.ssl] = GUARD, oi[:, no:], 1
-            self.delay = torch.where(rnd(B, no) < 0.5, (rnd(B, no) * 31).long(), torch.zeros(B, no, dtype=torch.long, device=dev))
+            overb[:, self.ssl], ocell[:, self.ssl], orad[:, self.ssl] = GUARD, oi[:, no:], 2
+            self.delay = torch.where(rnd(B, no) < 0.5, (rnd(B, no) * 41).long(), torch.zeros(B, no, dtype=torch.long, device=dev))
         else:
             tb = st["bpos"].gather(1, torch.where((bk > 0) & (st["bteam"] == 1), rnd(B, bk.shape[1]), -1.0).argmax(1, keepdim=True)).squeeze(1)
-            jit = _pick(rnd(B, n), env.valid[None] & (dist_to(tb) <= 1), 1)[0].squeeze(1)
+            jit = _pick(rnd(B, n), env.valid[None] & (dist_to(tb) <= 2), 1)[0].squeeze(1)
             centre = torch.where(rnd(B) < 0.5, tb, jit)
-            rad = torch.randint(2, 5, (B,), generator=g).to(dev)
+            rad = torch.randint(4, 9, (B,), generator=g).to(dev)
             dc = dist_to(centre)
-            li, lok = _pick(rnd(B, n) + 2.0 * (dc >= 9) + dc / 20.0, pas, L)
-            oi, ook = _pick(rnd(B, n) + 2.0 * (dc <= 2), pas, self.n_opp)
+            li, lok = _pick(rnd(B, n) + 2.0 * (dc >= 18) + dc / 40.0, pas, L)
+            oi, ook = _pick(rnd(B, n) + 2.0 * (dc <= 4), pas, self.n_opp)
             k_opp = torch.randint(2, min(3, self.n_opp) + 1, (B,), generator=g).to(dev)
             upos[:, :L], upos[:, L:] = li, oi
             ualive[:, :L] = lok
             ualive[:, L:] = ook & (torch.arange(self.n_opp, device=dev)[None] < k_opp[:, None])
             overb[:, :L], ocell[:, :L], orad[:, :L] = ATTACK, centre[:, None], rad[:, None]
-            drad = torch.randint(2, 4, (B,), generator=g).to(dev)
+            drad = torch.randint(4, 7, (B,), generator=g).to(dev)
             overb[:, L:], ocell[:, L:], orad[:, L:] = GUARD, centre[:, None], drad[:, None]
         uteam = torch.zeros(B, U, dtype=torch.long, device=dev)
         uteam[:, L:] = 1
@@ -200,8 +200,7 @@ class Drill:
             plans = [PLANS[o.kind](self.env) for _, o in scr]
             p = plans[0]
             for (i, _), q in zip(scr[1:], plans[1:]):
-                m = (self.pick == i)[:, None]
-                p = {k: torch.where(m, q[k], p[k]) for k in p}
+                p = {k: torch.where((self.pick == i).view(-1, *([1] * (p[k].dim() - 1))), q[k], p[k]) for k in p if k in q}
             out = finish(self.env, p, sl)
         for i, o in enumerate(self.opps):
             if not isinstance(o, Scripted):

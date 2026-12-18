@@ -86,7 +86,7 @@ function drawGround() {
   cx.drawImage(groundCache, 0, 0);
 }
 function shadow(x, y, w) { cx.fillStyle = "rgba(0,0,0,.25)"; cx.beginPath(); cx.ellipse(x, y + size * 0.35, w, w * 0.4, 0, 0, 7); cx.fill(); }
-function drawTree(q, r, wood) { const [x, y] = px(q, r), k = 0.55 + 0.45 * Math.min(1, wood / 8), s = size * k;
+function drawTree(q, r, wood) { const [x, y] = px(q, r), k = 0.55 + 0.45 * Math.min(1, wood / 20), s = size * k;
   shadow(x, y, s * 0.7); cx.fillStyle = "#6b4a2b"; cx.fillRect(x - s * 0.09, y - s * 0.25, s * 0.18, s * 0.5);
   const lift = size * 0.55; [[0, -0.55, 0.5, "#2f6b33"], [-0.28, -0.4, 0.38, "#3a7d3c"], [0.28, -0.42, 0.38, "#357538"], [0.05, -0.75, 0.33, "#4c9a4a"]].forEach(([dx, dy, rr, c]) => {
     cx.fillStyle = c; cx.beginPath(); cx.arc(x + dx * s, y + dy * s - lift * 0.2, rr * s, 0, 7); cx.fill(); }); }

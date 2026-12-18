@@ -4,11 +4,14 @@
           looks inside its area: guard -> enemy units in the area, else back to the centre;
           attack -> enemy units in the area, then enemy buildings in the area, else the centre.
           It shoots only when it can't step closer. This is what a new warrior does, the first
-          sparring partner, and the bar a trained unit must beat.
+          sparring partner, and the bar a trained unit must beat. With nothing to fight it holds any
+          hex inside its area, stepping inward while a closer hex is free (walking to the nearest free
+          hex of the area if outside).
   raider  (the enemy's raiding bot) walk to the enemy building with the best value / distance
           and hit it; hits back at any enemy unit next to it.
-  worker  (a fresh worker) chop the nearest tree (inside its area if ordered to gather), carry 5
-          wood home to the hall, drop it, repeat.
+  worker  (every worker, with no orders) walk by path to the nearest reachable tree (inside its area
+          if ordered to gather, any tree once the area is empty), chop until carrying 5, carry it to
+          the nearest own hall, drop it, repeat.
 
 Each brain makes a plan for every unit (target hex, hit now, shoot if it can't step closer, drop
 now); finish() turns plans into actions for the slots asked for, with one walking-distance field
@@ -19,7 +22,7 @@ from __future__ import annotations
 import torch
 
 from ..env import hex_dist
-from .env import A_HIT, A_SHOOT, ATTACK, BNAME, CARRY, GATHER, GUARD, NONE, SHOT_RANGE, TREE, Fort
+from .env import A_HIT, A_SHOOT, ATTACK, BNAME, CARRY, GATHER, GUARD, NONE, SHOT_RANGE, TREE, WARRIOR, Fort
 
 
 def _plan(tcell, go, hit, shoot, drop=None):
@@ -47,10 +50,40 @@ def plan_dummy(env: Fort):
     dbmin, jb = torch.where(candb, db, torch.full_like(db, 10 ** 6)).min(-1)
     has_b = candb.any(-1) & ~has_u
     tcell = torch.where(has_u, pos.gather(1, j), torch.where(has_b, env.bpos.gather(1, jb), env.ocell))
-    go = has_u | has_b | (verb != NONE)
+    # nothing to fight: outside the area, walk to the nearest free hex of the area (not its exact centre,
+    # so a group spreads over the circle instead of queueing for the middle)
+    inside = env.in_area()
+    idle_order = ~has_u & ~has_b & (verb != NONE)
+    # inside: keep stepping toward the centre while a closer hex is free, else hold (fills the circle from
+    # the middle, so the first arrivals don't plug its edge or a gate next to it)
+    go = has_u | has_b | idle_order
     hit = (has_u & (dmin == 1)) | (has_b & (dbmin == 1))
     shoot = has_u & (dmin <= SHOT_RANGE) & (dmin > 1)
-    return _plan(tcell, go, hit, shoot)
+    p = _plan(tcell, go, hit, shoot)
+    B, U, n = env.B, env.U, env.n
+    area = hex_dist(cq[None, None, :] - cq[env.ocell][..., None], cr[None, None, :] - cr[env.ocell][..., None]) <= env.orad[..., None]
+    war = (env.ukind == WARRIOR) & env.ualive
+    taken = torch.zeros(B, n, device=env.device).scatter_add_(1, env.upos, war.float()) > 0.5
+    free_area = area & (env.passable() & ~taken)[:, None, :]
+    free_area = torch.where(free_area.any(-1, keepdim=True), free_area, area)  # all taken: aim at the area anyway
+    one = torch.zeros(B, U, n, dtype=torch.bool, device=env.device).scatter_(2, tcell[..., None], True)
+    # a warrior holding inside its area makes room when a friendly warrior is waiting next to it to get in:
+    # it moves on to the nearest free hex of the area (so the edge and any gate beside it never stay plugged)
+    waiting = war & idle_order & ~inside
+    wmap = torch.zeros(B, 2, n, device=env.device)
+    for k in (0, 1):
+        wmap[:, k].scatter_add_(1, env.upos, (waiting & (env.uteam == k)).float())
+    own_wait = wmap.view(B, 2 * n).gather(1, (env.uteam.clamp(0, 1)[..., None] * n + pos[..., None] + env.nbr_off).view(B, -1)).view(B, U, 6)
+    yields = war & idle_order & inside & (own_wait > 0.5).any(-1)
+    seek = idle_order & (~inside | yields)
+    p["tmask"] = torch.where(seek[..., None], free_area, one)
+    p["no_side"] = idle_order & inside & ~yields
+    # route newcomers around warriors already holding inside the area, to the free hexes beyond them
+    hold = war & idle_order & inside & ~yields
+    holding = torch.zeros(B, n, device=env.device).scatter_add_(1, env.upos, hold.float()) > 0.5
+    own = torch.zeros(B, U, n, dtype=torch.bool, device=env.device).scatter_(2, pos[..., None], True)
+    p["block"] = seek[..., None] & holding[:, None, :] & ~own
+    return p
 
 
 def plan_raider(env: Fort):
@@ -71,34 +104,46 @@ def plan_raider(env: Fort):
 
 
 def plan_worker(env: Fort):
-    B, U, dev = env.B, env.U, env.device
+    """Gathering is a worker's default job: no order needed. Walk (by path, around anything) to the
+    nearest reachable tree, chop until carrying 5, walk to the nearest own hall, drop, repeat. A gather
+    order narrows the trees to its area; when the area has no trees left it falls back to any tree."""
+    B, U, n, dev = env.B, env.U, env.n, env.device
     pos = env.upos
-    tree = (env.terrain == TREE) & (env.wood > 0)
+    tree = (env.terrain == TREE) & (env.wood >= 1.0)  # a tree with a full log ready
     cq, cr = env.cq, env.cr
-    ordered = env.overb == GATHER
-    # nearest tree (inside the gather area if ordered)
-    vi = torch.nonzero(env.valid).squeeze(1)
-    dt = hex_dist(cq[vi][None, None] - cq[pos][..., None], cr[vi][None, None] - cr[pos][..., None])
-    dc = hex_dist(cq[vi][None, None] - cq[env.ocell][..., None], cr[vi][None, None] - cr[env.ocell][..., None])
-    ok = tree[:, vi][:, None, :] & (~ordered[..., None] | (dc <= env.orad[..., None]))
-    dtm, jt = torch.where(ok, dt, torch.full_like(dt, 10 ** 6)).min(-1)
-    any_tree = ok.any(-1)
+    dc = hex_dist(cq[None, None, :] - cq[env.ocell][..., None], cr[None, None, :] - cr[env.ocell][..., None])
+    area_trees = tree[:, None, :] & (dc <= env.orad[..., None])
+    use_area = (env.overb == GATHER) & area_trees.any(-1)
+    tmask_tree = torch.where(use_area[..., None], area_trees, tree[:, None, :].expand(B, U, n))
+    any_tree = tmask_tree.any(-1)
     own_hall = (env.bkind[:, None, :] == BNAME["hall"]) & env.balive()[:, None, :] & (env.bteam[:, None, :] == env.uteam[:, :, None])
-    _, _, db = env.pair(pos, env.bpos)
-    jh = torch.where(own_hall, db, torch.full_like(db, 10 ** 6)).argmin(-1)
+    hmask = torch.zeros(B, U, n, dtype=torch.bool, device=dev)
+    hcells = env.bpos[:, None, :].expand(B, U, env.NB)
+    hmask.scatter_(2, torch.where(own_hall, hcells, torch.zeros_like(hcells)), own_hall)
     home = (env.ucarry >= CARRY - 1e-6) | ((env.ucarry > 0) & ~any_tree)
-    tcell = torch.where(home, env.bpos.gather(1, jh), vi[jt])
+    tmask = torch.where(home[..., None], hmask, tmask_tree)
+    nb = pos[..., None] + env.nbr_off
+    adj_tree = tmask_tree.gather(2, nb).any(-1)
+    adj_hall = hmask.gather(2, nb).any(-1)
     go = home | any_tree
-    hit = ~home & any_tree & (dtm == 1)
-    drop = home & (own_hall & (db == 1)).any(-1)
-    return _plan(tcell, go, hit, torch.zeros_like(go), drop)
+    hit = ~home & adj_tree
+    drop = home & adj_hall
+    p = _plan(pos, go, hit, torch.zeros_like(go), drop)
+    p["tmask"] = tmask
+    p["why_idle"] = torch.where(~go, torch.where(env.ucarry > 0, 2, 1), 0)  # 1 no tree ready, 2 no hall to drop at
+    return p
 
 
 PLANS = {"dummy": plan_dummy, "raider": plan_raider, "worker": plan_worker}
 
 
 def finish(env: Fort, p: dict, sl: slice):
-    step, better = env.walk(p["tcell"], sl)
+    if "tmask" in p:
+        step, better, reach = env.walk_to(p["tmask"][:, sl], sl, no_side=p["no_side"][:, sl] if "no_side" in p else None,
+                                          block=p["block"][:, sl] if "block" in p else None)
+        p["reachable"] = reach
+    else:
+        step, better = env.walk(p["tcell"], sl)
     go, hit, shoot, drop = p["go"][:, sl], p["hit"][:, sl], p["shoot"][:, sl], p["drop"][:, sl]
     a = torch.where(go, step, torch.zeros_like(step))
     a = torch.where(shoot & ~better, torch.full_like(a, A_SHOOT), a)

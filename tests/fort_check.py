@@ -44,7 +44,7 @@ def check_game():
     e = g.env
     assert e.obs_dim == Drill("guard", 2, "cpu", default_world(), [Scripted("dummy")], pool=6).obs_dim
     ws = [u["id"] for u in g.state()["units"] if u["team"] == 0 and u["kind"] == "warrior"]
-    assert g.cmd({"type": "order", "ids": ws, "verb": "attack", "q": 6, "r": -2, "rad": 2}) == "ok"
+    assert g.cmd({"type": "order", "ids": ws, "verb": "attack", "q": 13, "r": -4, "rad": 4}) == "ok"
     for _ in range(150):
         g.step()
     lay = g.export_layout()

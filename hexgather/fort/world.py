@@ -14,7 +14,7 @@ import torch
 
 from .env import BNAME, GROUND, ROCK, TREE, WALL, Fort
 
-R_DEFAULT = 8
+R_DEFAULT = 16
 
 
 def hexd(a, b):
@@ -31,16 +31,21 @@ def xof(c):
 
 
 def default_world():
-    """Player base in the west (hall, granary, two huts, a wall with a gate), enemy camp in the east
-    (a hall and three tents), woods north-west and in the middle, a few rocks."""
+    """R = 16 (817 hexes; was R = 8, 217 hexes, which jammed). Player base in the west: hall, granary and
+    two huts 3 hexes apart, a palisade 6 hexes east of the hall with a 3-hex gate, woods north-west and
+    south-west of the base. Enemy camp in the east: a hall and three tents. Two more woods in the middle,
+    a few rocks, wide open lanes between everything."""
     H, G, U, T = BNAME["hall"], BNAME["granary"], BNAME["hut"], BNAME["tent"]
+    woods = [(-13, -1), (-14, 0), (-12, -2), (-13, -2), (-11, -3), (-12, -3), (-14, -1), (-15, 1),   # NW of base
+             (-9, 10), (-10, 11), (-8, 10), (-9, 11), (-10, 12), (-8, 11),                         # SW of base
+             (0, -10), (1, -11), (-1, -9), (0, -9), (2, -11),                                       # middle north
+             (1, 9), (0, 10), (2, 9), (-1, 11)]                                                     # middle south
     return {
-        "rock": [[1, 0], [-1, 4], [3, -4], [2, 3], [0, -2], [-2, -3], [5, 2]],
-        "wall": [[-3, 0], [-3, 1], [-2, 2], [-2, 3], [-4, -1]],
-        "tree": [[q, r, 8.0] for q, r in [(-6, -1), (-7, 0), (-5, -2), (-6, -2), (-4, -3), (-5, -3),
-                                          (0, -5), (1, -6), (-1, -4), (0, -4), (1, 5), (0, 6), (2, 5), (-1, 7)]],
-        "buildings": [[-5, 2, H, 0], [-6, 4, G, 0], [-4, 0, U, 0], [-7, 3, U, 0],
-                      [6, -2, T, 1], [5, -3, T, 1], [6, 0, T, 1], [7, -2, H, 1]],
+        "rock": [[2, 0], [6, -8], [4, 6], [10, 4], [-4, -6], [-3, 8], [8, -2]],
+        "wall": [[-6, 0], [-6, 1], [-6, 2], [-6, 6], [-6, 7], [-6, 8]],
+        "tree": [[q, r, 20.0] for q, r in woods],
+        "buildings": [[-12, 4, H, 0], [-13, 7, G, 0], [-10, 1, U, 0], [-15, 5, U, 0],
+                      [14, -4, H, 1], [12, -4, T, 1], [13, -1, T, 1], [11, -6, T, 1]],
     }
 
 
@@ -73,21 +78,22 @@ def tweak(lay, rng: random.Random, team=0, R=R_DEFAULT):
     own = [b for b in out["buildings"] if b[3] == team and b[2] != BNAME["hall"]]
     if own and rng.random() < 0.4:
         out["buildings"].remove(rng.choice(own))
+    sc = max(1, R // 8)
     own = [b for b in out["buildings"] if b[3] == team]
     if own and rng.random() < 0.5:
         b = rng.choice(own)
-        c = free_near(out, (b[0], b[1]), 1, 2, rng, R)
+        c = free_near(out, (b[0], b[1]), 1, 2 * sc, rng, R)
         if c:
             b[0], b[1] = c
     for _ in range(rng.randint(0, 3)):
         if out["wall"] and rng.random() < 0.7:
             w = rng.choice(out["wall"])
-            c = free_near(out, tuple(w), 1, 2, rng, R)
+            c = free_near(out, tuple(w), 1, 2 * sc, rng, R)
             if c:
                 w[0], w[1] = c
     rng.shuffle(out["tree"])
     out["tree"] = out["tree"][: int(len(out["tree"]) * rng.uniform(0.6, 1.0))]
-    for _ in range(rng.randint(0, 3)):
+    for _ in range(rng.randint(0, 3 * sc)):
         c = free_near(out, (0, 0), 0, R, rng, R)
         if c:
             out["rock"].append(list(c))
@@ -101,15 +107,16 @@ def random_base(rng: random.Random, team=0, kinds=None, R=R_DEFAULT):
     lay = {"rock": [], "wall": [], "tree": [], "buildings": []}
     west = [c for c in cells(R) if xof(c) <= -R / 2 and hexd(c, (0, 0)) <= R - 1]
     centre = rng.choice(west)
+    sc = max(1, R // 8)
     lay["buildings"].append([centre[0], centre[1], kinds[0], team])
     for k in kinds[1:]:
         if rng.random() < 0.15 and k != kinds[0]:
             continue
-        c = free_near(lay, centre, 1, 3, rng, R)
+        c = free_near(lay, centre, 2, 3 * sc, rng, R)
         if c:
             lay["buildings"].append([c[0], c[1], k, team])
     for _ in range(rng.randint(0, 2)):  # short wall segments
-        c = free_near(lay, centre, 2, 4, rng, R)
+        c = free_near(lay, centre, 3 * sc, 4 * sc, rng, R)
         if not c:
             continue
         dq, dr = rng.choice([(1, 0), (0, 1), (1, -1)])
@@ -117,18 +124,18 @@ def random_base(rng: random.Random, team=0, kinds=None, R=R_DEFAULT):
             w = (c[0] + i * dq, c[1] + i * dr)
             if hexd(w, (0, 0)) <= R and w not in occupied(lay):
                 lay["wall"].append(list(w))
-    for _ in range(rng.randint(4, 9)):
+    for _ in range(rng.randint(4 * sc, 9 * sc)):
         c = free_near(lay, (0, 0), 0, R, rng, R)
         if c:
             lay["rock"].append(list(c))
-    for _ in range(rng.randint(1, 3)):  # tree clumps
+    for _ in range(rng.randint(sc, 3 * sc)):  # tree clumps
         c = free_near(lay, (0, 0), 0, R, rng, R)
         if not c:
             continue
         for _ in range(rng.randint(3, 6)):
             t = free_near(lay, c, 0, 2, rng, R)
             if t:
-                lay["tree"].append([t[0], t[1], 8.0])
+                lay["tree"].append([t[0], t[1], 20.0])
     return lay
 
 

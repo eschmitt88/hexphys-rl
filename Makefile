@@ -17,3 +17,7 @@ clean:
 gather-check:   # viewer rules == python env; page loads headless with no errors
 	node tests/viewer_check.mjs
 	node tests/viewer_headless.mjs /tmp/gather.png
+
+.PHONY: units-check
+units-check:   # text-units prototype: menu validation, arena rules, menu counts (CPU)
+	.venv/bin/python tests/units_check.py

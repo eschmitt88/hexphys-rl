@@ -13,10 +13,11 @@ GUARD drill   the player's base (or a variant of it), 3 learners with a guard or
               the area or of an own building): chasing enemies across the map pays nothing.
 ATTACK drill  a defended target in the east: the enemy camp, or the player's own base turned into
               a target (so attackers know bases too), or variants of them. 3 learners with an attack
-              order on an area around a target building (radius 2-4), 2-3 defenders with a guard
+              order on an area around a target building (radius 4-8), 2-4 defenders with a guard
               order on it. Ends on capture (no enemy building or unit left in the area and a
               learner standing in it), when the learners are dead, or after T turns.
-              Objective: +sum(priority * value * share of hp lost) over enemy buildings, +5 on capture.
+              Objective: +sum(priority * value * share of hp lost) over enemy buildings, +5 on capture
+              plus 0.05 per turn left (the sooner the better).
 Layouts: a pool mixing exact copies of the given world (1/3), tweaked copies (1/3: a building
 missing or moved, walls moved, trees thinned, rocks added) and fully random layouts (1/3); each
 reflected at random so units learn both directions.
@@ -36,6 +37,7 @@ from .world import as_target, random_base, reflect, split, tensorize, tweak
 VARIANTS = ("exact", "tweaked", "random")
 N_SENTRY = 2
 STAND_WAGE = 0.1
+CAPTURE_HASTE = 0.05  # attack: + this per turn left when the area is taken
 HOME = 6  # guard drills: damage / kills count within this many hexes of the area or an own building (R = 16)
 
 
@@ -168,7 +170,7 @@ class Drill:
             dc = dist_to(centre)
             li, lok = _pick(rnd(B, n) + 2.0 * (dc >= 18) + dc / 40.0, pas, L)
             oi, ook = _pick(rnd(B, n) + 2.0 * (dc <= 4), pas, self.n_opp)
-            k_opp = torch.randint(2, min(3, self.n_opp) + 1, (B,), generator=g).to(dev)
+            k_opp = torch.randint(2, self.n_opp + 1, (B,), generator=g).to(dev)  # 2-4 defenders (the game's camp has 4)
             upos[:, :L], upos[:, L:] = li, oi
             ualive[:, :L] = lok
             ualive[:, L:] = ook & (torch.arange(self.n_opp, device=dev)[None] < k_opp[:, None])
@@ -254,7 +256,9 @@ class Drill:
             cap = self.captured()
             ending = ~self.over & (cap | ~env.ualive[:, :L].any(1) | tlim)
             succ = cap
-            obj = obj + ending.float() * cap.float() * 5.0
+            # taking the area pays more the sooner it happens: per-turn menu income ends with the drill,
+            # so without this an attacker earns more by milling about than by taking the ground
+            obj = obj + ending.float() * cap.float() * (5.0 + CAPTURE_HASTE * (self.T - env.t))
         self.success = torch.where(ending, succ, self.success)
         self.end_t = torch.where(ending, torch.full_like(self.end_t, env.t), self.end_t)
         self.over = self.over | ending

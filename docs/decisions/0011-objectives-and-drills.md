@@ -57,3 +57,47 @@ drills:
   should losing the game depend on total value lost?
 - Text mostly fine-tunes the instructor. Changes are clear only where the text pulls against the
   objective (see the experiment README).
+
+## Update 2026-12-18 (Eric's play-test: "pathing is pretty shit", "too manual", "everything just gets jammed up")
+
+Decided by Eric, relayed with the go-ahead:
+
+- **Workers are not blank slates.** Gathering is the basic job that comes with them: a new worker
+  (and the starting ones) gathers and hauls with no orders and keeps going. The player steps in
+  only to change that, e.g. with a gather-area override. Warriors are unchanged: you point them
+  somewhere.
+- **Stacking rule:**
+  - At most one warrior per hex, friend or foe, so power can't be stacked.
+  - Workers never block and are never blocked by their own side. Any number of workers can share a
+    hex, and workers and friendly warriors pass through each other.
+  - Enemy units block (a guard can hold a gate), and so do buildings, rocks, trees and walls.
+- **A much bigger map**, with wide lanes and no corridors: radius 8 → 16 (33 hexes across instead
+  of 17; 817 hexes instead of 217), with the bases, woods and camp spread out.
+
+Implemented by Claude (choices for Eric to confirm):
+
+- **Movement** (`env.py`):
+  - When several warriors want the same free hex, the lowest slot gets it, so they don't all
+    bounce forever. Two warriors may swap hexes.
+  - Walking follows a path-distance field across the whole map (2R+6 steps), not greedy hex
+    distance.
+  - A unit blocked by other units sidesteps to a hex that is no farther from its target.
+- **Scripted brains** (`bots.py`):
+  - A worker walks by path to the nearest reachable tree that has a full log, then to the nearest
+    own hall. A gather area falls back to any tree once it has no trees left.
+  - A dummy warrior with an order and nothing to fight fills its circle from the middle: it walks
+    to the nearest free hex of the area. Inside the area it steps inward while a closer hex is
+    free; it makes room when a friendly warrior is waiting next to it; newcomers route around
+    warriors already holding.
+- **Trees are renewable:** a tree holds up to 20 wood, regrows 0.05 per tick and never disappears.
+  Otherwise the wood ran out in about 25 s of play and every worker stood idle.
+- **Pacing for the bigger map:**
+  - First raid at tick 160, then one every 160 ticks (40 s at normal speed).
+  - Wave n has 2+n raiders, up to 12. Raids must grow now that the economy works.
+  - New warriors rally on the hall with radius 6; raids target the hall with radius 6.
+  - Drills last 112 turns. Drill areas, spawn distances and the guard "home" radius are doubled.
+- **Page:**
+  - Each unit shows a status ("chopping", "hauling wood home", "waiting: trees regrowing",
+    "guarding", "waiting: area full", "stuck: …").
+  - One-click "All warriors: defend base (D)" and "Attack enemy camp" buttons.
+  - Zoom and pan; stacked units fan out with a count badge.

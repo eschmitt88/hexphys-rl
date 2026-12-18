@@ -8,7 +8,7 @@ the way it read its drill orders.
 New warriors rally: they start with a guard order around the hall (radius RALLY_R = 6).
 Workers need no orders: gathering is their default (bots.plan_worker).
 Economy: workers chop wood and drop it at the hall; a worker costs 10 wood, a warrior 15.
-Raids: the enemy sends a raid every RAID_EVERY ticks (the first at FIRST_RAID): raiders and dummy
+Raids: the enemy sends a raid every RAID_EVERY ticks (the first at FIRST_RAID; wave n has 2 + n units, up to 12): raiders and dummy
 warriors with an attack order on the player's hall, and from wave MARAUDERS_FROM (4) its trained attacker(s) if any
 (side "enemy" in the unit store). Meeting an enemy unit adds it to `met`, so it can be a sparring
 partner in the barracks. Win: every enemy building destroyed. Lose: the hall is destroyed.
@@ -233,7 +233,7 @@ class Game:
         hall = self.hall(0)
         if hall is None:
             return
-        n = min(2 + self.wave // 2, 6)
+        n = min(2 + self.wave, 12)  # R = 16 with a working economy: raids must grow to stay a threat
         trained = [u["name"] for u in self.enemy_units()] if self.wave >= MARAUDERS_FROM else []
         e = self.env
         spawned = []

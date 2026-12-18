@@ -58,7 +58,7 @@ OBJ_DESC = {
              "ends with no building destroyed",
     "attack": "ATTACK: gain points as enemy buildings take damage (priority x value x share of hp lost; "
               "tent 2, hall 3, granary 5, hut 1), +5 for taking the area (no enemy building or unit left "
-              "in it and one of ours standing in it)",
+              "in it and one of ours standing in it) plus 0.05 per turn left when it is taken",
 }
 BASE_WEIGHTS = {"guard": {"damage_dealt": 0.5}, "attack": {"damage_dealt": 0.5}}
 DEFAULT_VS = {"guard": "raider,dummy", "attack": "dummy"}

@@ -98,44 +98,46 @@ The arena itself:
 - **Anti-berserker,** trained against the berserker: beats it 82% of the time (base 62%).
 - **Archer:** doesn't kite; it camps. Two camping teams draw every fight.
 
-## Fort: a playable round (hand-commanded units, guard / attack objectives)
+## Fort: a playable round (hand-commanded warriors, guard / attack objectives)
 
 ▶ **Play:** `make fort-serve`, then open **http://aiserver2026:8765/** (Tailscale). The server runs in
 tmux (`tmux attach -t fort`; stop with Ctrl-C). It is stdlib only, and its game loop pauses by
 itself when no page is open. Code is in `hexgather/fort/`; see ADR 0011 and
 `experiments/2026-12-18-fort-play/`.
 
-- **Units start blank.** Built units start with a scripted brain. A dummy warrior walks at the
-  nearest enemy in its area and hits it; a worker chops wood and carries it home. You command
-  them by hand: select units (click, or drag a box), press **G** (guard), **A** (attack) or
-  **W** (gather), then drag a circle. The centre and radius of the circle are the order.
+- **The map** has radius 16: 33 hexes across, 817 hexes. It was radius 8 before Eric's play-test
+  and everything jammed. The bases, woods and enemy camp are spread out with wide lanes.
+  - Zoom with the mouse wheel; pan with right-drag or the arrow keys; **Fit** (F) shows the
+    whole map.
+- **Workers run themselves.** New and starting workers walk by path to the nearest tree with a full
+  log, chop, haul the wood to the hall and repeat. Trees regrow. **Gather area (W)** is an
+  optional override.
+- **Warriors you command.** New warriors rally on the hall. Select them (click, or drag a box),
+  press **G** (guard) or **A** (attack), and drag a circle: its centre and radius are the order.
+  - **D** sends all warriors to defend the base.
+  - **Attack enemy camp** sends the selected warriors (or all of them) at the camp.
+- **Stacking:**
+  - At most one warrior per hex, friend or foe.
+  - Workers share hexes and pass through their own side's units.
+  - Enemy units, buildings, rocks, trees and walls block.
+  - Stacked units fan out on screen with a count badge.
+- **Status:** every unit shows what it is doing ("chopping", "hauling wood home", "waiting:
+  trees regrowing", "guarding", "waiting: area full", "stuck: …"). Hover over a unit or select it
+  to see its status; the panel groups the selected units by status.
 - **The barracks trains new brains.** Pick Guard or Attack, type what the warrior should do and
   start the research. One LLM call turns the text into menu weights, an objective weight and
   building priorities, shown with a one-line reason. Then 2.5 minutes of real PPO run in drills
-  built from your base as it is now: 1/3 exact copies, 1/3 tweaked, 1/3 random. The game keeps
-  running meanwhile. When it finishes you see trained vs dummy on held-out drills. Select
-  warriors, choose the new brain, and give them a circle.
-- **The enemy raids every 30 s** with raider and dummy bots, and from wave 4 with its trained
+  built from your base as it is now. The game keeps running meanwhile.
+- **The enemy raids every 40 s.** Wave n has 2+n units, and from wave 4 it adds its trained
   `marauder`. Once you've met an enemy unit, you can spar against it in the barracks.
-- **Pretrained to try right away:**
-  - `warden` (guard): "guard the base, chase off anything that comes close, protect the granary
-    first".
-  - `gatekeeper` (guard, trained against the marauder).
-  - `stormer` (attack): "take the enemy camp: push in together and burn the tents".
+- **Pretrained:** `warden` and `gatekeeper` (guard), `stormer` (attack).
 - **CLI:**
 
   ```sh
-  .venv/bin/python -m hexgather.fort research "<text>" --objective guard|attack [--vs raider,dummy|<unit>] [--world map.json]
+  .venv/bin/python -m hexgather.fort research "<text>" --objective guard|attack [--vs raider,dummy|<unit>]
   .venv/bin/python -m hexgather.fort eval dummy instructor warden --objective guard
-  .venv/bin/python -m hexgather.fort units
-  make fort-check
+  make fort-check            # includes a worker soak: no worker stuck or holding a load
   ```
-
-- **In the game:**
-  - The stormer razes the whole enemy camp in 12 of 12 tries; 6 dummy attackers manage 1 of 12.
-  - Trained guards hold 3.5–3.9 raids and last 591–642 ticks; dummies hold 2.3 and last 427.
-    This took three fixes to the guard reward: the first trained guards marched off to the
-    enemy camp and lost the base sooner than dummies.
 
 ## How it's organized
 

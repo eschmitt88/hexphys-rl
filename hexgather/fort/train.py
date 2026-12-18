@@ -323,13 +323,15 @@ def evaluate(objective, actor, opps, dev, world=None, n=1024, seed=HELD_OUT):
         _, c, _, _ = h.step(a)
         acc += c
     out = h.outcome()
-    opp_left = (h.u0 & h.env.ualive)[:, h.L:].any(1)
+    opp_left = (h.u0 & h.env.ualive)[:, h.osl].any(1)
     timeout = (out["end_t"] >= h.T) & (~out["success"].bool() if objective == "attack" else opp_left)
     res = dict(success=round(float(out["success"].mean()), 3), timeout=round(float(timeout.float().mean()), 3),
                value_lost=round(float(out["value_lost"].mean()), 2), value_razed=round(float(out["value_razed"].mean()), 2),
                turns=round(float(out["end_t"].mean()), 1), units_lost=round(float(out["learners_lost"].mean()), 2),
                enemies_killed=round(float(out["opp_killed"].mean()), 2),
                counts={k: round(float(acc[..., j].mean()), 2) for j, k in enumerate(DRILL_COUNTS)},
+               granary_lost=round(float(out["granary_lost"][out["has_granary"]].float().mean()), 3) if out["has_granary"].any() else None,
+               granary_first=round(float((out["first_kind"][out["has_granary"]] == 2).float().mean()), 3) if out["has_granary"].any() else None,
                by_layout={VARIANTS[v]: round(float(out["success"][out["variant"] == v].mean()), 3) for v in range(3)})
     return res
 
@@ -342,6 +344,9 @@ def eval_table(rows):
         lines.append("  " + k.ljust(16) + "".join((f"{ev[k]:.0%}" if k in ("success", "timeout") else f"{ev[k]:.2f}").rjust(w + 2) for _, ev in rows))
     for k in DRILL_COUNTS:
         lines.append("  " + ("  " + k).ljust(16) + "".join(f"{ev['counts'][k]:.2f}".rjust(w + 2) for _, ev in rows))
+    for k in ("granary_lost", "granary_first"):
+        if all(ev.get(k) is not None for _, ev in rows):
+            lines.append("  " + k.ljust(16) + "".join(f"{ev[k]:.0%}".rjust(w + 2) for _, ev in rows))
     for v in VARIANTS:
         lines.append("  " + f"success {v}".ljust(16) + "".join(f"{ev['by_layout'][v]:.0%}".rjust(w + 2) for _, ev in rows))
     return "\n".join(lines)

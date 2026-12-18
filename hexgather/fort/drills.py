@@ -2,7 +2,9 @@
 
 GUARD drill   the player's base (or a variant of it), 3 learners with a guard order on a random
               area (centre on a building or near the hall, radius 0-4), 2-4 attackers coming from
-              the far side with an attack order on the hall. Ends when the attackers are dead, the
+              the far side with an attack order on the hall (half of them wait 0-30 turns first),
+              and up to 2 enemy sentries far away that hold their spot and never come (so chasing
+              every enemy on the map is not free: the late raiders hit an empty base). Ends when the attackers are dead, the
               base is gone, or after T turns. Held = no building destroyed.
               Objective (per learner, shared): -sum(priority * value * share of hp lost) over own
               buildings each turn, +2 at the end if held.
@@ -29,6 +31,7 @@ from .env import ATTACK, BNAME, BKIND, COUNTS, GROUND, GUARD, WARRIOR, Fort, For
 from .world import as_target, random_base, reflect, split, tensorize, tweak
 
 VARIANTS = ("exact", "tweaked", "random")
+N_SENTRY = 2
 
 
 class Scripted:
@@ -91,7 +94,10 @@ class Drill:
         assert objective in ("guard", "attack")
         self.objective, self.B, self.L, self.T, self.dev = objective, B, n_learn, T, torch.device(dev)
         self.n_opp = n_opp
-        self.env = Fort(FortConfig(n_units=n_learn + n_opp), B, dev)
+        self.n_sentry = N_SENTRY if objective == "guard" else 0
+        self.osl = slice(n_learn, n_learn + n_opp)               # raiders / defenders
+        self.ssl = slice(n_learn + n_opp, n_learn + n_opp + self.n_sentry)  # far sentries (guard drills)
+        self.env = Fort(FortConfig(n_units=n_learn + n_opp + self.n_sentry), B, dev)
         self.obs_dim = self.env.obs_dim
         lays, var = layout_pool(objective, world, pool, seed)
         self.pool = {k: v.to(self.dev) for k, v in tensorize(lays, self.env).items()}
@@ -125,6 +131,7 @@ class Drill:
         ocell = torch.zeros(B, U, dtype=torch.long, device=dev)
         orad = torch.zeros(B, U, dtype=torch.long, device=dev)
         bk = st["bkind"]
+        self.delay = None
         if self.objective == "guard":
             hall = st["bpos"].gather(1, ((bk == BNAME["hall"]) & (st["bteam"] == 0)).float().argmax(1, keepdim=True)).squeeze(1)
             onb = st["bpos"].gather(1, torch.where((bk > 0) & (st["bteam"] == 0), rnd(B, bk.shape[1]), -1.0).argmax(1, keepdim=True)).squeeze(1)
@@ -135,13 +142,19 @@ class Drill:
             dc = dist_to(centre)
             li, lok = _pick(rnd(B, n) + 2.0 * (dc <= 2) + 1.0 * (dc <= 5), pas, L)
             dh = dist_to(hall)
-            oi, ook = _pick(rnd(B, n) + 2.0 * (dh >= 9) + dh / 20.0, pas, self.n_opp)
-            k_opp = torch.randint(2, self.n_opp + 1, (B,), generator=g).to(dev)
+            no, ns = self.n_opp, self.n_sentry
+            oi, ook = _pick(rnd(B, n) + 2.0 * (dh >= 8) + dh / 20.0, pas, no + ns)
+            k_opp = torch.randint(2, no + 1, (B,), generator=g).to(dev)
             upos[:, :L], upos[:, L:] = li, oi
             ualive[:, :L] = lok
-            ualive[:, L:] = ook & (torch.arange(self.n_opp, device=dev)[None] < k_opp[:, None])
+            ualive[:, self.osl] = ook[:, :no] & (torch.arange(no, device=dev)[None] < k_opp[:, None])
+            ualive[:, self.ssl] = ook[:, no:] & (rnd(B, ns) < 0.7)
             overb[:, :L], ocell[:, :L], orad[:, :L] = GUARD, centre[:, None], rad[:, None]
-            overb[:, L:], ocell[:, L:], orad[:, L:] = ATTACK, hall[:, None], 4
+            overb[:, self.osl], ocell[:, self.osl], orad[:, self.osl] = ATTACK, hall[:, None], 4
+            # sentries hold their own spot far away and never come; half the raiders wait 0-30 turns first,
+            # so a guard can't tell which far enemy will come and must not leave the base for any of them
+            overb[:, self.ssl], ocell[:, self.ssl], orad[:, self.ssl] = GUARD, oi[:, no:], 1
+            self.delay = torch.where(rnd(B, no) < 0.5, (rnd(B, no) * 31).long(), torch.zeros(B, no, dtype=torch.long, device=dev))
         else:
             tb = st["bpos"].gather(1, torch.where((bk > 0) & (st["bteam"] == 1), rnd(B, bk.shape[1]), -1.0).argmax(1, keepdim=True)).squeeze(1)
             jit = _pick(rnd(B, n), env.valid[None] & (dist_to(tb) <= 1), 1)[0].squeeze(1)
@@ -168,6 +181,7 @@ class Drill:
         self.pick = torch.randint(len(self.opps), (B,), generator=g).to(dev)
         self.b0 = (env.bkind > 0)
         self.u0 = env.ualive.clone()
+        self.first_kind = torch.zeros(B, dtype=torch.long, device=dev)
         self._obs = env.obs()
         return self._obs[:, :L].contiguous()
 
@@ -195,7 +209,7 @@ class Drill:
         db = hex_dist(env.cq[env.bpos] - env.cq[c][:, None], env.cr[env.bpos] - env.cr[c][:, None]) <= r[:, None]
         du = hex_dist(env.cq[env.upos] - env.cq[c][:, None], env.cr[env.upos] - env.cr[c][:, None]) <= r[:, None]
         b_left = (env.balive() & (env.bteam == 1) & db).any(1)
-        u_left = (env.ualive[:, L:] & du[:, L:]).any(1)
+        u_left = (env.ualive[:, self.osl] & du[:, self.osl]).any(1)
         mine = (env.ualive[:, :L] & du[:, :L]).any(1)
         return ~b_left & ~u_left & mine
 
@@ -203,16 +217,24 @@ class Drill:
         env, B, L = self.env, self.B, self.L
         full = torch.zeros(B, env.U, dtype=torch.long, device=self.dev)
         full[:, :L] = a
-        full[:, L:] = self._opp_actions(slice(L, env.U)) if opp_actions is None else opp_actions
+        oa = self._opp_actions(self.osl) if opp_actions is None else opp_actions
+        if self.delay is not None:
+            oa = torch.where(self.delay > env.t, torch.zeros_like(oa), oa)
+        full[:, self.osl] = oa
+        if self.n_sentry:
+            full[:, self.ssl] = finish(env, PLANS["dummy"](env), self.ssl)
         counts, bdmg, active = env.step(full)
         pk = self.pk[env.bkind]
         own0 = self.b0 & (env.bteam == 0)
         own1 = self.b0 & (env.bteam == 1)
         destroyed0 = (own0 & (env.bhp <= 0)).any(1)
+        newly = self.b0 & (env.bhp <= 0) & (bdmg > 0)
+        fk = torch.where(newly, env.bkind, torch.zeros_like(env.bkind)).max(1).values
+        self.first_kind = torch.where((self.first_kind == 0) & ~self.over, fk, self.first_kind)
         tlim = torch.tensor(env.t >= self.T, device=self.dev)
         if self.objective == "guard":
             obj = -(pk * env.bval * bdmg * own0).sum(1)
-            opp_dead = ~env.ualive[:, L:].any(1)
+            opp_dead = ~env.ualive[:, self.osl].any(1)
             gone = ~(own0 & env.balive()).any(1)
             ending = ~self.over & (opp_dead | gone | tlim)
             succ = ~destroyed0
@@ -242,8 +264,11 @@ class Drill:
             value_razed=(env.bval * own1 * (env.bhp <= 0)).sum(1),
             end_t=self.end_t.float(),
             learners_lost=(self.u0 & ~env.ualive)[:, :L].float().sum(1),
-            opp_killed=(self.u0 & ~env.ualive)[:, L:].float().sum(1),
+            opp_killed=(self.u0 & ~env.ualive)[:, self.osl].float().sum(1),
             variant=self.variant,
+            first_kind=self.first_kind,
+            has_granary=((self.b0 & (env.bkind == BNAME["granary"])).any(1)),
+            granary_lost=((self.b0 & (env.bkind == BNAME["granary"]) & (env.bhp <= 0)).any(1)),
         )
 
 

@@ -261,3 +261,34 @@ next_candidates:
   - "in-game numbers in the barracks result card"
   - "raid objective with workers in drills"
 ```
+
+### Did (later: Fort play-test fixes, branch `fort-play`)
+- After Eric played the page ("pathing is pretty shit", a wood collector sitting there, "too manual", "everything just gets jammed up"), I reproduced the stuck worker headless (`tests/fort_soak.py`) before changing anything. Fixed it, changed the stacking rule to Eric's spec, made workers gather with no orders, made trees renewable, grew the map from radius 8 to 16 (217 to 817 hexes), and added unit statuses, one-click defend / attack-camp and zoom/pan to the page.
+- Retrained both instructors and the 4 pretrained units at radius 16, with attack drills reworked. In-game comparison done; the radius-8 round is archived in `experiments/2026-12-18-fort-play/results/r8`. ADR 0011 has an update section; the README Fort section was rewritten. The server was restarted in tmux `fort` with the fixes.
+
+### Findings
+- **The stuck worker was a deadlock:** every unit blocked every other, and units only stepped to a free, strictly closer hex. New workers boxed in next to the hall never moved, and loaded workers couldn't reach the hall. Six workers delivered 10 wood in 1,500 ticks. Then the woods ran out in about 100 ticks because trees never regrew.
+- **Soak after the fixes:** with 8 workers and warrior traffic, no worker was ever stuck, no load was held longer than 41–54 ticks, and about 1,000 wood was delivered per 800 ticks.
+- **Warriors** fill circles across the map in 21–26 ticks, after fixing a livelock where two warriors kept bouncing off the same free hex. Small circles with trees or the hall inside can leave 1–3 of 10 marked "waiting: area full".
+- **Trained attackers at radius 16 milled about outside the camp:** taking the area ended per-turn income. Fixed with 2–4 drill defenders and a capture bonus of 5 + 0.05 per turn left.
+- **Final in-game results:**
+  - The stormer and marauder raze the camp 12/12 in about 50 ticks; dummies 11/12 in 72.
+  - The warden survives 12/12 with 0 value lost and 0.3 warriors lost; the dummy defence survives 0/12 and loses 33 warriors.
+
+### Next
+- **Eric:** play again at http://aiserver2026:8765/. Confirm the ADR 0011 update: the stacking details, renewable trees, raid pacing and the radius-16 map. Hall vs granary value is still open.
+- Partly fill small circles that contain obstacles; trained-brain jitter is not looked at.
+- In-game numbers in the barracks card; a raid objective.
+
+### Structured
+```yaml
+intended_effect_confirmed: yes
+leakage_check: "headless soak and in-game comparisons run the real game; drills held out (seed 777000)"
+overfitting_signal: "first R16 attackers: 94% in drills, milled about in the game (capture ended per-turn income); fixed"
+delta_from_prior: "worker throughput 10 wood/1500 ticks (deadlock) -> ~1000/800 ticks; dummy defence 0/12 vs warden 12/12 survived"
+unexpected_findings: "deadlock at the hall; trees ran out; warrior bounce livelock; attackers dithered when capture ended per-turn income"
+next_candidates:
+  - "fill small obstacle-filled circles fully"
+  - "in-game numbers in the barracks result card"
+  - "raid objective with workers in the drills"
+```

@@ -217,9 +217,7 @@ next_candidates:
   - "two bases on one map so gatherer types compete"
 ```
 
-## 2026-12-18 — Fort: a playable round (branch `fort-play`, off `text-units`)
-
-### Did
+### Did (later: Fort, a playable round, branch `fort-play` off `text-units`)
 - At Eric's request (voice design chat, relayed; go-ahead given), built a playable hex RTS in `hexgather/fort/`.
   - Blank hand-commanded units: a dummy warrior walks at the nearest enemy and hits it; a worker chops and carries wood.
   - Orders are a verb plus an area, given by dragging a circle.

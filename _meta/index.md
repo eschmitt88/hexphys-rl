@@ -65,6 +65,8 @@ Eulerian track:
 
 (list of `experiments/YYYY-MM-DD-<slug>/` folders currently in flight)
 
+- `experiments/2026-12-18-text-units/`
+
 
 
 

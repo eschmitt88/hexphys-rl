@@ -1,0 +1,2 @@
+# Text-prompted trained units: research a unit from text (LLM -> reward-menu weights -> timed PPO fine-tune), then skirmish.
+seed: 42

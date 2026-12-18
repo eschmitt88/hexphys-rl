@@ -7,7 +7,10 @@ GUARD drill   the player's base (or a variant of it), 3 learners with a guard or
               every enemy on the map is not free: the late raiders hit an empty base). Ends when the attackers are dead, the
               base is gone, or after T turns. Held = no building destroyed.
               Objective (per learner, shared): -sum(priority * value * share of hp lost) over own
-              buildings each turn, +2 at the end if held.
+              buildings each turn, +0.1 per turn x share of the base standing (the remaining turns'
+              worth paid at the end, so dying forfeits it), +2 at the end if held.
+              For guards, the menu's damage_dealt and kills count only near home (within 3 hexes of
+              the area or of an own building): chasing enemies across the map pays nothing.
 ATTACK drill  a defended target in the east: the enemy camp, or the player's own base turned into
               a target (so attackers know bases too), or variants of them. 3 learners with an attack
               order on an area around a target building (radius 2-4), 2-3 defenders with a guard
@@ -32,6 +35,8 @@ from .world import as_target, random_base, reflect, split, tensorize, tweak
 
 VARIANTS = ("exact", "tweaked", "random")
 N_SENTRY = 2
+STAND_WAGE = 0.1
+HOME = 3  # guard drills: damage / kills count within this many hexes of the area or an own building  # guard objective: per turn x share of the base still standing
 
 
 class Scripted:
@@ -234,11 +239,17 @@ class Drill:
         tlim = torch.tensor(env.t >= self.T, device=self.dev)
         if self.objective == "guard":
             obj = -(pk * env.bval * bdmg * own0).sum(1)
+            # + a small wage for every turn the base stands (priority- and hp-weighted share), the rest of
+            # the wage paid at the end: so dying (or running off to die) forfeits reward instead of
+            # escaping the penalties still to come
+            wv = pk * env.bval * own0
+            standing = (wv * env.bhp / env.bmax.clamp(min=1)).sum(1) / wv.sum(1).clamp(min=1e-6)
             opp_dead = ~env.ualive[:, self.osl].any(1)
             gone = ~(own0 & env.balive()).any(1)
             ending = ~self.over & (opp_dead | gone | tlim)
             succ = ~destroyed0
-            obj = obj + ending.float() * succ.float() * 2.0
+            rest = (self.T - env.t) * ending.float()
+            obj = obj + STAND_WAGE * standing * (1.0 + rest) + ending.float() * succ.float() * 2.0
         else:
             obj = (pk * env.bval * bdmg * own1).sum(1)
             cap = self.captured()
@@ -250,9 +261,29 @@ class Drill:
         self.over = self.over | ending
         env.frozen = self.over
         self._obs = env.obs()
+        if self.objective == "guard":
+            counts = counts.clone()
+            counts[:, :L, 0], counts[:, :L, 2] = self.home_credit()
         c = torch.cat([counts[:, :L], obj[:, None, None].expand(B, L, 1)], -1) * active[:, :L, None].float()
         done = active[:, :L] & (env.died[:, :L] | self.over[:, None])
         return self._obs[:, :L].contiguous(), c, active[:, :L].contiguous(), done
+
+    def home_credit(self):
+        """Guards: damage dealt and kills count only on enemies near home: within (area radius + HOME)
+        of the guard's order centre, or within HOME of an own standing building. Hunting far enemies
+        pays nothing (and risks the guard's wage)."""
+        env, L = self.env, self.L
+        hits = env.last_hits[:, :L, :env.U]                       # [B, L, U] damage by learner i on unit j
+        tq, tr = env.cq[env.upos], env.cr[env.upos]
+        dc = hex_dist(tq[:, None, :] - env.cq[env.ocell[:, :L]][:, :, None], tr[:, None, :] - env.cr[env.ocell[:, :L]][:, :, None])
+        near_area = dc <= (env.orad[:, :L] + HOME)[..., None]
+        _, _, db = env.pair(env.upos, env.bpos)                    # [B, U, NB]
+        ownb = (env.bteam == 0) & (env.bhp > 0) & (env.bkind > 0)
+        near_b = ((db <= HOME) & ownb[:, None, :]).any(-1)        # [B, U]
+        zone = near_area | near_b[:, None, :]
+        dealt = (hits * zone).sum(-1)
+        kills = ((hits > 0) & zone & env.died[:, None, :]).float().sum(-1)
+        return dealt, kills
 
     def outcome(self):
         env, L = self.env, self.L

@@ -5,8 +5,8 @@
 
 defend: a fixed scripted player: keeps 2 workers, spends the rest on warriors; every warrior gets
   `brain` and the same hand order, guard the hall with radius 3. Raids come as in the game (enemy
-  trained attackers from wave 3). Reports per game: survived?, building value lost, raiders killed,
-  warriors lost.
+  trained attackers from wave 4). Reports per game: survived?, end tick, building value lost, raids held
+  (a raid that ended with no building value lost), raiders killed, warriors lost.
 assault: raids off; 6 warriors with `brain` get an attack order on the enemy camp (radius 3) at
   tick 0. Reports: camp razed (all enemy buildings) and by when, value razed, warriors lost.
 """
@@ -50,8 +50,10 @@ def defend(brain, seed, ticks):
         if g.status != "playing":
             break
     killed = sum(1 for m in g.log if "enemy warrior" in m and "died" in m)
+    over = [m for m in g.log if "over:" in m]
+    held = sum(1 for m in over if "value lost 0." in m)
     return dict(survived=g.status == "playing", end_tick=g.tick, value_lost=v0 - g.value(0), waves=g.wave,
-                enemy_killed=killed, warriors_lost=lost_w)
+                raids_held=held, raids_over=len(over), enemy_killed=killed, warriors_lost=lost_w)
 
 
 def assault(brain, seed, ticks=200, n=6):

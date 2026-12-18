@@ -8,8 +8,8 @@ the way it read its drill orders.
 New warriors rally: they start with a guard order around the hall (radius 4).
 Economy: workers chop wood and drop it at the hall; a worker costs 10 wood, a warrior 15.
 Raids: the enemy sends a raid every RAID_EVERY ticks (the first at FIRST_RAID): raiders and dummy
-warriors with an attack order on the player's hall, and from wave 3 its trained attacker(s) if any
-(side 'enemy' in the unit store). Meeting an enemy unit adds it to `met`, so it can be a sparring
+warriors with an attack order on the player's hall, and from wave MARAUDERS_FROM (4) its trained attacker(s) if any
+(side "enemy" in the unit store). Meeting an enemy unit adds it to `met`, so it can be a sparring
 partner in the barracks. Win: every enemy building destroyed. Lose: the hall is destroyed.
 """
 from __future__ import annotations
@@ -27,9 +27,10 @@ from .train import all_units, load_net, unit_dir
 from .world import default_world, tensorize
 
 COST = {"worker": 10, "warrior": 15}
-FIRST_RAID, RAID_EVERY, RAID_MAX_TICKS = 90, 100, 100
+FIRST_RAID, RAID_EVERY, RAID_MAX_TICKS = 100, 120, 110
 U_SLOTS, B_SLOTS = 28, 10
 CAMP_GUARDS = 4
+MARAUDERS_FROM = 4  # the enemy sends its trained attackers from this wave on
 
 
 class Game:
@@ -54,7 +55,7 @@ class Game:
         self.next_raid = FIRST_RAID
         self.raids = {}  # wave -> dict(start, value0, units)
         self.status = "playing"
-        self.log = deque(maxlen=40)
+        self.log = deque(maxlen=400)
         self.met = []
         self.nets = {}
         self.hits = []
@@ -212,7 +213,7 @@ class Game:
         if hall is None:
             return
         n = min(2 + self.wave // 2, 6)
-        trained = [u["name"] for u in self.enemy_units()] if self.wave >= 3 else []
+        trained = [u["name"] for u in self.enemy_units()] if self.wave >= MARAUDERS_FROM else []
         e = self.env
         spawned = []
         side = [c for c in torch.nonzero(e.valid).squeeze(1).tolist()

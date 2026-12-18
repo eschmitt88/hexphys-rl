@@ -54,7 +54,8 @@ SQUAD_MENU = {
 }
 OBJ_DESC = {
     "guard": "GUARD: lose points as own buildings take damage (priority x value x share of hp lost; "
-             "hall 3, granary 5, hut 1), +2 if the drill ends with no building destroyed",
+             "hall 3, granary 5, hut 1), earn 0.1 per turn alive while the base stands, +2 if the drill "
+             "ends with no building destroyed",
     "attack": "ATTACK: gain points as enemy buildings take damage (priority x value x share of hp lost; "
               "tent 2, hall 3, granary 5, hut 1), +5 for taking the area (no enemy building or unit left "
               "in it and one of ours standing in it)",
@@ -139,7 +140,7 @@ The warrior's objective is {obj}. It trains in drills: {drill}
 Its reward = objective term (always on) + a weighted sum of these counts (the whole menu):
 {menu}
 Objective term: {objdesc}. You may strengthen it with "objective" in [1, 3] (default 1).
-Building priorities multiply a building's value in the objective term: hall, granary, hut, tent; range
+{homenote}Building priorities multiply a building's value in the objective term: hall, granary, hut, tent; range
 [0.25, 4], default 1 ("protect the granary first" -> granary 3).
 Each menu term is scaled so weight 1 is worth about one point per drill for an ordinary unit.
 
@@ -162,7 +163,9 @@ DRILL_DESC = {
 def llm_weights(text, objective, model="opus"):
     menu = "\n".join(f"  {k:<13} {d}" for k, (d, _) in SQUAD_MENU.items())
     prompt = PROMPT.format(obj=objective.upper(), drill=DRILL_DESC[objective], menu=menu,
-                           objdesc=OBJ_DESC[objective], text=text.replace('"', "'"))
+                           objdesc=OBJ_DESC[objective], text=text.replace('"', "'"),
+                           homenote=("For a guard, damage_dealt and kills count only near home (within 3 hexes of its "
+                                     "area or of its own buildings).\n") if objective == "guard" else "")
     exe = find_claude()
     if exe is None:
         raise SystemExit("no `claude` CLI found: pass --weights instead")

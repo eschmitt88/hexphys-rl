@@ -1,0 +1,1 @@
+defend warden           survived 0.167  end_tick 591.083  value_lost 5.0  waves 4.917  raids_held 3.5  raids_over 3.917  enemy_killed 11.167  warriors_lost 3.917

@@ -1,0 +1,40 @@
+asking the LLM to turn "hold the base against the marauders" into guard weights ...
+unit 'gatekeeper' (guard): in_area +1.5, damage_dealt +1, kills +1, objective +2
+  why: Holding the base strengthens the guard objective and rewards staying in the ordered area, while fighting the marauders rewards damage dealt and kills.
+  drills: guard on the given base (exact / tweaked / random layouts), sparring vs marauder
+researching for 2.5 min (fine-tune of the guard drill instructor) ...
+  [    1s / 150s]   0.1M steps  reward/drill  15.40  success 64%  (dealt 11.1, walked 9.3, idle 10.4, in_area 10.0)
+  [   16s / 150s]   2.7M steps  reward/drill  16.36  success 66%  (dealt 11.1, walked 9.1, idle 10.9, in_area 13.6)
+  [   32s / 150s]   5.2M steps  reward/drill  17.04  success 68%  (dealt 11.4, walked 10.2, idle 9.5, in_area 11.7)
+  [   47s / 150s]   7.8M steps  reward/drill  16.51  success 66%  (dealt 11.7, walked 10.9, idle 8.0, in_area 9.8)
+  [   63s / 150s]  10.3M steps  reward/drill  16.83  success 66%  (dealt 11.7, walked 10.7, idle 8.3, in_area 10.7)
+  [   78s / 150s]  12.9M steps  reward/drill  17.10  success 67%  (dealt 11.7, walked 10.9, idle 8.3, in_area 11.6)
+  [   93s / 150s]  15.4M steps  reward/drill  17.59  success 73%  (dealt 11.9, walked 10.9, idle 7.4, in_area 10.5)
+  [  109s / 150s]  18.0M steps  reward/drill  17.21  success 69%  (dealt 11.7, walked 10.9, idle 7.5, in_area 10.7)
+  [  124s / 150s]  20.5M steps  reward/drill  17.36  success 69%  (dealt 12.0, walked 11.2, idle 7.0, in_area 10.1)
+  [  140s / 150s]  23.1M steps  reward/drill  17.69  success 71%  (dealt 12.3, walked 11.4, idle 5.7, in_area 8.8)
+
+done: gatekeeper trained 151s, 24.9M agent-steps
+held-out guard drills vs marauder:
+                      gatekeeper         dummy    instructor
+  success                    69%            6%           63%
+  timeout                     2%           30%            3%
+  value_lost                0.83          7.45          1.43
+  value_razed               0.00          0.00          0.00
+  turns                    32.50         52.40         36.20
+  units_lost                0.77          2.34          1.10
+  enemies_killed            2.94          0.42          2.86
+    damage_dealt           11.84          2.50         11.11
+    damage_taken            4.98          8.87          5.92
+    kills                   1.90          0.21          1.65
+    alive                  28.96         39.46         29.89
+    in_area                 9.81         29.83         10.36
+    near_allies            21.94         65.47         28.90
+    walked                 10.61          2.51          9.18
+    idle                    7.15         36.78         10.43
+    objective               5.65          0.46          4.86
+  granary_lost                8%           82%           16%
+  granary_first               5%           40%            9%
+  success exact              65%            2%           56%
+  success tweaked            67%            7%           61%
+  success random             77%           10%           72%

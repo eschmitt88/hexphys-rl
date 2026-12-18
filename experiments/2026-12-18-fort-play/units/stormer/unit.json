@@ -1,0 +1,97 @@
+{
+ "name": "stormer",
+ "objective": "attack",
+ "text": "take the enemy camp: push in together and burn the tents",
+ "weights": {
+  "near_allies": 1.5,
+  "damage_dealt": 1.0,
+  "objective": 2.0
+ },
+ "priority": {
+  "tent": 3.0
+ },
+ "explanation": "\"Take the camp\" raises the objective weight to 2. \"Push in together\" rewards staying near allies and \"burn\" rewards dealing damage. \"The tents\" sets tent priority to 3.",
+ "notes": [],
+ "llm": "claude -p --model opus",
+ "vs": "dummy",
+ "side": "player",
+ "minutes": 2.5,
+ "trained_seconds": 151,
+ "agent_steps": 21233664,
+ "created": "2026-12-18T19:17:19",
+ "eval": {
+  "success": 0.983,
+  "timeout": 0.016,
+  "value_lost": 0.0,
+  "value_razed": 8.42,
+  "turns": 35.9,
+  "units_lost": 0.28,
+  "enemies_killed": 2.49,
+  "counts": {
+   "damage_dealt": 32.51,
+   "damage_taken": 2.52,
+   "kills": 1.31,
+   "alive": 34.59,
+   "in_area": 14.82,
+   "near_allies": 31.05,
+   "walked": 16.44,
+   "idle": 3.98,
+   "objective": 12.39
+  },
+  "by_layout": {
+   "exact": 0.991,
+   "tweaked": 0.988,
+   "random": 0.971
+  }
+ },
+ "dummy_eval": {
+  "success": 0.23,
+  "timeout": 0.664,
+  "value_lost": 0.0,
+  "value_razed": 1.75,
+  "turns": 53.7,
+  "units_lost": 1.18,
+  "enemies_killed": 1.03,
+  "counts": {
+   "damage_dealt": 9.87,
+   "damage_taken": 5.32,
+   "kills": 0.57,
+   "alive": 40.73,
+   "in_area": 12.97,
+   "near_allies": 39.39,
+   "walked": 9.68,
+   "idle": 27.64,
+   "objective": 1.89
+  },
+  "by_layout": {
+   "exact": 0.216,
+   "tweaked": 0.246,
+   "random": 0.228
+  }
+ },
+ "instructor_eval": {
+  "success": 0.983,
+  "timeout": 0.015,
+  "value_lost": 0.0,
+  "value_razed": 8.35,
+  "turns": 34.9,
+  "units_lost": 0.3,
+  "enemies_killed": 2.5,
+  "counts": {
+   "damage_dealt": 32.41,
+   "damage_taken": 2.68,
+   "kills": 1.28,
+   "alive": 33.41,
+   "in_area": 14.65,
+   "near_allies": 27.24,
+   "walked": 15.81,
+   "idle": 3.59,
+   "objective": 12.28
+  },
+  "by_layout": {
+   "exact": 0.991,
+   "tweaked": 0.988,
+   "random": 0.971
+  }
+ }
+}

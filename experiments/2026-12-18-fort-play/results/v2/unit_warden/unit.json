@@ -1,0 +1,104 @@
+{
+ "name": "warden",
+ "objective": "guard",
+ "text": "guard the base, chase off anything that comes close, protect the granary first",
+ "weights": {
+  "damage_dealt": 1.5,
+  "kills": 1.0,
+  "in_area": 1.0,
+  "objective": 1.5
+ },
+ "priority": {
+  "granary": 3.0
+ },
+ "explanation": "Guarding the base raises the objective term and rewards time in the area. Chasing off anything that comes close rewards dealing damage and getting kills. Putting the granary first sets its priority to 3.",
+ "notes": [],
+ "llm": "claude -p --model opus",
+ "vs": "raider,dummy",
+ "side": "player",
+ "minutes": 2.5,
+ "trained_seconds": 151,
+ "agent_steps": 17596416,
+ "created": "2026-12-18T19:32:36",
+ "eval": {
+  "success": 0.956,
+  "timeout": 0.006,
+  "value_lost": 0.19,
+  "value_razed": 0.0,
+  "turns": 23.1,
+  "units_lost": 0.37,
+  "enemies_killed": 2.97,
+  "counts": {
+   "damage_dealt": 13.49,
+   "damage_taken": 3.37,
+   "kills": 2.47,
+   "alive": 21.9,
+   "in_area": 3.96,
+   "near_allies": 22.9,
+   "walked": 10.4,
+   "idle": 2.53,
+   "objective": 1.51
+  },
+  "granary_lost": 0.025,
+  "granary_first": 0.018,
+  "by_layout": {
+   "exact": 0.979,
+   "tweaked": 0.954,
+   "random": 0.936
+  }
+ },
+ "dummy_eval": {
+  "success": 0.471,
+  "timeout": 0.328,
+  "value_lost": 4.49,
+  "value_razed": 0.0,
+  "turns": 46.8,
+  "units_lost": 1.76,
+  "enemies_killed": 1.31,
+  "counts": {
+   "damage_dealt": 5.66,
+   "damage_taken": 7.76,
+   "kills": 0.84,
+   "alive": 33.25,
+   "in_area": 27.3,
+   "near_allies": 54.25,
+   "walked": 2.11,
+   "idle": 29.05,
+   "objective": -0.76
+  },
+  "granary_lost": 0.494,
+  "granary_first": 0.244,
+  "by_layout": {
+   "exact": 0.52,
+   "tweaked": 0.458,
+   "random": 0.436
+  }
+ },
+ "instructor_eval": {
+  "success": 0.952,
+  "timeout": 0.004,
+  "value_lost": 0.19,
+  "value_razed": 0.0,
+  "turns": 23.2,
+  "units_lost": 0.37,
+  "enemies_killed": 2.97,
+  "counts": {
+   "damage_dealt": 13.48,
+   "damage_taken": 3.46,
+   "kills": 2.4,
+   "alive": 22.02,
+   "in_area": 3.93,
+   "near_allies": 20.95,
+   "walked": 10.49,
+   "idle": 2.64,
+   "objective": 1.51
+  },
+  "granary_lost": 0.025,
+  "granary_first": 0.021,
+  "by_layout": {
+   "exact": 0.976,
+   "tweaked": 0.945,
+   "random": 0.936
+  }
+ }
+}

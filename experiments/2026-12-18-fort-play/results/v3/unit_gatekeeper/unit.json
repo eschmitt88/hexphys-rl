@@ -1,0 +1,102 @@
+{
+ "name": "gatekeeper",
+ "objective": "guard",
+ "text": "hold the base against the marauders",
+ "weights": {
+  "in_area": 1.5,
+  "damage_dealt": 1.0,
+  "kills": 1.0,
+  "objective": 2.0
+ },
+ "priority": {},
+ "explanation": "Holding the base strengthens the guard objective and rewards staying in the ordered area, while fighting the marauders rewards damage dealt and kills.",
+ "notes": [],
+ "llm": "claude -p --model opus",
+ "vs": "marauder",
+ "side": "player",
+ "minutes": 2.5,
+ "trained_seconds": 151,
+ "agent_steps": 24870912,
+ "created": "2026-12-18T19:52:22",
+ "eval": {
+  "success": 0.694,
+  "timeout": 0.018,
+  "value_lost": 0.83,
+  "value_razed": 0.0,
+  "turns": 32.5,
+  "units_lost": 0.77,
+  "enemies_killed": 2.94,
+  "counts": {
+   "damage_dealt": 11.84,
+   "damage_taken": 4.98,
+   "kills": 1.9,
+   "alive": 28.96,
+   "in_area": 9.81,
+   "near_allies": 21.94,
+   "walked": 10.61,
+   "idle": 7.15,
+   "objective": 5.65
+  },
+  "granary_lost": 0.079,
+  "granary_first": 0.054,
+  "by_layout": {
+   "exact": 0.646,
+   "tweaked": 0.67,
+   "random": 0.766
+  }
+ },
+ "dummy_eval": {
+  "success": 0.065,
+  "timeout": 0.297,
+  "value_lost": 7.45,
+  "value_razed": 0.0,
+  "turns": 52.4,
+  "units_lost": 2.34,
+  "enemies_killed": 0.42,
+  "counts": {
+   "damage_dealt": 2.5,
+   "damage_taken": 8.87,
+   "kills": 0.21,
+   "alive": 39.46,
+   "in_area": 29.83,
+   "near_allies": 65.47,
+   "walked": 2.51,
+   "idle": 36.78,
+   "objective": 0.46
+  },
+  "granary_lost": 0.818,
+  "granary_first": 0.4,
+  "by_layout": {
+   "exact": 0.024,
+   "tweaked": 0.07,
+   "random": 0.101
+  }
+ },
+ "instructor_eval": {
+  "success": 0.629,
+  "timeout": 0.028,
+  "value_lost": 1.43,
+  "value_razed": 0.0,
+  "turns": 36.2,
+  "units_lost": 1.1,
+  "enemies_killed": 2.86,
+  "counts": {
+   "damage_dealt": 11.11,
+   "damage_taken": 5.92,
+   "kills": 1.65,
+   "alive": 29.89,
+   "in_area": 10.36,
+   "near_allies": 28.9,
+   "walked": 9.18,
+   "idle": 10.43,
+   "objective": 4.86
+  },
+  "granary_lost": 0.162,
+  "granary_first": 0.093,
+  "by_layout": {
+   "exact": 0.556,
+   "tweaked": 0.612,
+   "random": 0.717
+  }
+ }
+}

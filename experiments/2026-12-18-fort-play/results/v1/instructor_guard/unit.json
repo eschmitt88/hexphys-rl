@@ -1,0 +1,60 @@
+{
+ "name": "instructor",
+ "objective": "guard",
+ "weights": {
+  "damage_dealt": 0.5,
+  "objective": 1.0
+ },
+ "vs": "raider,dummy",
+ "minutes": 6.0,
+ "eval": {
+  "success": 0.947,
+  "timeout": 0.008,
+  "value_lost": 0.3,
+  "value_razed": 0.0,
+  "turns": 17.1,
+  "units_lost": 0.6,
+  "enemies_killed": 2.95,
+  "counts": {
+   "damage_dealt": 11.54,
+   "damage_taken": 4.32,
+   "kills": 2.05,
+   "alive": 15.33,
+   "in_area": 4.55,
+   "near_allies": 18.08,
+   "walked": 6.41,
+   "idle": 2.52,
+   "objective": 1.42
+  },
+  "by_layout": {
+   "exact": 0.979,
+   "tweaked": 0.948,
+   "random": 0.916
+  }
+ },
+ "dummy_eval": {
+  "success": 0.525,
+  "timeout": 0.48,
+  "value_lost": 3.94,
+  "value_razed": 0.0,
+  "turns": 47.6,
+  "units_lost": 1.5,
+  "enemies_killed": 1.0,
+  "counts": {
+   "damage_dealt": 4.37,
+   "damage_taken": 6.84,
+   "kills": 0.62,
+   "alive": 34.48,
+   "in_area": 28.21,
+   "near_allies": 55.14,
+   "walked": 1.72,
+   "idle": 31.29,
+   "objective": -0.74
+  },
+  "by_layout": {
+   "exact": 0.58,
+   "tweaked": 0.554,
+   "random": 0.445
+  }
+ }
+}

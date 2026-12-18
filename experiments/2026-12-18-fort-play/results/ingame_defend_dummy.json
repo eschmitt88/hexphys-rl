@@ -1,0 +1,136 @@
+{
+ "dummy": {
+  "mean": {
+   "survived": 0.0,
+   "end_tick": 426.667,
+   "value_lost": 6.25,
+   "waves": 3.417,
+   "raids_held": 2.333,
+   "raids_over": 2.417,
+   "enemy_killed": 4.833,
+   "warriors_lost": 4.0
+  },
+  "games": [
+   {
+    "survived": false,
+    "end_tick": 373,
+    "value_lost": 8.0,
+    "waves": 3,
+    "raids_held": 2,
+    "raids_over": 2,
+    "enemy_killed": 7,
+    "warriors_lost": 4
+   },
+   {
+    "survived": false,
+    "end_tick": 513,
+    "value_lost": 8.0,
+    "waves": 4,
+    "raids_held": 3,
+    "raids_over": 3,
+    "enemy_killed": 7,
+    "warriors_lost": 5
+   },
+   {
+    "survived": false,
+    "end_tick": 514,
+    "value_lost": 8.0,
+    "waves": 4,
+    "raids_held": 3,
+    "raids_over": 3,
+    "enemy_killed": 5,
+    "warriors_lost": 6
+   },
+   {
+    "survived": false,
+    "end_tick": 267,
+    "value_lost": 3.0,
+    "waves": 2,
+    "raids_held": 1,
+    "raids_over": 1,
+    "enemy_killed": 2,
+    "warriors_lost": 4
+   },
+   {
+    "survived": false,
+    "end_tick": 376,
+    "value_lost": 8.0,
+    "waves": 3,
+    "raids_held": 2,
+    "raids_over": 2,
+    "enemy_killed": 5,
+    "warriors_lost": 3
+   },
+   {
+    "survived": false,
+    "end_tick": 511,
+    "value_lost": 4.0,
+    "waves": 4,
+    "raids_held": 3,
+    "raids_over": 3,
+    "enemy_killed": 4,
+    "warriors_lost": 4
+   },
+   {
+    "survived": false,
+    "end_tick": 362,
+    "value_lost": 3.0,
+    "waves": 3,
+    "raids_held": 2,
+    "raids_over": 2,
+    "enemy_killed": 2,
+    "warriors_lost": 4
+   },
+   {
+    "survived": false,
+    "end_tick": 258,
+    "value_lost": 4.0,
+    "waves": 2,
+    "raids_held": 1,
+    "raids_over": 1,
+    "enemy_killed": 3,
+    "warriors_lost": 3
+   },
+   {
+    "survived": false,
+    "end_tick": 494,
+    "value_lost": 8.0,
+    "waves": 4,
+    "raids_held": 3,
+    "raids_over": 3,
+    "enemy_killed": 9,
+    "warriors_lost": 6
+   },
+   {
+    "survived": false,
+    "end_tick": 488,
+    "value_lost": 4.0,
+    "waves": 4,
+    "raids_held": 3,
+    "raids_over": 3,
+    "enemy_killed": 6,
+    "warriors_lost": 3
+   },
+   {
+    "survived": false,
+    "end_tick": 479,
+    "value_lost": 9.0,
+    "waves": 4,
+    "raids_held": 3,
+    "raids_over": 3,
+    "enemy_killed": 4,
+    "warriors_lost": 3
+   },
+   {
+    "survived": false,
+    "end_tick": 485,
+    "value_lost": 8.0,
+    "waves": 4,
+    "raids_held": 2,
+    "raids_over": 3,
+    "enemy_killed": 4,
+    "warriors_lost": 3
+   }
+  ]
+ }
+}

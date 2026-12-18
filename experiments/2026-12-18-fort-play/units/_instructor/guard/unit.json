@@ -1,0 +1,64 @@
+{
+ "name": "instructor",
+ "objective": "guard",
+ "weights": {
+  "damage_dealt": 0.5,
+  "objective": 1.0
+ },
+ "vs": "raider,dummy",
+ "minutes": 6.0,
+ "eval": {
+  "success": 0.942,
+  "timeout": 0.116,
+  "value_lost": 0.18,
+  "value_razed": 0.0,
+  "turns": 32.5,
+  "units_lost": 0.31,
+  "enemies_killed": 2.76,
+  "counts": {
+   "damage_dealt": 10.48,
+   "damage_taken": 3.25,
+   "kills": 2.28,
+   "alive": 31.64,
+   "in_area": 18.04,
+   "near_allies": 50.97,
+   "walked": 7.54,
+   "idle": 17.32,
+   "objective": 7.37
+  },
+  "granary_lost": 0.026,
+  "granary_first": 0.021,
+  "by_layout": {
+   "exact": 0.991,
+   "tweaked": 0.968,
+   "random": 0.87
+  }
+ },
+ "dummy_eval": {
+  "success": 0.471,
+  "timeout": 0.328,
+  "value_lost": 4.49,
+  "value_razed": 0.0,
+  "turns": 46.8,
+  "units_lost": 1.76,
+  "enemies_killed": 1.31,
+  "counts": {
+   "damage_dealt": 5.66,
+   "damage_taken": 7.76,
+   "kills": 0.84,
+   "alive": 33.25,
+   "in_area": 27.3,
+   "near_allies": 54.25,
+   "walked": 2.11,
+   "idle": 29.05,
+   "objective": 2.99
+  },
+  "granary_lost": 0.494,
+  "granary_first": 0.244,
+  "by_layout": {
+   "exact": 0.52,
+   "tweaked": 0.458,
+   "random": 0.436
+  }
+ }
+}

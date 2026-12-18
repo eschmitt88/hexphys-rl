@@ -1,0 +1,98 @@
+{
+ "name": "warden",
+ "objective": "guard",
+ "text": "guard the base, chase off anything that comes close, protect the granary first",
+ "weights": {
+  "damage_dealt": 1.5,
+  "kills": 1.0,
+  "in_area": 1.0,
+  "objective": 1.5
+ },
+ "priority": {
+  "granary": 3.0
+ },
+ "explanation": "The objective term and in_area keep the warrior guarding the base. damage_dealt and kills reward attacking raiders that come near. The granary gets 3x priority so it is protected first.",
+ "notes": [],
+ "llm": "claude -p --model opus",
+ "vs": "raider,dummy",
+ "side": "player",
+ "minutes": 2.5,
+ "trained_seconds": 151,
+ "agent_steps": 20938752,
+ "created": "2026-12-18T19:14:39",
+ "eval": {
+  "success": 0.958,
+  "timeout": 0.018,
+  "value_lost": 0.23,
+  "value_razed": 0.0,
+  "turns": 17.1,
+  "units_lost": 0.58,
+  "enemies_killed": 2.93,
+  "counts": {
+   "damage_dealt": 11.51,
+   "damage_taken": 4.19,
+   "kills": 2.15,
+   "alive": 15.3,
+   "in_area": 4.54,
+   "near_allies": 18.9,
+   "walked": 6.35,
+   "idle": 2.59,
+   "objective": 1.5
+  },
+  "by_layout": {
+   "exact": 0.988,
+   "tweaked": 0.965,
+   "random": 0.922
+  }
+ },
+ "dummy_eval": {
+  "success": 0.526,
+  "timeout": 0.443,
+  "value_lost": 4.02,
+  "value_razed": 0.0,
+  "turns": 46.3,
+  "units_lost": 1.54,
+  "enemies_killed": 1.03,
+  "counts": {
+   "damage_dealt": 4.51,
+   "damage_taken": 6.95,
+   "kills": 0.63,
+   "alive": 33.4,
+   "in_area": 27.4,
+   "near_allies": 54.21,
+   "walked": 1.74,
+   "idle": 30.16,
+   "objective": -0.73
+  },
+  "by_layout": {
+   "exact": 0.571,
+   "tweaked": 0.545,
+   "random": 0.465
+  }
+ },
+ "instructor_eval": {
+  "success": 0.946,
+  "timeout": 0.012,
+  "value_lost": 0.29,
+  "value_razed": 0.0,
+  "turns": 17.2,
+  "units_lost": 0.62,
+  "enemies_killed": 2.93,
+  "counts": {
+   "damage_dealt": 11.46,
+   "damage_taken": 4.34,
+   "kills": 2.05,
+   "alive": 15.28,
+   "in_area": 4.67,
+   "near_allies": 17.86,
+   "walked": 6.32,
+   "idle": 2.66,
+   "objective": 1.46
+  },
+  "by_layout": {
+   "exact": 0.97,
+   "tweaked": 0.959,
+   "random": 0.91
+  }
+ }
+}

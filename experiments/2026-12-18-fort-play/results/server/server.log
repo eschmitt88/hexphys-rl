@@ -1,0 +1,4 @@
+.venv/bin/python -u -m hexgather.fort serve --host 100.70.9.10 --port 8765
+Fort game on http://100.70.9.10:8765/  (Ctrl-C to stop)
+.venv/bin/python -u -m hexgather.fort serve --host 100.70.9.10 --port 8765
+Fort game on http://100.70.9.10:8765/  (Ctrl-C to stop)

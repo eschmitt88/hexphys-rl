@@ -1,0 +1,96 @@
+{
+ "name": "marauder",
+ "objective": "attack",
+ "text": "raid their base: burn the granary first, then everything else",
+ "weights": {
+  "damage_dealt": 1.0,
+  "objective": 2.0
+ },
+ "priority": {
+  "granary": 4.0
+ },
+ "explanation": "Raid means push the objective and deal damage. The granary gets top priority so it burns first, and every other building stays at the default so it still counts afterwards.",
+ "notes": [],
+ "llm": "claude -p --model opus",
+ "vs": "dummy",
+ "side": "enemy",
+ "minutes": 2.5,
+ "trained_seconds": 151,
+ "agent_steps": 21331968,
+ "created": "2026-12-18T19:11:57",
+ "eval": {
+  "success": 0.985,
+  "timeout": 0.014,
+  "value_lost": 0.0,
+  "value_razed": 8.41,
+  "turns": 36.4,
+  "units_lost": 0.31,
+  "enemies_killed": 2.5,
+  "counts": {
+   "damage_dealt": 32.47,
+   "damage_taken": 2.7,
+   "kills": 1.23,
+   "alive": 34.91,
+   "in_area": 14.68,
+   "near_allies": 26.45,
+   "walked": 17.51,
+   "idle": 3.39,
+   "objective": 12.35
+  },
+  "by_layout": {
+   "exact": 0.988,
+   "tweaked": 0.994,
+   "random": 0.974
+  }
+ },
+ "dummy_eval": {
+  "success": 0.23,
+  "timeout": 0.664,
+  "value_lost": 0.0,
+  "value_razed": 1.75,
+  "turns": 53.7,
+  "units_lost": 1.18,
+  "enemies_killed": 1.03,
+  "counts": {
+   "damage_dealt": 9.87,
+   "damage_taken": 5.32,
+   "kills": 0.57,
+   "alive": 40.73,
+   "in_area": 12.97,
+   "near_allies": 39.39,
+   "walked": 9.68,
+   "idle": 27.64,
+   "objective": 1.89
+  },
+  "by_layout": {
+   "exact": 0.216,
+   "tweaked": 0.246,
+   "random": 0.228
+  }
+ },
+ "instructor_eval": {
+  "success": 0.987,
+  "timeout": 0.013,
+  "value_lost": 0.0,
+  "value_razed": 8.38,
+  "turns": 34.9,
+  "units_lost": 0.3,
+  "enemies_killed": 2.5,
+  "counts": {
+   "damage_dealt": 32.39,
+   "damage_taken": 2.69,
+   "kills": 1.3,
+   "alive": 33.42,
+   "in_area": 14.51,
+   "near_allies": 27.51,
+   "walked": 15.84,
+   "idle": 3.56,
+   "objective": 12.3
+  },
+  "by_layout": {
+   "exact": 0.997,
+   "tweaked": 0.997,
+   "random": 0.968
+  }
+ }
+}

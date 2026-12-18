@@ -1,0 +1,45 @@
+drill instructor for guard: damage_dealt +0.5, objective +1, vs raider,dummy, 6 min from scratch
+  [    1s / 360s]   0.1M steps  reward/drill  -3.26  success 13%  (dealt 2.4, walked 14.3, idle 15.8, in_area 14.3)
+  [   17s / 360s]   2.3M steps  reward/drill   1.73  success 73%  (dealt 9.1, walked 6.6, idle 16.3, in_area 15.6)
+  [   32s / 360s]   4.4M steps  reward/drill   2.77  success 89%  (dealt 11.0, walked 5.9, idle 7.4, in_area 7.8)
+  [   48s / 360s]   6.6M steps  reward/drill   2.82  success 90%  (dealt 11.3, walked 6.2, idle 5.3, in_area 5.8)
+  [   63s / 360s]   8.7M steps  reward/drill   2.95  success 91%  (dealt 11.7, walked 6.2, idle 4.6, in_area 5.9)
+  [   79s / 360s]  10.9M steps  reward/drill   2.99  success 94%  (dealt 11.1, walked 6.2, idle 4.3, in_area 5.3)
+  [   94s / 360s]  13.1M steps  reward/drill   3.00  success 94%  (dealt 11.5, walked 6.1, idle 3.6, in_area 5.3)
+  [  110s / 360s]  15.2M steps  reward/drill   3.04  success 94%  (dealt 11.4, walked 6.2, idle 3.4, in_area 5.4)
+  [  125s / 360s]  17.4M steps  reward/drill   3.14  success 94%  (dealt 11.4, walked 6.4, idle 3.3, in_area 5.2)
+  [  141s / 360s]  19.6M steps  reward/drill   3.08  success 93%  (dealt 11.5, walked 6.2, idle 3.0, in_area 4.9)
+  [  156s / 360s]  21.7M steps  reward/drill   3.12  success 93%  (dealt 11.6, walked 6.4, idle 2.8, in_area 4.9)
+  [  172s / 360s]  23.9M steps  reward/drill   3.04  success 92%  (dealt 11.7, walked 6.6, idle 3.2, in_area 5.0)
+  [  187s / 360s]  26.1M steps  reward/drill   3.10  success 92%  (dealt 11.4, walked 6.4, idle 3.0, in_area 4.8)
+  [  203s / 360s]  28.2M steps  reward/drill   3.15  success 95%  (dealt 11.4, walked 6.2, idle 2.8, in_area 4.7)
+  [  218s / 360s]  30.4M steps  reward/drill   3.10  success 94%  (dealt 11.6, walked 6.2, idle 2.7, in_area 4.5)
+  [  234s / 360s]  32.5M steps  reward/drill   3.25  success 96%  (dealt 11.5, walked 6.5, idle 2.8, in_area 4.4)
+  [  249s / 360s]  34.7M steps  reward/drill   3.24  success 96%  (dealt 11.6, walked 6.3, idle 2.3, in_area 4.3)
+  [  265s / 360s]  36.9M steps  reward/drill   3.15  success 94%  (dealt 11.5, walked 6.3, idle 2.8, in_area 4.7)
+  [  281s / 360s]  39.0M steps  reward/drill   3.18  success 94%  (dealt 11.6, walked 6.3, idle 2.7, in_area 4.3)
+  [  296s / 360s]  41.2M steps  reward/drill   3.12  success 94%  (dealt 11.6, walked 6.5, idle 3.0, in_area 4.7)
+  [  312s / 360s]  43.4M steps  reward/drill   3.16  success 96%  (dealt 11.3, walked 6.3, idle 2.9, in_area 4.6)
+  [  327s / 360s]  45.5M steps  reward/drill   3.21  success 95%  (dealt 11.7, walked 6.5, idle 2.7, in_area 4.4)
+  [  343s / 360s]  47.7M steps  reward/drill   3.16  success 94%  (dealt 11.5, walked 6.2, idle 2.8, in_area 4.3)
+  [  358s / 360s]  49.4M steps  reward/drill   3.25  success 95%  (dealt 11.5, walked 6.2, idle 2.4, in_area 4.7)
+                      instructor         dummy
+  success                    95%           52%
+  timeout                     1%           48%
+  value_lost                0.30          3.94
+  value_razed               0.00          0.00
+  turns                    17.10         47.60
+  units_lost                0.60          1.50
+  enemies_killed            2.95          1.00
+    damage_dealt           11.54          4.37
+    damage_taken            4.32          6.84
+    kills                   2.05          0.62
+    alive                  15.33         34.48
+    in_area                 4.55         28.21
+    near_allies            18.08         55.14
+    walked                  6.41          1.72
+    idle                    2.52         31.29
+    objective               1.42         -0.74
+  success exact              98%           58%
+  success tweaked            95%           55%
+  success random             92%           44%

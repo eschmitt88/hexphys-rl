@@ -1,0 +1,3 @@
+assault dummy            razed_all 0.083  end_tick 187.167  value_razed 0.75  warriors_left 3.833
+assault stormer          razed_all 1.0  end_tick 55.833  value_razed 9.0  warriors_left 5.667
+assault marauder         razed_all 1.0  end_tick 38.167  value_razed 9.0  warriors_left 5.667

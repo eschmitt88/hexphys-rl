@@ -1,0 +1,110 @@
+{
+ "dummy": {
+  "success": 0.526,
+  "timeout": 0.443,
+  "value_lost": 4.02,
+  "value_razed": 0.0,
+  "turns": 46.3,
+  "units_lost": 1.54,
+  "enemies_killed": 1.03,
+  "counts": {
+   "damage_dealt": 4.51,
+   "damage_taken": 6.95,
+   "kills": 0.63,
+   "alive": 33.4,
+   "in_area": 27.4,
+   "near_allies": 54.21,
+   "walked": 1.74,
+   "idle": 30.16,
+   "objective": -0.73
+  },
+  "granary_lost": 0.451,
+  "granary_first": 0.244,
+  "by_layout": {
+   "exact": 0.571,
+   "tweaked": 0.545,
+   "random": 0.465
+  }
+ },
+ "instructor": {
+  "success": 0.944,
+  "timeout": 0.009,
+  "value_lost": 0.32,
+  "value_razed": 0.0,
+  "turns": 17.3,
+  "units_lost": 0.6,
+  "enemies_killed": 2.94,
+  "counts": {
+   "damage_dealt": 11.47,
+   "damage_taken": 4.31,
+   "kills": 2.07,
+   "alive": 15.4,
+   "in_area": 4.56,
+   "near_allies": 18.06,
+   "walked": 6.35,
+   "idle": 2.72,
+   "objective": 1.47
+  },
+  "granary_lost": 0.038,
+  "granary_first": 0.022,
+  "by_layout": {
+   "exact": 0.979,
+   "tweaked": 0.93,
+   "random": 0.925
+  }
+ },
+ "warden": {
+  "success": 0.955,
+  "timeout": 0.015,
+  "value_lost": 0.27,
+  "value_razed": 0.0,
+  "turns": 17.1,
+  "units_lost": 0.6,
+  "enemies_killed": 2.94,
+  "counts": {
+   "damage_dealt": 11.51,
+   "damage_taken": 4.28,
+   "kills": 2.11,
+   "alive": 15.31,
+   "in_area": 4.56,
+   "near_allies": 18.77,
+   "walked": 6.31,
+   "idle": 2.68,
+   "objective": 1.46
+  },
+  "granary_lost": 0.037,
+  "granary_first": 0.022,
+  "by_layout": {
+   "exact": 0.976,
+   "tweaked": 0.965,
+   "random": 0.925
+  }
+ },
+ "gatekeeper": {
+  "success": 0.932,
+  "timeout": 0.007,
+  "value_lost": 0.39,
+  "value_razed": 0.0,
+  "turns": 17.6,
+  "units_lost": 0.68,
+  "enemies_killed": 2.94,
+  "counts": {
+   "damage_dealt": 11.32,
+   "damage_taken": 4.76,
+   "kills": 2.13,
+   "alive": 15.22,
+   "in_area": 4.05,
+   "near_allies": 15.44,
+   "walked": 6.92,
+   "idle": 0.97,
+   "objective": 1.32
+  },
+  "granary_lost": 0.045,
+  "granary_first": 0.029,
+  "by_layout": {
+   "exact": 0.958,
+   "tweaked": 0.928,
+   "random": 0.91
+  }
+ }
+}

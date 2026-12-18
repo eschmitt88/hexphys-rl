@@ -1,0 +1,38 @@
+asking the LLM to turn "guard the base, chase off anything that comes close, protect the granary first" into guard weights ...
+unit 'warden' (guard): damage_dealt +1.5, kills +1, in_area +1, objective +1.5 | priority granary x3
+  why: The objective term and in_area keep the warrior guarding the base. damage_dealt and kills reward attacking raiders that come near. The granary gets 3x priority so it is protected first.
+  drills: guard on the given base (exact / tweaked / random layouts), sparring vs raider,dummy
+researching for 2.5 min (fine-tune of the guard drill instructor) ...
+  [    1s / 150s]   0.1M steps  reward/drill   9.09  success 93%  (dealt 11.5, walked 6.3, idle 2.5, in_area 4.3)
+  [   17s / 150s]   2.3M steps  reward/drill   9.04  success 93%  (dealt 11.6, walked 6.4, idle 2.5, in_area 4.2)
+  [   32s / 150s]   4.4M steps  reward/drill   9.12  success 94%  (dealt 11.6, walked 6.7, idle 3.0, in_area 4.4)
+  [   48s / 150s]   6.6M steps  reward/drill   9.31  success 94%  (dealt 11.7, walked 6.7, idle 3.0, in_area 4.5)
+  [   63s / 150s]   8.7M steps  reward/drill   9.14  success 95%  (dealt 11.4, walked 6.5, idle 2.6, in_area 4.3)
+  [   79s / 150s]  10.9M steps  reward/drill   9.35  success 96%  (dealt 11.6, walked 6.2, idle 2.1, in_area 4.0)
+  [   94s / 150s]  13.1M steps  reward/drill   9.28  success 94%  (dealt 11.5, walked 6.3, idle 2.6, in_area 4.9)
+  [  110s / 150s]  15.2M steps  reward/drill   9.20  success 94%  (dealt 11.4, walked 6.3, idle 2.5, in_area 4.6)
+  [  125s / 150s]  17.4M steps  reward/drill   9.25  success 94%  (dealt 11.7, walked 6.3, idle 2.9, in_area 4.2)
+  [  141s / 150s]  19.6M steps  reward/drill   9.52  success 94%  (dealt 11.8, walked 6.2, idle 2.7, in_area 4.4)
+
+done: warden trained 151s, 20.9M agent-steps
+held-out guard drills vs raider,dummy:
+                          warden         dummy    instructor
+  success                    96%           53%           95%
+  timeout                     2%           44%            1%
+  value_lost                0.23          4.02          0.29
+  value_razed               0.00          0.00          0.00
+  turns                    17.10         46.30         17.20
+  units_lost                0.58          1.54          0.62
+  enemies_killed            2.93          1.03          2.93
+    damage_dealt           11.51          4.51         11.46
+    damage_taken            4.19          6.95          4.34
+    kills                   2.15          0.63          2.05
+    alive                  15.30         33.40         15.28
+    in_area                 4.54         27.40          4.67
+    near_allies            18.90         54.21         17.86
+    walked                  6.35          1.74          6.32
+    idle                    2.59         30.16          2.66
+    objective               1.50         -0.73          1.46
+  success exact              99%           57%           97%
+  success tweaked            96%           55%           96%
+  success random             92%           46%           91%

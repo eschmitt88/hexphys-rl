@@ -98,6 +98,45 @@ The arena itself:
 - **Anti-berserker,** trained against the berserker: beats it 82% of the time (base 62%).
 - **Archer:** doesn't kite; it camps. Two camping teams draw every fight.
 
+## Fort: a playable round (hand-commanded units, guard / attack objectives)
+
+▶ **Play:** `make fort-serve`, then open **http://aiserver2026:8765/** (Tailscale). The server runs in
+tmux (`tmux attach -t fort`; stop with Ctrl-C). It is stdlib only, and its game loop pauses by
+itself when no page is open. Code is in `hexgather/fort/`; see ADR 0011 and
+`experiments/2026-12-18-fort-play/`.
+
+- **Units start blank.** Built units start with a scripted brain. A dummy warrior walks at the
+  nearest enemy in its area and hits it; a worker chops wood and carries it home. You command
+  them by hand: select units (click, or drag a box), press **G** (guard), **A** (attack) or
+  **W** (gather), then drag a circle. The centre and radius of the circle are the order.
+- **The barracks trains new brains.** Pick Guard or Attack, type what the warrior should do and
+  start the research. One LLM call turns the text into menu weights, an objective weight and
+  building priorities, shown with a one-line reason. Then 2.5 minutes of real PPO run in drills
+  built from your base as it is now: 1/3 exact copies, 1/3 tweaked, 1/3 random. The game keeps
+  running meanwhile. When it finishes you see trained vs dummy on held-out drills. Select
+  warriors, choose the new brain, and give them a circle.
+- **The enemy raids every 30 s** with raider and dummy bots, and from wave 4 with its trained
+  `marauder`. Once you've met an enemy unit, you can spar against it in the barracks.
+- **Pretrained to try right away:**
+  - `warden` (guard): "guard the base, chase off anything that comes close, protect the granary
+    first".
+  - `gatekeeper` (guard, trained against the marauder).
+  - `stormer` (attack): "take the enemy camp: push in together and burn the tents".
+- **CLI:**
+
+  ```sh
+  .venv/bin/python -m hexgather.fort research "<text>" --objective guard|attack [--vs raider,dummy|<unit>] [--world map.json]
+  .venv/bin/python -m hexgather.fort eval dummy instructor warden --objective guard
+  .venv/bin/python -m hexgather.fort units
+  make fort-check
+  ```
+
+- **In the game:**
+  - The stormer razes the whole enemy camp in 12 of 12 tries; 6 dummy attackers manage 1 of 12.
+  - Trained guards hold 3.5–3.9 raids and last 591–642 ticks; dummies hold 2.3 and last 427.
+    This took three fixes to the guard reward: the first trained guards marched off to the
+    enemy camp and lost the base sooner than dummies.
+
 ## How it's organized
 
 Plain Markdown + flat YAML frontmatter, cross-linked with `[[wikilinks]]`:

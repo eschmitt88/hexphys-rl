@@ -44,6 +44,60 @@ buying game (ADR 0006) starts with 1 worker, runs 1024 turns, a worker costs 20,
 start in 3 deposits. `hexgather/tune.py` measures the bank-versus-workforce curve that sets these.
 Experiments are under `experiments/2026-11-30-gather-rung*/`.
 
+## Text-prompted trained units (prototype)
+
+Researching a unit works like researching a technology in an RTS. You type what you want, one LLM
+call turns your text into weights on a small **reward menu**, and the game trains the unit for
+a few minutes as a PPO fine-tune of a base policy. The wait is the training run. Code is in
+`hexgather/units.py`, `menu.py`, `arena.py` and `replay.py`; units are saved in
+`experiments/2026-12-18-text-units/units/` (override with `HEXUNITS_STORE`); ADR 0010.
+
+```sh
+U=".venv/bin/python -m hexgather.units"
+$U menu                                                    # the menu
+$U base --type gatherer --minutes 3; $U base --type fighter --minutes 8   # once (already done here)
+$U research "careful farmer: never strip a hex bare" --type gatherer       # ~2.5 min
+$U research "beat the berserker" --type fighter --vs berserker             # spar vs a saved unit
+$U research "x" --type fighter --weights "damage_dealt=2,enemy_dist=-1"   # no LLM
+$U units                                                   # list saved units
+$U inspect farmer                                          # menu counts vs the base + replay.html
+$U skirmish --a berserker:2,archer:2 --b anti_berserker:2,kiter:2 --replay fight.html
+$U skirmish --a hauler:2,farmer:2                          # gatherers: a shared-map field test
+$U league                                                  # every fighter against every other, 3 v 3
+$U viewer                                                  # gatherer units -> docs/gather.html, tab "Text units"
+make units-check
+```
+
+**The menu.** Each term is counted per unit per turn and pre-scaled so that weight 1 is worth a
+few points per game. Weights are clamped to ±3, with the sum of |w| at most 10.
+- Gatherers: `delivered`, `gathered`, `walked`, `idle`, `depletion` (on each pick, the share of
+  the hex's capacity left missing), `far_from_base`.
+- Fighters: `damage_dealt`, `damage_taken`, `kills`, `alive`, `near_allies`, `enemy_dist`,
+  `walked`, `idle`, `win`.
+
+The LLM is `claude -p` when no `ANTHROPIC_API_KEY` is set.
+
+**Buildings.**
+- Training house: random fertility-field worlds with 4 of the unit.
+- Barracks: the arena, 3 of the unit against 3 sparring partners. A partner is a scripted
+  `dummy`, `rusher`, `kiter` or `turret`, or any saved fighter.
+
+The arena itself:
+- Map: a radius-6 hex map with rocks.
+- Units: hp 10. Melee hits the weakest adjacent enemy for 3; a shot hits the nearest enemy
+  within 4 hexes for 1.
+- A fight lasts 48 turns. At timeout, the larger hp share wins.
+
+**What the first six units did** (held-out maps and fights;
+`experiments/2026-12-18-text-units/README.md`):
+- **Farmer** ("never strip a hex bare"): 0% of hexes stripped, against 22% for the base, but it
+  delivers 22 per worker, against 90.
+- **Scout:** never delivers, roams the rim.
+- **Hauler:** the same as the base.
+- **Berserker:** fights end in 11.7 turns instead of 16.5.
+- **Anti-berserker,** trained against the berserker: beats it 82% of the time (base 62%).
+- **Archer:** doesn't kite; it camps. Two camping teams draw every fight.
+
 ## How it's organized
 
 Plain Markdown + flat YAML frontmatter, cross-linked with `[[wikilinks]]`:

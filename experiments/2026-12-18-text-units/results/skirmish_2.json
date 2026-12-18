@@ -1,0 +1,64 @@
+{
+ "a": "berserker:2,archer:2",
+ "b": "rusher:2,turret:2",
+ "win": 0.98,
+ "draw": 0.018,
+ "loss": 0.002,
+ "turns": 47.4,
+ "hp_left_a": 20.1,
+ "hp_left_b": 10.2,
+ "groups": [
+  {
+   "damage_dealt": 15.51,
+   "damage_taken": 10.22,
+   "kills": 1.95,
+   "alive": 18.12,
+   "near_allies": 10.86,
+   "enemy_dist": 75.72,
+   "walked": 5.86,
+   "idle": 1.85,
+   "win": 0.02,
+   "(melee hits)": 2.06,
+   "(shots hit)": 9.34
+  },
+  {
+   "damage_dealt": 0.88,
+   "damage_taken": 0.02,
+   "kills": 0.41,
+   "alive": 47.34,
+   "near_allies": 47.64,
+   "enemy_dist": 461.11,
+   "walked": 3.5,
+   "idle": 42.97,
+   "win": 0.98,
+   "(melee hits)": 0.01,
+   "(shots hit)": 0.87
+  },
+  {
+   "damage_dealt": 5.16,
+   "damage_taken": 11.45,
+   "kills": 0.25,
+   "alive": 8.27,
+   "near_allies": 4.82,
+   "enemy_dist": 30.63,
+   "walked": 6.23,
+   "idle": 0.77,
+   "win": 0.0,
+   "(melee hits)": 1.45,
+   "(shots hit)": 0.82
+  },
+  {
+   "damage_dealt": 5.08,
+   "damage_taken": 4.94,
+   "kills": 0.92,
+   "alive": 40.65,
+   "near_allies": 13.16,
+   "enemy_dist": 332.48,
+   "walked": 1.1,
+   "idle": 34.76,
+   "win": 0.0,
+   "(melee hits)": 0.0,
+   "(shots hit)": 5.08
+  }
+ ]
+}

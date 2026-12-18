@@ -1,0 +1,91 @@
+{
+ "name": "berserker",
+ "type": "fighter",
+ "text": "berserker: charge straight at the enemy and hit as hard as possible",
+ "weights": {
+  "damage_dealt": 3.0,
+  "kills": 1.0,
+  "win": 1.0,
+  "enemy_dist": -2.0,
+  "idle": -1.0
+ },
+ "explanation": "Hitting as hard as possible means a maximal damage_dealt weight. Charging straight in means a strong penalty on distance to the enemy and on idle turns. damage_taken has no penalty, so the unit pays no attention to defence.",
+ "weight_notes": [],
+ "llm": "claude -p --model opus",
+ "llm_raw_weights": {
+  "damage_dealt": 3,
+  "kills": 1,
+  "win": 1,
+  "enemy_dist": -2,
+  "idle": -1
+ },
+ "vs": "rusher",
+ "minutes": 2.5,
+ "trained_seconds": 151,
+ "agent_steps": 15040512,
+ "created": "2026-12-18T17:41:20",
+ "eval": {
+  "win": 0.998,
+  "draw": 0.002,
+  "loss": 0.0,
+  "turns": 11.7,
+  "hp_left_a": 15.6,
+  "hp_left_b": 0.0,
+  "groups": [
+   {
+    "damage_dealt": 11.54,
+    "damage_taken": 5.1,
+    "kills": 2.18,
+    "alive": 10.92,
+    "near_allies": 12.5,
+    "enemy_dist": 34.51,
+    "walked": 2.98,
+    "idle": 0.81,
+    "win": 0.79
+   },
+   {
+    "damage_dealt": 5.1,
+    "damage_taken": 11.54,
+    "kills": 0.29,
+    "alive": 7.97,
+    "near_allies": 5.08,
+    "enemy_dist": 28.07,
+    "walked": 5.86,
+    "idle": 0.87,
+    "win": 0.0
+   }
+  ]
+ },
+ "base_eval": {
+  "win": 1.0,
+  "draw": 0.0,
+  "loss": 0.0,
+  "turns": 16.5,
+  "hp_left_a": 19.9,
+  "hp_left_b": 0.1,
+  "groups": [
+   {
+    "damage_dealt": 11.74,
+    "damage_taken": 3.57,
+    "kills": 2.5,
+    "alive": 15.93,
+    "near_allies": 23.95,
+    "enemy_dist": 67.53,
+    "walked": 2.8,
+    "idle": 5.01,
+    "win": 0.86
+   },
+   {
+    "damage_dealt": 3.57,
+    "damage_taken": 11.74,
+    "kills": 0.2,
+    "alive": 11.62,
+    "near_allies": 7.6,
+    "enemy_dist": 56.75,
+    "walked": 9.16,
+    "idle": 1.96,
+    "win": 0.0
+   }
+  ]
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "name": "farmer",
+ "type": "gatherer",
+ "text": "careful farmer: harvest steadily but never strip a hex bare, so the land keeps regrowing",
+ "weights": {
+  "delivered": 1.0,
+  "depletion": -2.5,
+  "idle": -0.5
+ },
+ "explanation": "Delivering keeps the unit harvesting, a strong depletion penalty keeps it from stripping hexes bare so they regrow, and a small idle penalty keeps the harvest steady.",
+ "weight_notes": [],
+ "llm": "claude -p --model opus",
+ "llm_raw_weights": {
+  "delivered": 1.0,
+  "depletion": -2.5,
+  "idle": -0.5
+ },
+ "vs": null,
+ "minutes": 2.5,
+ "trained_seconds": 151,
+ "agent_steps": 32997376,
+ "created": "2026-12-18T17:36:04",
+ "eval": {
+  "groups": [
+   {
+    "delivered": 21.84,
+    "gathered": 21.97,
+    "walked": 239.52,
+    "idle": 0.01,
+    "depletion": 2.6,
+    "far_from_base": 176.37
+   }
+  ],
+  "delivered_total": 87.4,
+  "stripped": 0.0,
+  "stock_left": 0.975
+ },
+ "base_eval": {
+  "groups": [
+   {
+    "delivered": 89.58,
+    "gathered": 92.44,
+    "walked": 187.57,
+    "idle": 0.08,
+    "depletion": 36.39,
+    "far_from_base": 92.43
+   }
+  ],
+  "delivered_total": 358.3,
+  "stripped": 0.214,
+  "stock_left": 0.516
+ }
+}

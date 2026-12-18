@@ -1,0 +1,89 @@
+{
+ "name": "anti_berserker",
+ "type": "fighter",
+ "text": "beat the berserker",
+ "weights": {
+  "win": 3.0,
+  "kills": 1.5,
+  "damage_dealt": 1.0,
+  "damage_taken": -1.0
+ },
+ "explanation": "'Beat' means winning the fight, so win gets the most weight. Kills and damage_dealt bring the berserker down, and a stronger penalty on damage_taken helps the unit outlast an enemy that hits hard.",
+ "weight_notes": [],
+ "llm": "claude -p --model opus",
+ "llm_raw_weights": {
+  "win": 3,
+  "kills": 1.5,
+  "damage_dealt": 1,
+  "damage_taken": -1
+ },
+ "vs": "berserker",
+ "minutes": 2.5,
+ "trained_seconds": 151,
+ "agent_steps": 15138816,
+ "created": "2026-12-18T17:46:41",
+ "eval": {
+  "win": 0.824,
+  "draw": 0.039,
+  "loss": 0.137,
+  "turns": 23.1,
+  "hp_left_a": 7.6,
+  "hp_left_b": 0.7,
+  "groups": [
+   {
+    "damage_dealt": 10.2,
+    "damage_taken": 7.68,
+    "kills": 1.77,
+    "alive": 18.25,
+    "near_allies": 22.78,
+    "enemy_dist": 91.08,
+    "walked": 3.5,
+    "idle": 5.14,
+    "win": 0.42
+   },
+   {
+    "damage_dealt": 7.68,
+    "damage_taken": 10.2,
+    "kills": 1.01,
+    "alive": 16.26,
+    "near_allies": 16.68,
+    "enemy_dist": 87.34,
+    "walked": 7.46,
+    "idle": 2.07,
+    "win": 0.05
+   }
+  ]
+ },
+ "base_eval": {
+  "win": 0.619,
+  "draw": 0.074,
+  "loss": 0.307,
+  "turns": 23.4,
+  "hp_left_a": 5.4,
+  "hp_left_b": 1.8,
+  "groups": [
+   {
+    "damage_dealt": 9.71,
+    "damage_taken": 8.47,
+    "kills": 1.54,
+    "alive": 17.62,
+    "near_allies": 21.47,
+    "enemy_dist": 87.48,
+    "walked": 2.95,
+    "idle": 5.64,
+    "win": 0.31
+   },
+   {
+    "damage_dealt": 8.47,
+    "damage_taken": 9.71,
+    "kills": 1.24,
+    "alive": 16.8,
+    "near_allies": 17.95,
+    "enemy_dist": 86.69,
+    "walked": 7.05,
+    "idle": 2.16,
+    "win": 0.12
+   }
+  ]
+ }
+}

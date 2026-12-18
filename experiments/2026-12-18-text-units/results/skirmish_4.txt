@@ -1,0 +1,14 @@
+skirmish over 512 fights (random maps, sides swapped at random): A = 3 berserker + 2 archer  vs  B = 4 anti_berserker + 1 dummy
+  A wins 35%   draws 5%   B wins 60%   (fight lasts 47.9 turns; hp left A 20.0 / B 22.7)
+  per unit per game       A:berserker          A:archer  B:anti_berserker           B:dummy
+  damage_dealt                  9.31              0.05              8.04              0.00
+  damage_taken                 10.70              0.04              5.08              7.73
+  kills                         1.24              0.01              1.74              0.00
+  alive                        18.50             47.89             37.73             22.78
+  near_allies                  19.76             48.75             74.94             32.05
+  enemy_dist                   95.95            545.46            307.70            163.99
+  walked                        7.54              3.65              4.47              0.00
+  idle                          2.65             44.19             25.56             23.51
+  win                           0.00              0.35              0.47              0.24
+  (melee hits)                  0.00              0.00              0.00              0.00
+  (shots hit)                   9.31              0.05              8.04              0.00

@@ -1,0 +1,15 @@
+skirmish over 512 fights (random maps, sides swapped at random): A = 2 berserker + 2 archer  vs  B = 2 anti_berserker + 2 kiter
+  A wins 38%   draws 44%   B wins 18%   (fight lasts 47.9 turns; hp left A 19.2 / B 18.8)
+  per unit per game       A:berserker          A:archer  B:anti_berserker           B:kiter
+  damage_dealt                 10.09              0.71              1.45              9.17
+  damage_taken                 10.23              0.39              0.67             10.13
+  kills                         1.19              0.23              0.63              0.85
+  alive                        15.13             47.71             47.58             13.78
+  near_allies                   8.32             47.65             46.44              6.33
+  enemy_dist                   69.16            491.11            475.56             62.60
+  walked                        4.76              3.53              9.14              4.31
+  idle                          1.27             43.47             37.01              1.29
+  win                           0.00              0.38              0.18              0.01
+  (melee hits)                  0.00              0.00              0.00              0.00
+  (shots hit)                  10.09              0.71              1.45              9.17
+replay: experiments/2026-12-18-text-units/results/skirmish_berserker_archer_vs_anti_kiter.html

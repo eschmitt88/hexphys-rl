@@ -1,0 +1,10 @@
+field test: hauler x2 + farmer x2 sharing each of 64 held-out maps
+  per unit per game     hauler x2     farmer x2
+  delivered               112.53         23.98
+  gathered                115.14         24.31
+  walked                  171.56        239.03
+  idle                      0.02          0.12
+  depletion                44.85          2.62
+  far_from_base            70.56        193.27
+  team delivered 273.0, fertile hexes stripped 12%, minerals left 69%
+replay: experiments/2026-12-18-text-units/results/field_hauler_farmer.html

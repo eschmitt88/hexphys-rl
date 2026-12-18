@@ -1,2 +1,10 @@
 # Text-prompted trained units: research a unit from text (LLM -> reward-menu weights -> timed PPO fine-tune), then skirmish.
+# Values used by the run (hexgather/units.py HP, menu.py, arena.py ArenaConfig defaults):
 seed: 42
+research_minutes: 2.5
+base_minutes: {gatherer: 3, fighter: 8}
+gatherer: {R: 10, T: 256, workers: 4, n_envs: 128, hidden: 256, gamma: 0.99}
+fighter: {R: 6, T: 48, team: 3, n_envs: 512, hidden: 128, gamma: 0.98, base_pool: [rusher, kiter, turret]}
+ppo: {n_steps: 64, lr: 0.0003, lam: 0.95, clip: 0.2, n_epochs: 4, n_minibatches: 4, ent_coef: 0.01, vf_warmup: 3}
+llm: "claude -p --model opus"
+eval: {seed: 777000, gather_maps: 64, fights: 512}

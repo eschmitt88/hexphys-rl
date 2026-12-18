@@ -1,0 +1,31 @@
+asking the LLM to turn "beat the berserker" into fighter menu weights ...
+unit 'anti_berserker' (fighter): win +3, kills +1.5, damage_dealt +1, damage_taken -1
+  why: 'Beat' means winning the fight, so win gets the most weight. Kills and damage_dealt bring the berserker down, and a stronger penalty on damage_taken helps the unit outlast an enemy that hits hard.
+  barracks: 3 x anti_berserker vs 3 x berserker (its frozen policy)
+researching for 2.5 min (fine-tune of the fighter base) ...
+  [    1s / 150s]    0.1M steps  reward/game   11.69  (damage_dealt 9.70, damage_taken 8.67, kills 1.51, alive 17.59, near_allies 21.89)
+  [   16s / 150s]    1.7M steps  reward/game   11.83  (damage_dealt 9.70, damage_taken 8.59, kills 1.51, alive 17.95, near_allies 22.50)
+  [   31s / 150s]    3.1M steps  reward/game   13.49  (damage_dealt 9.91, damage_taken 8.22, kills 1.64, alive 18.27, near_allies 23.37)
+  [   47s / 150s]    4.7M steps  reward/game   14.19  (damage_dealt 10.06, damage_taken 8.07, kills 1.69, alive 18.22, near_allies 22.77)
+  [   62s / 150s]    6.3M steps  reward/game   14.91  (damage_dealt 10.12, damage_taken 7.85, kills 1.73, alive 18.61, near_allies 23.38)
+  [   78s / 150s]    7.9M steps  reward/game   14.79  (damage_dealt 10.15, damage_taken 7.83, kills 1.73, alive 18.37, near_allies 23.07)
+  [   94s / 150s]    9.4M steps  reward/game   14.72  (damage_dealt 10.12, damage_taken 7.86, kills 1.73, alive 18.10, near_allies 22.21)
+  [  109s / 150s]   11.0M steps  reward/game   15.60  (damage_dealt 10.25, damage_taken 7.67, kills 1.79, alive 18.35, near_allies 22.33)
+  [  125s / 150s]   12.6M steps  reward/game   15.62  (damage_dealt 10.27, damage_taken 7.66, kills 1.80, alive 18.39, near_allies 22.84)
+  [  140s / 150s]   14.2M steps  reward/game   14.57  (damage_dealt 10.08, damage_taken 7.85, kills 1.71, alive 18.22, near_allies 22.65)
+
+done: anti_berserker trained 151s, 15M agent-steps; reward/game ▁▂▁▂▂▂▃▃▄▃▃▅▅▅▅▆▆▆▆▆▆▆▅▆▆▆▇▇▇▇▆▇▆▇▇▇▇▇▇▇ 11.69 -> 15.28
+held-out fights vs berserker: anti_berserker vs the base it was tuned from (* = on its menu)
+  per unit per game  anti_berserker            base
+  damage_dealt              10.20*            9.71
+  damage_taken               7.68*            8.47
+  kills                      1.77*            1.54
+  alive                      18.25           17.62
+  near_allies                22.78           21.47
+  enemy_dist                 91.08           87.48
+  walked                      3.50            2.95
+  idle                        5.14            5.64
+  win                        0.42*            0.31
+  anti_berserker: win 82%  draw 4%  loss 14%  (fight lasts 23.1 turns; hp left 7.6 vs 0.7)
+  base: win 62%  draw 7%  loss 31%  (fight lasts 23.4 turns; hp left 5.4 vs 1.8)
+replay: /mnt/projects/research/hexphys-rl/experiments/2026-12-18-text-units/units/anti_berserker/replay.html

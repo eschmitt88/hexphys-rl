@@ -1,0 +1,87 @@
+{
+ "name": "archer",
+ "type": "fighter",
+ "text": "archer: keep your distance and shoot, never let an enemy get next to you",
+ "weights": {
+  "damage_dealt": 1.0,
+  "enemy_dist": 2.0,
+  "damage_taken": -1.5
+ },
+ "explanation": "damage_dealt keeps it attacking, and a strong positive enemy_dist rewards staying far off, so shooting is its main way to hit. A negative damage_taken punishes letting enemies close in and melee it.",
+ "weight_notes": [],
+ "llm": "claude -p --model opus",
+ "llm_raw_weights": {
+  "damage_dealt": 1,
+  "enemy_dist": 2,
+  "damage_taken": -1.5
+ },
+ "vs": "rusher",
+ "minutes": 2.5,
+ "trained_seconds": 152,
+ "agent_steps": 15040512,
+ "created": "2026-12-18T17:44:01",
+ "eval": {
+  "win": 1.0,
+  "draw": 0.0,
+  "loss": 0.0,
+  "turns": 20.1,
+  "hp_left_a": 22.6,
+  "hp_left_b": 1.2,
+  "groups": [
+   {
+    "damage_dealt": 11.53,
+    "damage_taken": 2.58,
+    "kills": 2.42,
+    "alive": 19.82,
+    "near_allies": 34.75,
+    "enemy_dist": 96.65,
+    "walked": 2.55,
+    "idle": 9.79,
+    "win": 0.91
+   },
+   {
+    "damage_dealt": 2.58,
+    "damage_taken": 11.53,
+    "kills": 0.11,
+    "alive": 13.43,
+    "near_allies": 8.23,
+    "enemy_dist": 72.22,
+    "walked": 9.74,
+    "idle": 3.65,
+    "win": 0.0
+   }
+  ]
+ },
+ "base_eval": {
+  "win": 1.0,
+  "draw": 0.0,
+  "loss": 0.0,
+  "turns": 16.8,
+  "hp_left_a": 19.5,
+  "hp_left_b": 0.2,
+  "groups": [
+   {
+    "damage_dealt": 11.78,
+    "damage_taken": 3.72,
+    "kills": 2.48,
+    "alive": 16.2,
+    "near_allies": 24.45,
+    "enemy_dist": 70.47,
+    "walked": 2.84,
+    "idle": 5.24,
+    "win": 0.85
+   },
+   {
+    "damage_dealt": 3.72,
+    "damage_taken": 11.78,
+    "kills": 0.2,
+    "alive": 11.7,
+    "near_allies": 7.55,
+    "enemy_dist": 57.89,
+    "walked": 9.15,
+    "idle": 2.01,
+    "win": 0.0
+   }
+  ]
+ }
+}

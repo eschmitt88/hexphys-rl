@@ -1,0 +1,22 @@
+training the gatherer base (warm start experiments/2026-12-02-gather-fertility-field/results/own_long/policy.pt) on delivered +1 for 3 min in random fertility-field worlds
+  [    1s / 180s]    0.1M steps  reward/game    8.59  (delivered 85.89, gathered 89.31, walked 189.88, idle 2.03, depletion 32.02)
+  [   16s / 180s]    3.4M steps  reward/game    8.76  (delivered 87.60, gathered 90.54, walked 188.29, idle 0.69, depletion 35.03)
+  [   31s / 180s]    6.8M steps  reward/game    9.09  (delivered 90.90, gathered 93.93, walked 186.38, idle 0.24, depletion 36.65)
+  [   46s / 180s]   10.1M steps  reward/game    8.99  (delivered 89.88, gathered 92.77, walked 186.18, idle 0.44, depletion 37.14)
+  [   61s / 180s]   13.4M steps  reward/game    8.85  (delivered 88.54, gathered 91.59, walked 187.13, idle 0.26, depletion 36.86)
+  [   76s / 180s]   16.6M steps  reward/game    8.96  (delivered 89.55, gathered 92.54, walked 186.86, idle 0.13, depletion 36.90)
+  [   91s / 180s]   20.0M steps  reward/game    9.29  (delivered 92.91, gathered 95.80, walked 184.95, idle 0.15, depletion 37.90)
+  [  106s / 180s]   23.2M steps  reward/game    8.83  (delivered 88.32, gathered 91.22, walked 187.29, idle 0.18, depletion 36.96)
+  [  121s / 180s]   26.6M steps  reward/game    9.07  (delivered 90.67, gathered 93.86, walked 185.80, idle 0.10, depletion 37.74)
+  [  136s / 180s]   29.9M steps  reward/game    9.05  (delivered 90.53, gathered 93.46, walked 186.32, idle 0.08, depletion 37.42)
+  [  152s / 180s]   33.3M steps  reward/game    8.94  (delivered 89.35, gathered 92.25, walked 187.18, idle 0.07, depletion 37.13)
+  [  167s / 180s]   36.5M steps  reward/game    9.24  (delivered 92.42, gathered 95.41, walked 185.48, idle 0.10, depletion 37.41)
+saved experiments/2026-12-18-text-units/units/_base/gatherer/policy.pt
+  per unit per game          base
+  delivered               89.95*
+  gathered                 92.70
+  walked                  187.34
+  idle                      0.10
+  depletion                36.51
+  far_from_base            92.26
+  base: team delivered 359.8, fertile hexes stripped 22%, minerals left 51%

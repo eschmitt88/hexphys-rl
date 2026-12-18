@@ -1,0 +1,28 @@
+asking the LLM to turn "careful farmer: harvest steadily but never strip a hex bare, so the land keeps regrowing" into gatherer menu weights ...
+unit 'farmer' (gatherer): delivered +1, depletion -2.5, idle -0.5
+  why: Delivering keeps the unit harvesting, a strong depletion penalty keeps it from stripping hexes bare so they regrow, and a small idle penalty keeps the harvest steady.
+  training house: 4 x farmer per random fertility-field world
+researching for 2.5 min (fine-tune of the gatherer base) ...
+  [    1s / 150s]    0.1M steps  reward/game  -14.08  (delivered 89.46, gathered 92.46, walked 187.32, idle 0.06, depletion 36.84)
+  [   16s / 150s]    3.4M steps  reward/game    0.35  (delivered 20.60, gathered 21.31, walked 240.51, idle 0.08, depletion 2.74)
+  [   31s / 150s]    6.8M steps  reward/game    0.47  (delivered 20.24, gathered 20.86, walked 239.70, idle 0.04, depletion 2.49)
+  [   46s / 150s]   10.0M steps  reward/game    0.54  (delivered 23.28, gathered 23.68, walked 237.89, idle 0.04, depletion 2.86)
+  [   61s / 150s]   13.2M steps  reward/game    0.58  (delivered 23.43, gathered 23.73, walked 238.07, idle 0.02, depletion 2.82)
+  [   76s / 150s]   16.5M steps  reward/game    0.59  (delivered 23.87, gathered 24.16, walked 238.26, idle 0.00, depletion 2.88)
+  [   91s / 150s]   19.8M steps  reward/game    0.54  (delivered 21.58, gathered 21.82, walked 239.93, idle 0.01, depletion 2.58)
+  [  106s / 150s]   23.1M steps  reward/game    0.58  (delivered 21.86, gathered 22.02, walked 239.33, idle 0.01, depletion 2.57)
+  [  121s / 150s]   26.5M steps  reward/game    0.55  (delivered 22.62, gathered 22.74, walked 238.86, idle 0.01, depletion 2.74)
+  [  136s / 150s]   29.9M steps  reward/game    0.55  (delivered 21.64, gathered 21.77, walked 239.83, idle 0.00, depletion 2.58)
+
+done: farmer trained 151s, 33M agent-steps; reward/game ▁▆▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇ -14.08 -> 0.57
+held-out maps: farmer vs the base it was tuned from (* = on its menu)
+  per unit per game        farmer          base
+  delivered               21.84*         89.58
+  gathered                 21.97         92.44
+  walked                  239.52        187.57
+  idle                     0.01*          0.08
+  depletion                2.60*         36.39
+  far_from_base           176.37         92.43
+  farmer: team delivered 87.4, fertile hexes stripped 0%, minerals left 98%
+  base: team delivered 358.3, fertile hexes stripped 21%, minerals left 52%
+replay: /mnt/projects/research/hexphys-rl/experiments/2026-12-18-text-units/units/farmer/replay.html

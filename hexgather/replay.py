@@ -17,14 +17,14 @@ TEMPLATE = r"""<!doctype html>
  body{font:14px system-ui,sans-serif;margin:16px;background:#fafaf7;color:#222}
  #wrap{display:flex;gap:24px;flex-wrap:wrap} canvas{background:#fff;border:1px solid #ddd}
  .leg span{display:inline-block;width:12px;height:12px;border-radius:6px;margin:0 4px 0 12px;vertical-align:-1px}
- pre{font-size:12px;white-space:pre-wrap;max-width:520px} button,select{font-size:14px}
+ pre{font-size:12px;white-space:pre-wrap;max-width:420px} button,select{font-size:14px}
 </style></head><body>
 <h3>__TITLE__</h3>
 <div class="leg" id="leg"></div>
 <div style="margin:8px 0"><button id="play">pause</button>
  <input id="sl" type="range" min="0" value="0" style="width:420px"> <span id="tt"></span>
  speed <select id="sp"><option value="250">slow</option><option value="100" selected>normal</option><option value="30">fast</option></select></div>
-<div id="wrap"><canvas id="cv" width="760" height="680"></canvas>
+<div id="wrap"><canvas id="cv" width="700" height="630"></canvas>
 <div><pre id="sum"></pre><div id="curve"></div></div></div>
 <script>
 const REP = __DATA__;

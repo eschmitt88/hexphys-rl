@@ -1,0 +1,9 @@
+field test: hauler x2 + scout x2 sharing each of 64 held-out maps
+  per unit per game     hauler x2      scout x2
+  delivered               113.57          0.00
+  gathered                116.51          2.14
+  walked                  170.77        249.88
+  idle                      0.00          5.04
+  depletion                44.32          0.40
+  far_from_base            69.72        324.94
+  team delivered 227.1, fertile hexes stripped 12%, minerals left 71%

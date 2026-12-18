@@ -1,0 +1,28 @@
+asking the LLM to turn "scout that roams as far from base as it can" into gatherer menu weights ...
+unit 'scout' (gatherer): far_from_base +3, walked +1
+  why: A strong reward for distance from base makes it push as far out as it can, and a smaller reward for hexes walked keeps it roaming. Delivery is left out because the text describes a scout, not a gatherer doing its job.
+  training house: 4 x scout per random fertility-field world
+researching for 2.5 min (fine-tune of the gatherer base) ...
+  [    1s / 150s]    0.1M steps  reward/game   37.07  (delivered 89.30, gathered 92.30, walked 187.50, idle 0.05, depletion 36.82)
+  [   16s / 150s]    3.4M steps  reward/game   80.66  (delivered 3.78, gathered 6.73, walked 66.93, idle 155.74, depletion 31.94)
+  [   31s / 150s]    6.8M steps  reward/game   95.10  (delivered 0.12, gathered 3.37, walked 125.73, idle 126.20, depletion 3.65)
+  [   46s / 150s]   10.2M steps  reward/game  108.52  (delivered 0.00, gathered 2.87, walked 242.03, idle 12.33, depletion 1.22)
+  [   61s / 150s]   13.4M steps  reward/game  107.22  (delivered 0.00, gathered 3.02, walked 252.16, idle 2.16, depletion 1.16)
+  [   76s / 150s]   16.7M steps  reward/game  108.06  (delivered 0.00, gathered 1.81, walked 253.51, idle 1.54, depletion 0.60)
+  [   91s / 150s]   20.1M steps  reward/game  110.80  (delivered 0.00, gathered 1.29, walked 254.72, idle 0.62, depletion 0.41)
+  [  107s / 150s]   23.3M steps  reward/game  110.54  (delivered 0.00, gathered 0.23, walked 255.06, idle 0.82, depletion 0.04)
+  [  122s / 150s]   26.6M steps  reward/game  107.79  (delivered 0.00, gathered 0.38, walked 254.99, idle 0.82, depletion 0.08)
+  [  137s / 150s]   29.9M steps  reward/game  107.31  (delivered 0.00, gathered 1.12, walked 253.40, idle 2.03, depletion 0.27)
+
+done: scout trained 151s, 33M agent-steps; reward/game ▁▁▁▃▄▄▅▆▆▆▆▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇ 37.07 -> 110.45
+held-out maps: scout vs the base it was tuned from (* = on its menu)
+  per unit per game         scout          base
+  delivered                 0.00         89.89
+  gathered                  1.58         92.74
+  walked                 249.49*        187.59
+  idle                      5.71          0.07
+  depletion                 0.32         36.22
+  far_from_base          318.73*         92.38
+  scout: team delivered 0.0, fertile hexes stripped 0%, minerals left 100%
+  base: team delivered 359.6, fertile hexes stripped 22%, minerals left 51%
+replay: /mnt/projects/research/hexphys-rl/experiments/2026-12-18-text-units/units/scout/replay.html

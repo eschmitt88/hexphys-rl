@@ -1,0 +1,14 @@
+skirmish over 512 fights (random maps, sides swapped at random): A = 3 anti_berserker  vs  B = 3 archer
+  A wins 0%   draws 100%   B wins 0%   (fight lasts 48.0 turns; hp left A 30.0 / B 30.0)
+  per unit per game  A:anti_berserker          B:archer
+  damage_dealt                  0.00              0.00
+  damage_taken                  0.00              0.00
+  kills                         0.00              0.00
+  alive                        48.00             48.00
+  near_allies                  86.73             91.11
+  enemy_dist                  553.33            559.16
+  walked                        6.63              3.15
+  idle                         41.37             44.85
+  win                           0.00              0.00
+  (melee hits)                  0.00              0.00
+  (shots hit)                   0.00              0.00

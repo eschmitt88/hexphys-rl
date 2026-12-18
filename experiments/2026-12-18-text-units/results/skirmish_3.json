@@ -1,0 +1,38 @@
+{
+ "a": "anti_berserker:3",
+ "b": "archer:3",
+ "win": 0.0,
+ "draw": 1.0,
+ "loss": 0.0,
+ "turns": 48.0,
+ "hp_left_a": 30.0,
+ "hp_left_b": 30.0,
+ "groups": [
+  {
+   "damage_dealt": 0.0,
+   "damage_taken": 0.0,
+   "kills": 0.0,
+   "alive": 48.0,
+   "near_allies": 86.73,
+   "enemy_dist": 553.33,
+   "walked": 6.63,
+   "idle": 41.37,
+   "win": 0.0,
+   "(melee hits)": 0.0,
+   "(shots hit)": 0.0
+  },
+  {
+   "damage_dealt": 0.0,
+   "damage_taken": 0.0,
+   "kills": 0.0,
+   "alive": 48.0,
+   "near_allies": 91.11,
+   "enemy_dist": 559.16,
+   "walked": 3.15,
+   "idle": 44.85,
+   "win": 0.0,
+   "(melee hits)": 0.0,
+   "(shots hit)": 0.0
+  }
+ ]
+}

@@ -1,0 +1,51 @@
+{
+ "name": "scout",
+ "type": "gatherer",
+ "text": "scout that roams as far from base as it can",
+ "weights": {
+  "far_from_base": 3.0,
+  "walked": 1.0
+ },
+ "explanation": "A strong reward for distance from base makes it push as far out as it can, and a smaller reward for hexes walked keeps it roaming. Delivery is left out because the text describes a scout, not a gatherer doing its job.",
+ "weight_notes": [],
+ "llm": "claude -p --model opus",
+ "llm_raw_weights": {
+  "far_from_base": 3,
+  "walked": 1
+ },
+ "vs": null,
+ "minutes": 2.5,
+ "trained_seconds": 151,
+ "agent_steps": 32800768,
+ "created": "2026-12-18T17:38:42",
+ "eval": {
+  "groups": [
+   {
+    "delivered": 0.0,
+    "gathered": 1.58,
+    "walked": 249.49,
+    "idle": 5.71,
+    "depletion": 0.32,
+    "far_from_base": 318.73
+   }
+  ],
+  "delivered_total": 0.0,
+  "stripped": 0.0,
+  "stock_left": 0.998
+ },
+ "base_eval": {
+  "groups": [
+   {
+    "delivered": 89.89,
+    "gathered": 92.74,
+    "walked": 187.59,
+    "idle": 0.07,
+    "depletion": 36.22,
+    "far_from_base": 92.38
+   }
+  ],
+  "delivered_total": 359.6,
+  "stripped": 0.219,
+  "stock_left": 0.514
+ }
+}

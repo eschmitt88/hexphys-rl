@@ -1,0 +1,51 @@
+{
+ "name": "hauler",
+ "type": "gatherer",
+ "text": "hauler: haul as many minerals back to base as fast as you can",
+ "weights": {
+  "delivered": 3.0,
+  "idle": -1.0
+ },
+ "explanation": "'As many minerals back to base' puts a strong positive weight on delivered, and 'as fast as you can' adds a penalty on idle turns so the unit keeps hauling without pause.",
+ "weight_notes": [],
+ "llm": "claude -p --model opus",
+ "llm_raw_weights": {
+  "delivered": 3,
+  "idle": -1
+ },
+ "vs": null,
+ "minutes": 2.5,
+ "trained_seconds": 151,
+ "agent_steps": 32407552,
+ "created": "2026-12-18T17:33:24",
+ "eval": {
+  "groups": [
+   {
+    "delivered": 90.07,
+    "gathered": 92.76,
+    "walked": 186.75,
+    "idle": 0.04,
+    "depletion": 37.27,
+    "far_from_base": 92.61
+   }
+  ],
+  "delivered_total": 360.3,
+  "stripped": 0.238,
+  "stock_left": 0.508
+ },
+ "base_eval": {
+  "groups": [
+   {
+    "delivered": 89.35,
+    "gathered": 92.54,
+    "walked": 187.57,
+    "idle": 0.07,
+    "depletion": 36.48,
+    "far_from_base": 92.59
+   }
+  ],
+  "delivered_total": 357.4,
+  "stripped": 0.22,
+  "stock_left": 0.514
+ }
+}

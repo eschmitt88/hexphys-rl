@@ -178,6 +178,13 @@ def counts_of(kind):
     return GATHER_COUNTS if kind == "gatherer" else FIGHT_COUNTS
 
 
+FIGHT_EXTRA = ["(melee hits)", "(shots hit)"]  # printed under the menu counts; not rewardable
+
+
+def shown(kind):
+    return GATHER_COUNTS if kind == "gatherer" else FIGHT_COUNTS + FIGHT_EXTRA
+
+
 # ---------------------------------------------------------------------------- PPO with a time budget
 def train(house, net, weights: dict, minutes: float, seed: int, log=print, hp=HP):
     """PPO on reward = counts . (weight * scale), until the wall-clock budget is spent (lr decays
@@ -454,6 +461,7 @@ def eval_fight(team_a: list[tuple], team_b: list[tuple], dev, n_games=256, seed=
             act.reset(ar, seed)
             k += n
     acc = torch.zeros(n_games, ar.U, len(FIGHT_COUNTS), device=dev)
+    hits = torch.zeros(n_games, ar.U, 2, device=dev)  # not on the menu, shown for reading behaviour
     frames = []
     def snap():
         return [[int(ar.cq[p]), int(ar.cr[p]), round(float(h), 1), int(al)] for p, h, al in
@@ -473,12 +481,14 @@ def eval_fight(team_a: list[tuple], team_b: list[tuple], dev, n_games=256, seed=
             if ar.over[0]:
                 frames.append(dict(u=snap(), a=[0] * ar.U, hit=[]))
         acc += c
+        hits += torch.stack([ar._dm, ar._ds], -1).float()
     w = ar.winner
     res = dict(win=round(float((w == 0).float().mean()), 3), draw=round(float((w == -1).float().mean()), 3),
                loss=round(float((w == 1).float().mean()), 3), turns=round(float(ar.end_t.float().mean()), 1),
                hp_left_a=round(float((ar.hp.clamp(min=0) * ar.alive)[:, :na].sum(1).mean()), 1),
                hp_left_b=round(float((ar.hp.clamp(min=0) * ar.alive)[:, na:].sum(1).mean()), 1))
-    res["groups"] = [{k2: round(float(acc[:, sl, j].mean()), 2) for j, k2 in enumerate(FIGHT_COUNTS)}
+    res["groups"] = [{**{k2: round(float(acc[:, sl, j].mean()), 2) for j, k2 in enumerate(FIGHT_COUNTS)},
+                      **{k2: round(float(hits[:, sl, j].mean()), 2) for j, k2 in enumerate(FIGHT_EXTRA)}}
                      for _, sl in groups]
     if record:
         valid = ar.valid.nonzero().squeeze(1)
@@ -573,7 +583,7 @@ def evaluate_unit(kind, actor, dev, vs=None, record=False, n=None):
 
 
 def print_eval(kind, rows, weights=None):
-    print(table([(lbl, ev["groups"][0]) for lbl, ev in rows], counts_of(kind), weights))
+    print(table([(lbl, ev["groups"][0]) for lbl, ev in rows], shown(kind), weights))
     for lbl, ev in rows:
         if kind == "gatherer":
             print(f"  {lbl}: team delivered {ev['delivered_total']}, fertile hexes stripped {ev['stripped']:.0%}, "
@@ -737,7 +747,7 @@ def cmd_skirmish(a):
         print(f"  A wins {ev['win']:.0%}   draws {ev['draw']:.0%}   B wins {ev['loss']:.0%}   "
               f"(fight lasts {ev['turns']} turns; hp left A {ev['hp_left_a']} / B {ev['hp_left_b']})")
         labels = [f"A:{nm}" for nm, _ in A] + [f"B:{nm}" for nm, _ in Bt]
-        print(table(list(zip(labels, ev["groups"])), FIGHT_COUNTS))
+        print(table(list(zip(labels, ev["groups"])), shown("fighter")))
         legend = [nm for nm, _ in A] + [nm for nm, _ in Bt]
     else:
         raise SystemExit("a skirmish is all fighters (A vs B) or all gatherers (field test, --a only)")
@@ -748,6 +758,29 @@ def cmd_skirmish(a):
         print(f"replay: {a.replay}")
     if a.json:
         Path(a.json).write_text(json.dumps(dict(a=a.a, b=a.b, **strip_replay(ev)), indent=1))
+
+
+def cmd_league(a):
+    """Round robin, 3 v 3 (or --n), every pair of fighters: win rate of the row against the column."""
+    dev = device()
+    names = a.names or ([u["name"] for u in all_units() if u["type"] == "fighter"] + ["base", *SCRIPTED])
+    actors = {nm: make_actor(nm, dev, "fighter")[0] for nm in names}
+    W = {}
+    for i, x in enumerate(names):
+        for y in names[i + 1:]:
+            ev = eval_fight([(actors[x], a.n)], [(actors[y], a.n)], dev, n_games=a.games, seed=a.seed)
+            W[x, y] = ev["win"] + 0.5 * ev["draw"]
+            W[y, x] = ev["loss"] + 0.5 * ev["draw"]
+    w = max(8, *(len(n) for n in names))
+    print(f"league, {a.n} v {a.n}, {a.games} fights per pair: score of the row against the column (win 1, draw 1/2)")
+    print(" " * (w + 2) + "".join(n[:w].rjust(w + 1) for n in names) + "    mean")
+    for x in names:
+        row = [W.get((x, y)) for y in names]
+        vals = [v for v in row if v is not None]
+        print(x.ljust(w + 2) + "".join(("-" if v is None else f"{v:.2f}").rjust(w + 1) for v in row)
+              + f"    {sum(vals) / len(vals):.2f}")
+    if a.json:
+        Path(a.json).write_text(json.dumps({f"{x} vs {y}": v for (x, y), v in W.items()}, indent=1))
 
 
 def cmd_viewer(a):
@@ -821,12 +854,19 @@ def main(argv=None):
     p.add_argument("--seed", type=int, default=HELD_OUT + 1)
     p.add_argument("--replay", default=None, help="write one game as an HTML replay")
     p.add_argument("--json", default=None, help="write the result as JSON")
+    p = sub.add_parser("league", help="round robin of fighters (saved units, base, scripted bots)")
+    p.add_argument("names", nargs="*")
+    p.add_argument("--n", type=int, default=3)
+    p.add_argument("--games", type=int, default=512)
+    p.add_argument("--seed", type=int, default=HELD_OUT + 2)
+    p.add_argument("--json", default=None)
     p = sub.add_parser("viewer", help="record gatherer units for the browser viewer (docs/gather.html)")
     p.add_argument("--maps", type=int, default=6)
     p.add_argument("--seed", type=int, default=778)
     a = ap.parse_args(argv)
     {"menu": cmd_menu, "base": cmd_base, "research": cmd_research, "units": cmd_units,
-     "inspect": cmd_inspect, "skirmish": cmd_skirmish, "viewer": cmd_viewer}[a.cmd](a)
+     "inspect": cmd_inspect, "skirmish": cmd_skirmish, "viewer": cmd_viewer,
+     "league": cmd_league}[a.cmd](a)
 
 
 if __name__ == "__main__":

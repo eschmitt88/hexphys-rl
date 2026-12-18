@@ -1,0 +1,44 @@
+{
+ "name": "base",
+ "type": "fighter",
+ "weights": {
+  "damage_dealt": 1.0,
+  "kills": 1.0,
+  "win": 1.0,
+  "damage_taken": -0.5
+ },
+ "source": "from scratch",
+ "minutes": 8.0,
+ "eval": {
+  "win": 1.0,
+  "draw": 0.0,
+  "loss": 0.0,
+  "turns": 16.5,
+  "hp_left_a": 19.8,
+  "hp_left_b": 0.2,
+  "groups": [
+   {
+    "damage_dealt": 11.73,
+    "damage_taken": 3.61,
+    "kills": 2.49,
+    "alive": 16.02,
+    "near_allies": 24.27,
+    "enemy_dist": 68.91,
+    "walked": 2.78,
+    "idle": 5.13,
+    "win": 0.86
+   },
+   {
+    "damage_dealt": 3.61,
+    "damage_taken": 11.73,
+    "kills": 0.19,
+    "alive": 11.67,
+    "near_allies": 7.52,
+    "enemy_dist": 57.76,
+    "walked": 9.15,
+    "idle": 2.04,
+    "win": 0.0
+   }
+  ]
+ }
+}

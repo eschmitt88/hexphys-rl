@@ -1,0 +1,25 @@
+{
+ "a": "hauler:2,farmer:2",
+ "b": null,
+ "groups": [
+  {
+   "delivered": 112.53,
+   "gathered": 115.14,
+   "walked": 171.56,
+   "idle": 0.02,
+   "depletion": 44.85,
+   "far_from_base": 70.56
+  },
+  {
+   "delivered": 23.98,
+   "gathered": 24.31,
+   "walked": 239.03,
+   "idle": 0.12,
+   "depletion": 2.62,
+   "far_from_base": 193.27
+  }
+ ],
+ "delivered_total": 273.0,
+ "stripped": 0.121,
+ "stock_left": 0.694
+}

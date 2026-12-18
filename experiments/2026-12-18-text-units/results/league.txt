@@ -1,0 +1,10 @@
+league, 3 v 3, 512 fights per pair: score of the row against the column (win 1, draw 1/2)
+                 anti_berserker         archer      berserker           base          dummy         rusher          kiter         turret    mean
+anti_berserker                -           0.50           0.84           0.52           0.50           1.00           0.88           0.50    0.68
+archer                     0.50              -           0.74           0.62           0.50           1.00           0.78           0.50    0.66
+berserker                  0.16           0.26              -           0.32           1.00           1.00           0.69           0.89    0.62
+base                       0.48           0.38           0.68              -           0.75           1.00           0.79           0.71    0.68
+dummy                      0.50           0.50           0.00           0.25              -           0.00           0.00           0.50    0.25
+rusher                     0.00           0.00           0.00           0.00           1.00              -           0.14           0.00    0.16
+kiter                      0.12           0.22           0.31           0.21           1.00           0.86              -           0.76    0.50
+turret                     0.50           0.50           0.11           0.29           0.50           1.00           0.24              -    0.45

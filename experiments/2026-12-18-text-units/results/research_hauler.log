@@ -1,0 +1,28 @@
+asking the LLM to turn "hauler: haul as many minerals back to base as fast as you can" into gatherer menu weights ...
+unit 'hauler' (gatherer): delivered +3, idle -1
+  why: 'As many minerals back to base' puts a strong positive weight on delivered, and 'as fast as you can' adds a penalty on idle turns so the unit keeps hauling without pause.
+  training house: 4 x hauler per random fertility-field world
+researching for 2.5 min (fine-tune of the gatherer base) ...
+  [    1s / 150s]    0.1M steps  reward/game   26.82  (delivered 89.41, gathered 92.42, walked 187.49, idle 0.04, depletion 36.73)
+  [   16s / 150s]    3.4M steps  reward/game   27.10  (delivered 90.37, gathered 93.47, walked 186.00, idle 0.18, depletion 37.53)
+  [   31s / 150s]    6.7M steps  reward/game   27.35  (delivered 91.17, gathered 94.25, walked 186.13, idle 0.06, depletion 37.54)
+  [   46s / 150s]   10.0M steps  reward/game   27.36  (delivered 91.19, gathered 94.08, walked 186.22, idle 0.02, depletion 37.36)
+  [   61s / 150s]   13.2M steps  reward/game   27.64  (delivered 92.14, gathered 95.25, walked 184.67, idle 0.04, depletion 38.63)
+  [   76s / 150s]   16.4M steps  reward/game   27.51  (delivered 91.71, gathered 94.72, walked 185.12, idle 0.12, depletion 38.12)
+  [   91s / 150s]   19.8M steps  reward/game   26.76  (delivered 89.21, gathered 92.13, walked 187.86, idle 0.04, depletion 36.58)
+  [  106s / 150s]   23.0M steps  reward/game   27.24  (delivered 90.81, gathered 93.87, walked 186.36, idle 0.12, depletion 37.34)
+  [  121s / 150s]   26.2M steps  reward/game   26.90  (delivered 89.68, gathered 92.52, walked 186.54, idle 0.03, depletion 37.68)
+  [  136s / 150s]   29.5M steps  reward/game   26.79  (delivered 89.30, gathered 92.37, walked 187.23, idle 0.01, depletion 37.17)
+
+done: hauler trained 151s, 32M agent-steps; reward/game ▂▇▅▅▂▃▅▃▁▄▄▅▂▃▄▂▃▅▃▄▂▃▂▃▃▂▃▄▆▄▄▂▄▄▂▃▂▄▅▃ 26.82 -> 26.77
+held-out maps: hauler vs the base it was tuned from (* = on its menu)
+  per unit per game        hauler          base
+  delivered               90.07*         89.35
+  gathered                 92.76         92.54
+  walked                  186.75        187.57
+  idle                     0.04*          0.07
+  depletion                37.27         36.48
+  far_from_base            92.61         92.59
+  hauler: team delivered 360.3, fertile hexes stripped 24%, minerals left 51%
+  base: team delivered 357.4, fertile hexes stripped 22%, minerals left 51%
+replay: /mnt/projects/research/hexphys-rl/experiments/2026-12-18-text-units/units/hauler/replay.html

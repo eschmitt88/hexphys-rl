@@ -1,0 +1,31 @@
+asking the LLM to turn "archer: keep your distance and shoot, never let an enemy get next to you" into fighter menu weights ...
+unit 'archer' (fighter): damage_dealt +1, enemy_dist +2, damage_taken -1.5
+  why: damage_dealt keeps it attacking, and a strong positive enemy_dist rewards staying far off, so shooting is its main way to hit. A negative damage_taken punishes letting enemies close in and melee it.
+  barracks: 3 x archer vs 3 x rusher (scripted)
+researching for 2.5 min (fine-tune of the fighter base) ...
+  [    1s / 150s]    0.1M steps  reward/game    7.44  (damage_dealt 11.68, damage_taken 3.59, kills 2.47, alive 16.32, near_allies 24.77)
+  [   17s / 150s]    1.7M steps  reward/game    8.32  (damage_dealt 11.71, damage_taken 3.28, kills 2.49, alive 17.98, near_allies 30.30)
+  [   33s / 150s]    3.2M steps  reward/game    9.10  (damage_dealt 11.57, damage_taken 2.88, kills 2.46, alive 18.75, near_allies 32.36)
+  [   48s / 150s]    4.8M steps  reward/game    8.93  (damage_dealt 11.73, damage_taken 2.92, kills 2.43, alive 18.27, near_allies 31.08)
+  [   64s / 150s]    6.4M steps  reward/game    9.95  (damage_dealt 11.52, damage_taken 2.60, kills 2.41, alive 20.10, near_allies 34.13)
+  [   80s / 150s]    8.0M steps  reward/game    9.59  (damage_dealt 11.62, damage_taken 2.48, kills 2.48, alive 19.44, near_allies 33.32)
+  [   95s / 150s]    9.4M steps  reward/game    9.50  (damage_dealt 11.54, damage_taken 2.59, kills 2.42, alive 19.33, near_allies 33.15)
+  [  111s / 150s]   11.0M steps  reward/game    9.48  (damage_dealt 11.63, damage_taken 2.43, kills 2.48, alive 18.72, near_allies 32.00)
+  [  126s / 150s]   12.5M steps  reward/game    9.31  (damage_dealt 11.71, damage_taken 2.75, kills 2.45, alive 18.77, near_allies 32.49)
+  [  141s / 150s]   14.0M steps  reward/game   10.11  (damage_dealt 11.49, damage_taken 2.40, kills 2.45, alive 20.21, near_allies 36.10)
+
+done: archer trained 152s, 15M agent-steps; reward/game ▁▁▁▂▃▄▄▅▅▄▅▅▅▅▆▆▆▆▅▆▆▆▇▅▅▆▇▅▆▇▅▆▆▅▆▆▆▇▅▆ 7.44 -> 9.88
+held-out fights vs rusher: archer vs the base it was tuned from (* = on its menu)
+  per unit per game        archer          base
+  damage_dealt            11.53*         11.78
+  damage_taken             2.58*          3.72
+  kills                     2.42          2.48
+  alive                    19.82         16.20
+  near_allies              34.75         24.45
+  enemy_dist              96.65*         70.47
+  walked                    2.55          2.84
+  idle                      9.79          5.24
+  win                       0.91          0.85
+  archer: win 100%  draw 0%  loss 0%  (fight lasts 20.1 turns; hp left 22.6 vs 1.2)
+  base: win 100%  draw 0%  loss 0%  (fight lasts 16.8 turns; hp left 19.5 vs 0.2)
+replay: /mnt/projects/research/hexphys-rl/experiments/2026-12-18-text-units/units/archer/replay.html

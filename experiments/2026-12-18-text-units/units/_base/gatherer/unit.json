@@ -1,0 +1,24 @@
+{
+ "name": "base",
+ "type": "gatherer",
+ "weights": {
+  "delivered": 1.0
+ },
+ "source": "warm start experiments/2026-12-02-gather-fertility-field/results/own_long/policy.pt",
+ "minutes": 3.0,
+ "eval": {
+  "groups": [
+   {
+    "delivered": 89.95,
+    "gathered": 92.7,
+    "walked": 187.34,
+    "idle": 0.1,
+    "depletion": 36.51,
+    "far_from_base": 92.26
+   }
+  ],
+  "delivered_total": 359.8,
+  "stripped": 0.221,
+  "stock_left": 0.513
+ }
+}

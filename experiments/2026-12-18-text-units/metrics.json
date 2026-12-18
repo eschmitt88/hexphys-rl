@@ -1,1 +1,762 @@
-{}
+{
+ "bases": {
+  "gatherer": {
+   "groups": [
+    {
+     "delivered": 89.95,
+     "gathered": 92.7,
+     "walked": 187.34,
+     "idle": 0.1,
+     "depletion": 36.51,
+     "far_from_base": 92.26
+    }
+   ],
+   "delivered_total": 359.8,
+   "stripped": 0.221,
+   "stock_left": 0.513
+  },
+  "fighter": {
+   "win": 1.0,
+   "draw": 0.0,
+   "loss": 0.0,
+   "turns": 16.5,
+   "hp_left_a": 19.8,
+   "hp_left_b": 0.2,
+   "groups": [
+    {
+     "damage_dealt": 11.73,
+     "damage_taken": 3.61,
+     "kills": 2.49,
+     "alive": 16.02,
+     "near_allies": 24.27,
+     "enemy_dist": 68.91,
+     "walked": 2.78,
+     "idle": 5.13,
+     "win": 0.86
+    },
+    {
+     "damage_dealt": 3.61,
+     "damage_taken": 11.73,
+     "kills": 0.19,
+     "alive": 11.67,
+     "near_allies": 7.52,
+     "enemy_dist": 57.76,
+     "walked": 9.15,
+     "idle": 2.04,
+     "win": 0.0
+    }
+   ]
+  }
+ },
+ "units": {
+  "anti_berserker": {
+   "type": "fighter",
+   "text": "beat the berserker",
+   "weights": {
+    "win": 3.0,
+    "kills": 1.5,
+    "damage_dealt": 1.0,
+    "damage_taken": -1.0
+   },
+   "explanation": "'Beat' means winning the fight, so win gets the most weight. Kills and damage_dealt bring the berserker down, and a stronger penalty on damage_taken helps the unit outlast an enemy that hits hard.",
+   "vs": "berserker",
+   "minutes": 2.5,
+   "trained_seconds": 151,
+   "agent_steps": 15138816,
+   "eval": {
+    "win": 0.824,
+    "draw": 0.039,
+    "loss": 0.137,
+    "turns": 23.1,
+    "hp_left_a": 7.6,
+    "hp_left_b": 0.7,
+    "groups": [
+     {
+      "damage_dealt": 10.2,
+      "damage_taken": 7.68,
+      "kills": 1.77,
+      "alive": 18.25,
+      "near_allies": 22.78,
+      "enemy_dist": 91.08,
+      "walked": 3.5,
+      "idle": 5.14,
+      "win": 0.42
+     },
+     {
+      "damage_dealt": 7.68,
+      "damage_taken": 10.2,
+      "kills": 1.01,
+      "alive": 16.26,
+      "near_allies": 16.68,
+      "enemy_dist": 87.34,
+      "walked": 7.46,
+      "idle": 2.07,
+      "win": 0.05
+     }
+    ]
+   },
+   "base_eval": {
+    "win": 0.619,
+    "draw": 0.074,
+    "loss": 0.307,
+    "turns": 23.4,
+    "hp_left_a": 5.4,
+    "hp_left_b": 1.8,
+    "groups": [
+     {
+      "damage_dealt": 9.71,
+      "damage_taken": 8.47,
+      "kills": 1.54,
+      "alive": 17.62,
+      "near_allies": 21.47,
+      "enemy_dist": 87.48,
+      "walked": 2.95,
+      "idle": 5.64,
+      "win": 0.31
+     },
+     {
+      "damage_dealt": 8.47,
+      "damage_taken": 9.71,
+      "kills": 1.24,
+      "alive": 16.8,
+      "near_allies": 17.95,
+      "enemy_dist": 86.69,
+      "walked": 7.05,
+      "idle": 2.16,
+      "win": 0.12
+     }
+    ]
+   }
+  },
+  "archer": {
+   "type": "fighter",
+   "text": "archer: keep your distance and shoot, never let an enemy get next to you",
+   "weights": {
+    "damage_dealt": 1.0,
+    "enemy_dist": 2.0,
+    "damage_taken": -1.5
+   },
+   "explanation": "damage_dealt keeps it attacking, and a strong positive enemy_dist rewards staying far off, so shooting is its main way to hit. A negative damage_taken punishes letting enemies close in and melee it.",
+   "vs": "rusher",
+   "minutes": 2.5,
+   "trained_seconds": 152,
+   "agent_steps": 15040512,
+   "eval": {
+    "win": 1.0,
+    "draw": 0.0,
+    "loss": 0.0,
+    "turns": 20.1,
+    "hp_left_a": 22.6,
+    "hp_left_b": 1.2,
+    "groups": [
+     {
+      "damage_dealt": 11.53,
+      "damage_taken": 2.58,
+      "kills": 2.42,
+      "alive": 19.82,
+      "near_allies": 34.75,
+      "enemy_dist": 96.65,
+      "walked": 2.55,
+      "idle": 9.79,
+      "win": 0.91
+     },
+     {
+      "damage_dealt": 2.58,
+      "damage_taken": 11.53,
+      "kills": 0.11,
+      "alive": 13.43,
+      "near_allies": 8.23,
+      "enemy_dist": 72.22,
+      "walked": 9.74,
+      "idle": 3.65,
+      "win": 0.0
+     }
+    ]
+   },
+   "base_eval": {
+    "win": 1.0,
+    "draw": 0.0,
+    "loss": 0.0,
+    "turns": 16.8,
+    "hp_left_a": 19.5,
+    "hp_left_b": 0.2,
+    "groups": [
+     {
+      "damage_dealt": 11.78,
+      "damage_taken": 3.72,
+      "kills": 2.48,
+      "alive": 16.2,
+      "near_allies": 24.45,
+      "enemy_dist": 70.47,
+      "walked": 2.84,
+      "idle": 5.24,
+      "win": 0.85
+     },
+     {
+      "damage_dealt": 3.72,
+      "damage_taken": 11.78,
+      "kills": 0.2,
+      "alive": 11.7,
+      "near_allies": 7.55,
+      "enemy_dist": 57.89,
+      "walked": 9.15,
+      "idle": 2.01,
+      "win": 0.0
+     }
+    ]
+   }
+  },
+  "berserker": {
+   "type": "fighter",
+   "text": "berserker: charge straight at the enemy and hit as hard as possible",
+   "weights": {
+    "damage_dealt": 3.0,
+    "kills": 1.0,
+    "win": 1.0,
+    "enemy_dist": -2.0,
+    "idle": -1.0
+   },
+   "explanation": "Hitting as hard as possible means a maximal damage_dealt weight. Charging straight in means a strong penalty on distance to the enemy and on idle turns. damage_taken has no penalty, so the unit pays no attention to defence.",
+   "vs": "rusher",
+   "minutes": 2.5,
+   "trained_seconds": 151,
+   "agent_steps": 15040512,
+   "eval": {
+    "win": 0.998,
+    "draw": 0.002,
+    "loss": 0.0,
+    "turns": 11.7,
+    "hp_left_a": 15.6,
+    "hp_left_b": 0.0,
+    "groups": [
+     {
+      "damage_dealt": 11.54,
+      "damage_taken": 5.1,
+      "kills": 2.18,
+      "alive": 10.92,
+      "near_allies": 12.5,
+      "enemy_dist": 34.51,
+      "walked": 2.98,
+      "idle": 0.81,
+      "win": 0.79
+     },
+     {
+      "damage_dealt": 5.1,
+      "damage_taken": 11.54,
+      "kills": 0.29,
+      "alive": 7.97,
+      "near_allies": 5.08,
+      "enemy_dist": 28.07,
+      "walked": 5.86,
+      "idle": 0.87,
+      "win": 0.0
+     }
+    ]
+   },
+   "base_eval": {
+    "win": 1.0,
+    "draw": 0.0,
+    "loss": 0.0,
+    "turns": 16.5,
+    "hp_left_a": 19.9,
+    "hp_left_b": 0.1,
+    "groups": [
+     {
+      "damage_dealt": 11.74,
+      "damage_taken": 3.57,
+      "kills": 2.5,
+      "alive": 15.93,
+      "near_allies": 23.95,
+      "enemy_dist": 67.53,
+      "walked": 2.8,
+      "idle": 5.01,
+      "win": 0.86
+     },
+     {
+      "damage_dealt": 3.57,
+      "damage_taken": 11.74,
+      "kills": 0.2,
+      "alive": 11.62,
+      "near_allies": 7.6,
+      "enemy_dist": 56.75,
+      "walked": 9.16,
+      "idle": 1.96,
+      "win": 0.0
+     }
+    ]
+   }
+  },
+  "farmer": {
+   "type": "gatherer",
+   "text": "careful farmer: harvest steadily but never strip a hex bare, so the land keeps regrowing",
+   "weights": {
+    "delivered": 1.0,
+    "depletion": -2.5,
+    "idle": -0.5
+   },
+   "explanation": "Delivering keeps the unit harvesting, a strong depletion penalty keeps it from stripping hexes bare so they regrow, and a small idle penalty keeps the harvest steady.",
+   "vs": null,
+   "minutes": 2.5,
+   "trained_seconds": 151,
+   "agent_steps": 32997376,
+   "eval": {
+    "groups": [
+     {
+      "delivered": 21.84,
+      "gathered": 21.97,
+      "walked": 239.52,
+      "idle": 0.01,
+      "depletion": 2.6,
+      "far_from_base": 176.37
+     }
+    ],
+    "delivered_total": 87.4,
+    "stripped": 0.0,
+    "stock_left": 0.975
+   },
+   "base_eval": {
+    "groups": [
+     {
+      "delivered": 89.58,
+      "gathered": 92.44,
+      "walked": 187.57,
+      "idle": 0.08,
+      "depletion": 36.39,
+      "far_from_base": 92.43
+     }
+    ],
+    "delivered_total": 358.3,
+    "stripped": 0.214,
+    "stock_left": 0.516
+   }
+  },
+  "hauler": {
+   "type": "gatherer",
+   "text": "hauler: haul as many minerals back to base as fast as you can",
+   "weights": {
+    "delivered": 3.0,
+    "idle": -1.0
+   },
+   "explanation": "'As many minerals back to base' puts a strong positive weight on delivered, and 'as fast as you can' adds a penalty on idle turns so the unit keeps hauling without pause.",
+   "vs": null,
+   "minutes": 2.5,
+   "trained_seconds": 151,
+   "agent_steps": 32407552,
+   "eval": {
+    "groups": [
+     {
+      "delivered": 90.07,
+      "gathered": 92.76,
+      "walked": 186.75,
+      "idle": 0.04,
+      "depletion": 37.27,
+      "far_from_base": 92.61
+     }
+    ],
+    "delivered_total": 360.3,
+    "stripped": 0.238,
+    "stock_left": 0.508
+   },
+   "base_eval": {
+    "groups": [
+     {
+      "delivered": 89.35,
+      "gathered": 92.54,
+      "walked": 187.57,
+      "idle": 0.07,
+      "depletion": 36.48,
+      "far_from_base": 92.59
+     }
+    ],
+    "delivered_total": 357.4,
+    "stripped": 0.22,
+    "stock_left": 0.514
+   }
+  },
+  "scout": {
+   "type": "gatherer",
+   "text": "scout that roams as far from base as it can",
+   "weights": {
+    "far_from_base": 3.0,
+    "walked": 1.0
+   },
+   "explanation": "A strong reward for distance from base makes it push as far out as it can, and a smaller reward for hexes walked keeps it roaming. Delivery is left out because the text describes a scout, not a gatherer doing its job.",
+   "vs": null,
+   "minutes": 2.5,
+   "trained_seconds": 151,
+   "agent_steps": 32800768,
+   "eval": {
+    "groups": [
+     {
+      "delivered": 0.0,
+      "gathered": 1.58,
+      "walked": 249.49,
+      "idle": 5.71,
+      "depletion": 0.32,
+      "far_from_base": 318.73
+     }
+    ],
+    "delivered_total": 0.0,
+    "stripped": 0.0,
+    "stock_left": 0.998
+   },
+   "base_eval": {
+    "groups": [
+     {
+      "delivered": 89.89,
+      "gathered": 92.74,
+      "walked": 187.59,
+      "idle": 0.07,
+      "depletion": 36.22,
+      "far_from_base": 92.38
+     }
+    ],
+    "delivered_total": 359.6,
+    "stripped": 0.219,
+    "stock_left": 0.514
+   }
+  }
+ },
+ "skirmishes": {
+  "skirmish_1": {
+   "a": "berserker:2,archer:2",
+   "b": "anti_berserker:2,kiter:2",
+   "win": 0.377,
+   "draw": 0.441,
+   "loss": 0.182,
+   "turns": 47.9,
+   "hp_left_a": 19.2,
+   "hp_left_b": 18.8,
+   "groups": [
+    {
+     "damage_dealt": 10.09,
+     "damage_taken": 10.23,
+     "kills": 1.19,
+     "alive": 15.13,
+     "near_allies": 8.32,
+     "enemy_dist": 69.16,
+     "walked": 4.76,
+     "idle": 1.27,
+     "win": 0.0,
+     "(melee hits)": 0.0,
+     "(shots hit)": 10.09
+    },
+    {
+     "damage_dealt": 0.71,
+     "damage_taken": 0.39,
+     "kills": 0.23,
+     "alive": 47.71,
+     "near_allies": 47.65,
+     "enemy_dist": 491.11,
+     "walked": 3.53,
+     "idle": 43.47,
+     "win": 0.38,
+     "(melee hits)": 0.0,
+     "(shots hit)": 0.71
+    },
+    {
+     "damage_dealt": 1.45,
+     "damage_taken": 0.67,
+     "kills": 0.63,
+     "alive": 47.58,
+     "near_allies": 46.44,
+     "enemy_dist": 475.56,
+     "walked": 9.14,
+     "idle": 37.01,
+     "win": 0.18,
+     "(melee hits)": 0.0,
+     "(shots hit)": 1.45
+    },
+    {
+     "damage_dealt": 9.17,
+     "damage_taken": 10.13,
+     "kills": 0.85,
+     "alive": 13.78,
+     "near_allies": 6.33,
+     "enemy_dist": 62.6,
+     "walked": 4.31,
+     "idle": 1.29,
+     "win": 0.01,
+     "(melee hits)": 0.0,
+     "(shots hit)": 9.17
+    }
+   ]
+  },
+  "skirmish_2": {
+   "a": "berserker:2,archer:2",
+   "b": "rusher:2,turret:2",
+   "win": 0.98,
+   "draw": 0.018,
+   "loss": 0.002,
+   "turns": 47.4,
+   "hp_left_a": 20.1,
+   "hp_left_b": 10.2,
+   "groups": [
+    {
+     "damage_dealt": 15.51,
+     "damage_taken": 10.22,
+     "kills": 1.95,
+     "alive": 18.12,
+     "near_allies": 10.86,
+     "enemy_dist": 75.72,
+     "walked": 5.86,
+     "idle": 1.85,
+     "win": 0.02,
+     "(melee hits)": 2.06,
+     "(shots hit)": 9.34
+    },
+    {
+     "damage_dealt": 0.88,
+     "damage_taken": 0.02,
+     "kills": 0.41,
+     "alive": 47.34,
+     "near_allies": 47.64,
+     "enemy_dist": 461.11,
+     "walked": 3.5,
+     "idle": 42.97,
+     "win": 0.98,
+     "(melee hits)": 0.01,
+     "(shots hit)": 0.87
+    },
+    {
+     "damage_dealt": 5.16,
+     "damage_taken": 11.45,
+     "kills": 0.25,
+     "alive": 8.27,
+     "near_allies": 4.82,
+     "enemy_dist": 30.63,
+     "walked": 6.23,
+     "idle": 0.77,
+     "win": 0.0,
+     "(melee hits)": 1.45,
+     "(shots hit)": 0.82
+    },
+    {
+     "damage_dealt": 5.08,
+     "damage_taken": 4.94,
+     "kills": 0.92,
+     "alive": 40.65,
+     "near_allies": 13.16,
+     "enemy_dist": 332.48,
+     "walked": 1.1,
+     "idle": 34.76,
+     "win": 0.0,
+     "(melee hits)": 0.0,
+     "(shots hit)": 5.08
+    }
+   ]
+  },
+  "skirmish_3": {
+   "a": "anti_berserker:3",
+   "b": "archer:3",
+   "win": 0.0,
+   "draw": 1.0,
+   "loss": 0.0,
+   "turns": 48.0,
+   "hp_left_a": 30.0,
+   "hp_left_b": 30.0,
+   "groups": [
+    {
+     "damage_dealt": 0.0,
+     "damage_taken": 0.0,
+     "kills": 0.0,
+     "alive": 48.0,
+     "near_allies": 86.73,
+     "enemy_dist": 553.33,
+     "walked": 6.63,
+     "idle": 41.37,
+     "win": 0.0,
+     "(melee hits)": 0.0,
+     "(shots hit)": 0.0
+    },
+    {
+     "damage_dealt": 0.0,
+     "damage_taken": 0.0,
+     "kills": 0.0,
+     "alive": 48.0,
+     "near_allies": 91.11,
+     "enemy_dist": 559.16,
+     "walked": 3.15,
+     "idle": 44.85,
+     "win": 0.0,
+     "(melee hits)": 0.0,
+     "(shots hit)": 0.0
+    }
+   ]
+  },
+  "skirmish_4": {
+   "a": "berserker:3,archer:2",
+   "b": "anti_berserker:4,dummy:1",
+   "win": 0.35,
+   "draw": 0.047,
+   "loss": 0.604,
+   "turns": 47.9,
+   "hp_left_a": 20.0,
+   "hp_left_b": 22.7,
+   "groups": [
+    {
+     "damage_dealt": 9.31,
+     "damage_taken": 10.7,
+     "kills": 1.24,
+     "alive": 18.5,
+     "near_allies": 19.76,
+     "enemy_dist": 95.95,
+     "walked": 7.54,
+     "idle": 2.65,
+     "win": 0.0,
+     "(melee hits)": 0.0,
+     "(shots hit)": 9.31
+    },
+    {
+     "damage_dealt": 0.05,
+     "damage_taken": 0.04,
+     "kills": 0.01,
+     "alive": 47.89,
+     "near_allies": 48.75,
+     "enemy_dist": 545.46,
+     "walked": 3.65,
+     "idle": 44.19,
+     "win": 0.35,
+     "(melee hits)": 0.0,
+     "(shots hit)": 0.05
+    },
+    {
+     "damage_dealt": 8.04,
+     "damage_taken": 5.08,
+     "kills": 1.74,
+     "alive": 37.73,
+     "near_allies": 74.94,
+     "enemy_dist": 307.7,
+     "walked": 4.47,
+     "idle": 25.56,
+     "win": 0.47,
+     "(melee hits)": 0.0,
+     "(shots hit)": 8.04
+    },
+    {
+     "damage_dealt": 0.0,
+     "damage_taken": 7.73,
+     "kills": 0.0,
+     "alive": 22.78,
+     "near_allies": 32.05,
+     "enemy_dist": 163.99,
+     "walked": 0.0,
+     "idle": 23.51,
+     "win": 0.24,
+     "(melee hits)": 0.0,
+     "(shots hit)": 0.0
+    }
+   ]
+  }
+ },
+ "field_tests": {
+  "field_1": {
+   "a": "hauler:2,farmer:2",
+   "b": null,
+   "groups": [
+    {
+     "delivered": 112.53,
+     "gathered": 115.14,
+     "walked": 171.56,
+     "idle": 0.02,
+     "depletion": 44.85,
+     "far_from_base": 70.56
+    },
+    {
+     "delivered": 23.98,
+     "gathered": 24.31,
+     "walked": 239.03,
+     "idle": 0.12,
+     "depletion": 2.62,
+     "far_from_base": 193.27
+    }
+   ],
+   "delivered_total": 273.0,
+   "stripped": 0.121,
+   "stock_left": 0.694
+  },
+  "field_2": {
+   "a": "hauler:2,scout:2",
+   "b": null,
+   "groups": [
+    {
+     "delivered": 113.57,
+     "gathered": 116.51,
+     "walked": 170.77,
+     "idle": 0.0,
+     "depletion": 44.32,
+     "far_from_base": 69.72
+    },
+    {
+     "delivered": 0.0,
+     "gathered": 2.14,
+     "walked": 249.88,
+     "idle": 5.04,
+     "depletion": 0.4,
+     "far_from_base": 324.94
+    }
+   ],
+   "delivered_total": 227.1,
+   "stripped": 0.117,
+   "stock_left": 0.711
+  }
+ },
+ "league_3v3": {
+  "anti_berserker vs archer": 0.5,
+  "archer vs anti_berserker": 0.5,
+  "anti_berserker vs berserker": 0.843,
+  "berserker vs anti_berserker": 0.157,
+  "anti_berserker vs base": 0.5195000000000001,
+  "base vs anti_berserker": 0.48050000000000004,
+  "anti_berserker vs dummy": 0.5,
+  "dummy vs anti_berserker": 0.5,
+  "anti_berserker vs rusher": 0.999,
+  "rusher vs anti_berserker": 0.001,
+  "anti_berserker vs kiter": 0.8785,
+  "kiter vs anti_berserker": 0.1205,
+  "anti_berserker vs turret": 0.501,
+  "turret vs anti_berserker": 0.499,
+  "archer vs berserker": 0.7354999999999999,
+  "berserker vs archer": 0.2645,
+  "archer vs base": 0.621,
+  "base vs archer": 0.379,
+  "archer vs dummy": 0.5,
+  "dummy vs archer": 0.5,
+  "archer vs rusher": 1.0,
+  "rusher vs archer": 0.0,
+  "archer vs kiter": 0.7775,
+  "kiter vs archer": 0.22249999999999998,
+  "archer vs turret": 0.5,
+  "turret vs archer": 0.5,
+  "berserker vs base": 0.31999999999999995,
+  "base vs berserker": 0.679,
+  "berserker vs dummy": 1.0,
+  "dummy vs berserker": 0.0,
+  "berserker vs rusher": 1.0,
+  "rusher vs berserker": 0.0,
+  "berserker vs kiter": 0.6900000000000001,
+  "kiter vs berserker": 0.311,
+  "berserker vs turret": 0.8865,
+  "turret vs berserker": 0.11349999999999999,
+  "base vs dummy": 0.748,
+  "dummy vs base": 0.252,
+  "base vs rusher": 1.0,
+  "rusher vs base": 0.0,
+  "base vs kiter": 0.7875,
+  "kiter vs base": 0.21250000000000002,
+  "base vs turret": 0.7070000000000001,
+  "turret vs base": 0.29300000000000004,
+  "dummy vs rusher": 0.001,
+  "rusher vs dummy": 0.999,
+  "dummy vs kiter": 0.001,
+  "kiter vs dummy": 0.999,
+  "dummy vs turret": 0.498,
+  "turret vs dummy": 0.502,
+  "rusher vs kiter": 0.14100000000000001,
+  "kiter vs rusher": 0.86,
+  "rusher vs turret": 0.002,
+  "turret vs rusher": 0.998,
+  "kiter vs turret": 0.76,
+  "turret vs kiter": 0.24
+ }
+}

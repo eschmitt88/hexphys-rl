@@ -1,0 +1,31 @@
+asking the LLM to turn "berserker: charge straight at the enemy and hit as hard as possible" into fighter menu weights ...
+unit 'berserker' (fighter): damage_dealt +3, kills +1, win +1, enemy_dist -2, idle -1
+  why: Hitting as hard as possible means a maximal damage_dealt weight. Charging straight in means a strong penalty on distance to the enemy and on idle turns. damage_taken has no penalty, so the unit pays no attention to defence.
+  barracks: 3 x berserker vs 3 x rusher (scripted)
+researching for 2.5 min (fine-tune of the fighter base) ...
+  [    1s / 150s]    0.1M steps  reward/game   24.60  (damage_dealt 11.78, damage_taken 3.61, kills 2.48, alive 16.23, near_allies 24.97)
+  [   17s / 150s]    1.7M steps  reward/game   24.96  (damage_dealt 11.64, damage_taken 4.24, kills 2.37, alive 14.29, near_allies 21.56)
+  [   33s / 150s]    3.2M steps  reward/game   25.18  (damage_dealt 11.62, damage_taken 4.73, kills 2.30, alive 13.18, near_allies 18.29)
+  [   49s / 150s]    4.8M steps  reward/game   25.63  (damage_dealt 11.66, damage_taken 5.03, kills 2.27, alive 11.99, near_allies 15.29)
+  [   65s / 150s]    6.4M steps  reward/game   25.34  (damage_dealt 11.50, damage_taken 5.12, kills 2.21, alive 11.65, near_allies 14.24)
+  [   80s / 150s]    8.0M steps  reward/game   25.68  (damage_dealt 11.61, damage_taken 5.04, kills 2.20, alive 11.18, near_allies 13.84)
+  [   96s / 150s]    9.6M steps  reward/game   25.39  (damage_dealt 11.53, damage_taken 5.17, kills 2.16, alive 11.20, near_allies 12.65)
+  [  111s / 150s]   11.1M steps  reward/game   25.71  (damage_dealt 11.61, damage_taken 4.99, kills 2.21, alive 11.28, near_allies 13.45)
+  [  127s / 150s]   12.7M steps  reward/game   25.49  (damage_dealt 11.57, damage_taken 5.20, kills 2.15, alive 11.00, near_allies 12.34)
+  [  143s / 150s]   14.3M steps  reward/game   25.70  (damage_dealt 11.60, damage_taken 5.10, kills 2.18, alive 10.92, near_allies 12.86)
+
+done: berserker trained 151s, 15M agent-steps; reward/game ▃▁▄▄▅▅▆▇▆▇▆▇▆▇▇▆▇▆▇▇▆▇▇▇▇▇▇▆▇▇▇▇▇▇▆▆▇▇▇▇ 24.60 -> 25.60
+held-out fights vs rusher: berserker vs the base it was tuned from (* = on its menu)
+  per unit per game     berserker          base
+  damage_dealt            11.54*         11.74
+  damage_taken              5.10          3.57
+  kills                    2.18*          2.50
+  alive                    10.92         15.93
+  near_allies              12.50         23.95
+  enemy_dist              34.51*         67.53
+  walked                    2.98          2.80
+  idle                     0.81*          5.01
+  win                      0.79*          0.86
+  berserker: win 100%  draw 0%  loss 0%  (fight lasts 11.7 turns; hp left 15.6 vs 0.0)
+  base: win 100%  draw 0%  loss 0%  (fight lasts 16.5 turns; hp left 19.9 vs 0.1)
+replay: /mnt/projects/research/hexphys-rl/experiments/2026-12-18-text-units/units/berserker/replay.html

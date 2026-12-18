@@ -1,0 +1,250 @@
+"""Drills: the training games of the barracks. The objective decides the drill.
+
+GUARD drill   the player's base (or a variant of it), 3 learners with a guard order on a random
+              area (centre on a building or near the hall, radius 0-4), 2-4 attackers coming from
+              the far side with an attack order on the hall. Ends when the attackers are dead, the
+              base is gone, or after T turns. Held = no building destroyed.
+              Objective (per learner, shared): -sum(priority * value * share of hp lost) over own
+              buildings each turn, +2 at the end if held.
+ATTACK drill  a defended target in the east: the enemy camp, or the player's own base turned into
+              a target (so attackers know bases too), or variants of them. 3 learners with an attack
+              order on an area around a target building (radius 2-4), 2-3 defenders with a guard
+              order on it. Ends on capture (no enemy building or unit left in the area and a
+              learner standing in it), when the learners are dead, or after T turns.
+              Objective: +sum(priority * value * share of hp lost) over enemy buildings, +5 on capture.
+Layouts: a pool mixing exact copies of the given world (1/3), tweaked copies (1/3: a building
+missing or moved, walls moved, trees thinned, rocks added) and fully random layouts (1/3); each
+reflected at random so units learn both directions.
+Opponents: a list of actors (scripted bots or saved units), one drawn per drill.
+"""
+from __future__ import annotations
+
+import random
+
+import torch
+
+from ..env import hex_dist
+from .bots import PLANS, finish, scripted
+from .env import ATTACK, BNAME, BKIND, COUNTS, GROUND, GUARD, WARRIOR, Fort, FortConfig
+from .world import as_target, random_base, reflect, split, tensorize, tweak
+
+VARIANTS = ("exact", "tweaked", "random")
+
+
+class Scripted:
+    def __init__(self, kind):
+        self.kind, self.name = kind, kind
+
+    def act(self, env, obs, sl):
+        return scripted(env, self.kind, sl)
+
+
+class NetActor:
+    def __init__(self, net, name="net", greedy=False):
+        self.net, self.name, self.greedy = net, name, greedy
+
+    @torch.no_grad()
+    def act(self, env, obs, sl):
+        logits, _ = self.net(obs[:, sl])
+        if self.greedy:
+            return logits.argmax(-1)
+        return torch.distributions.Categorical(logits=logits).sample()
+
+
+def layout_pool(objective, world, n, seed):
+    rng = random.Random(seed)
+    lays, var = [], []
+    T, H, G, U = BNAME["tent"], BNAME["hall"], BNAME["granary"], BNAME["hut"]
+    base = split(world, 0)
+    camp = split(world, 1)
+    for i in range(n):
+        v = i % 3
+        if objective == "guard":
+            lay = base if v == 0 else tweak(base, rng, 0) if v == 1 else random_base(rng, 0)
+        else:
+            src = camp if (rng.random() < 0.5 and camp["buildings"]) else as_target(base)
+            if v == 0:
+                lay = src
+            elif v == 1:
+                lay = tweak(src, rng, 1)
+            else:
+                kinds = [T, T, T] if rng.random() < 0.5 else [H, G, U, U]
+                lay = reflect(random_base(rng, 1, kinds))
+        if rng.random() < 0.5:
+            lay = reflect(lay)
+        lays.append(lay)
+        var.append(v)
+    return lays, var
+
+
+def _pick(score, mask, k):
+    s = torch.where(mask, score, torch.full_like(score, -1e9))
+    v, i = s.topk(k, -1)
+    return i, v > -1e8
+
+
+class Drill:
+    kind = "fighter"
+
+    def __init__(self, objective, B, dev, world, opponents, prio=None, n_learn=3, n_opp=4, T=64,
+                 pool=768, seed=0):
+        assert objective in ("guard", "attack")
+        self.objective, self.B, self.L, self.T, self.dev = objective, B, n_learn, T, torch.device(dev)
+        self.n_opp = n_opp
+        self.env = Fort(FortConfig(n_units=n_learn + n_opp), B, dev)
+        self.obs_dim = self.env.obs_dim
+        lays, var = layout_pool(objective, world, pool, seed)
+        self.pool = {k: v.to(self.dev) for k, v in tensorize(lays, self.env).items()}
+        self.variant_pool = torch.tensor(var, device=self.dev)
+        self.opps = opponents
+        pk = torch.ones(1 + len(BKIND), device=self.dev)
+        for name, p in (prio or {}).items():
+            pk[BNAME[name]] = float(p)
+        self.pk = pk
+
+    @property
+    def t(self):
+        return self.env.t
+
+    def reset(self, seed):
+        env, B, L, dev = self.env, self.B, self.L, self.dev
+        g = torch.Generator(device="cpu").manual_seed(seed)
+        rnd = lambda *s: torch.rand(*s, generator=g).to(dev)
+        P = self.variant_pool.shape[0]
+        idx = torch.randint(P, (B,), generator=g).to(dev)
+        st = {k: v[idx] for k, v in self.pool.items()}
+        self.variant = self.variant_pool[idx]
+        n, U = env.n, env.U
+        bcell = torch.zeros(B, n, dtype=torch.bool, device=dev).scatter_(1, st["bpos"], st["bkind"] > 0)
+        pas = env.valid[None] & (st["terrain"] == GROUND) & ~bcell
+        cq, cr = env.cq, env.cr
+        dist_to = lambda c: hex_dist(cq[None] - cq[c][:, None], cr[None] - cr[c][:, None])  # c [B] -> [B, n]
+        upos = torch.zeros(B, U, dtype=torch.long, device=dev)
+        ualive = torch.zeros(B, U, dtype=torch.bool, device=dev)
+        overb = torch.zeros(B, U, dtype=torch.long, device=dev)
+        ocell = torch.zeros(B, U, dtype=torch.long, device=dev)
+        orad = torch.zeros(B, U, dtype=torch.long, device=dev)
+        bk = st["bkind"]
+        if self.objective == "guard":
+            hall = st["bpos"].gather(1, ((bk == BNAME["hall"]) & (st["bteam"] == 0)).float().argmax(1, keepdim=True)).squeeze(1)
+            onb = st["bpos"].gather(1, torch.where((bk > 0) & (st["bteam"] == 0), rnd(B, bk.shape[1]), -1.0).argmax(1, keepdim=True)).squeeze(1)
+            near = env.valid[None] & (dist_to(hall) <= 3)
+            rc = _pick(rnd(B, n), near, 1)[0].squeeze(1)
+            centre = torch.where(rnd(B) < 0.6, onb, rc)
+            rad = torch.randint(0, 5, (B,), generator=g).to(dev)
+            dc = dist_to(centre)
+            li, lok = _pick(rnd(B, n) + 2.0 * (dc <= 2) + 1.0 * (dc <= 5), pas, L)
+            dh = dist_to(hall)
+            oi, ook = _pick(rnd(B, n) + 2.0 * (dh >= 9) + dh / 20.0, pas, self.n_opp)
+            k_opp = torch.randint(2, self.n_opp + 1, (B,), generator=g).to(dev)
+            upos[:, :L], upos[:, L:] = li, oi
+            ualive[:, :L] = lok
+            ualive[:, L:] = ook & (torch.arange(self.n_opp, device=dev)[None] < k_opp[:, None])
+            overb[:, :L], ocell[:, :L], orad[:, :L] = GUARD, centre[:, None], rad[:, None]
+            overb[:, L:], ocell[:, L:], orad[:, L:] = ATTACK, hall[:, None], 4
+        else:
+            tb = st["bpos"].gather(1, torch.where((bk > 0) & (st["bteam"] == 1), rnd(B, bk.shape[1]), -1.0).argmax(1, keepdim=True)).squeeze(1)
+            jit = _pick(rnd(B, n), env.valid[None] & (dist_to(tb) <= 1), 1)[0].squeeze(1)
+            centre = torch.where(rnd(B) < 0.5, tb, jit)
+            rad = torch.randint(2, 5, (B,), generator=g).to(dev)
+            dc = dist_to(centre)
+            li, lok = _pick(rnd(B, n) + 2.0 * (dc >= 9) + dc / 20.0, pas, L)
+            oi, ook = _pick(rnd(B, n) + 2.0 * (dc <= 2), pas, self.n_opp)
+            k_opp = torch.randint(2, min(3, self.n_opp) + 1, (B,), generator=g).to(dev)
+            upos[:, :L], upos[:, L:] = li, oi
+            ualive[:, :L] = lok
+            ualive[:, L:] = ook & (torch.arange(self.n_opp, device=dev)[None] < k_opp[:, None])
+            overb[:, :L], ocell[:, :L], orad[:, :L] = ATTACK, centre[:, None], rad[:, None]
+            drad = torch.randint(2, 4, (B,), generator=g).to(dev)
+            overb[:, L:], ocell[:, L:], orad[:, L:] = GUARD, centre[:, None], drad[:, None]
+        uteam = torch.zeros(B, U, dtype=torch.long, device=dev)
+        uteam[:, L:] = 1
+        st.update(upos=upos, ualive=ualive, uteam=uteam, ukind=torch.full((B, U), WARRIOR, device=dev),
+                  overb=overb, ocell=ocell, orad=orad)
+        env.load(st)
+        self.over = torch.zeros(B, dtype=torch.bool, device=dev)
+        self.success = torch.zeros(B, dtype=torch.bool, device=dev)
+        self.end_t = torch.full((B,), self.T, dtype=torch.long, device=dev)
+        self.pick = torch.randint(len(self.opps), (B,), generator=g).to(dev)
+        self.b0 = (env.bkind > 0)
+        self.u0 = env.ualive.clone()
+        self._obs = env.obs()
+        return self._obs[:, :L].contiguous()
+
+    def _opp_actions(self, sl):
+        """One drawn opponent per drill. Scripted opponents share one plan (selected per drill) and one
+        walking field; saved units act from their policy."""
+        B = self.B
+        scr = [(i, o) for i, o in enumerate(self.opps) if isinstance(o, Scripted)]
+        out = torch.zeros(B, sl.stop - sl.start, dtype=torch.long, device=self.dev)
+        if scr:
+            plans = [PLANS[o.kind](self.env) for _, o in scr]
+            p = plans[0]
+            for (i, _), q in zip(scr[1:], plans[1:]):
+                m = (self.pick == i)[:, None]
+                p = {k: torch.where(m, q[k], p[k]) for k in p}
+            out = finish(self.env, p, sl)
+        for i, o in enumerate(self.opps):
+            if not isinstance(o, Scripted):
+                out = torch.where((self.pick == i)[:, None], o.act(self.env, self._obs, sl), out)
+        return out
+
+    def captured(self):
+        env, L = self.env, self.L
+        c, r = env.ocell[:, 0], env.orad[:, 0]
+        db = hex_dist(env.cq[env.bpos] - env.cq[c][:, None], env.cr[env.bpos] - env.cr[c][:, None]) <= r[:, None]
+        du = hex_dist(env.cq[env.upos] - env.cq[c][:, None], env.cr[env.upos] - env.cr[c][:, None]) <= r[:, None]
+        b_left = (env.balive() & (env.bteam == 1) & db).any(1)
+        u_left = (env.ualive[:, L:] & du[:, L:]).any(1)
+        mine = (env.ualive[:, :L] & du[:, :L]).any(1)
+        return ~b_left & ~u_left & mine
+
+    def step(self, a, opp_actions=None):
+        env, B, L = self.env, self.B, self.L
+        full = torch.zeros(B, env.U, dtype=torch.long, device=self.dev)
+        full[:, :L] = a
+        full[:, L:] = self._opp_actions(slice(L, env.U)) if opp_actions is None else opp_actions
+        counts, bdmg, active = env.step(full)
+        pk = self.pk[env.bkind]
+        own0 = self.b0 & (env.bteam == 0)
+        own1 = self.b0 & (env.bteam == 1)
+        destroyed0 = (own0 & (env.bhp <= 0)).any(1)
+        tlim = torch.tensor(env.t >= self.T, device=self.dev)
+        if self.objective == "guard":
+            obj = -(pk * env.bval * bdmg * own0).sum(1)
+            opp_dead = ~env.ualive[:, L:].any(1)
+            gone = ~(own0 & env.balive()).any(1)
+            ending = ~self.over & (opp_dead | gone | tlim)
+            succ = ~destroyed0
+            obj = obj + ending.float() * succ.float() * 2.0
+        else:
+            obj = (pk * env.bval * bdmg * own1).sum(1)
+            cap = self.captured()
+            ending = ~self.over & (cap | ~env.ualive[:, :L].any(1) | tlim)
+            succ = cap
+            obj = obj + ending.float() * cap.float() * 5.0
+        self.success = torch.where(ending, succ, self.success)
+        self.end_t = torch.where(ending, torch.full_like(self.end_t, env.t), self.end_t)
+        self.over = self.over | ending
+        env.frozen = self.over
+        self._obs = env.obs()
+        c = torch.cat([counts[:, :L], obj[:, None, None].expand(B, L, 1)], -1) * active[:, :L, None].float()
+        done = active[:, :L] & (env.died[:, :L] | self.over[:, None])
+        return self._obs[:, :L].contiguous(), c, active[:, :L].contiguous(), done
+
+    def outcome(self):
+        env, L = self.env, self.L
+        own0 = self.b0 & (env.bteam == 0)
+        own1 = self.b0 & (env.bteam == 1)
+        return dict(
+            success=self.success.float(),
+            value_lost=(env.bval * own0 * (env.bhp <= 0)).sum(1),
+            value_razed=(env.bval * own1 * (env.bhp <= 0)).sum(1),
+            end_t=self.end_t.float(),
+            learners_lost=(self.u0 & ~env.ualive)[:, :L].float().sum(1),
+            opp_killed=(self.u0 & ~env.ualive)[:, L:].float().sum(1),
+            variant=self.variant,
+        )
+
+
+DRILL_COUNTS = COUNTS + ["objective"]

@@ -1,0 +1,243 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Fort: train your warriors</title>
+<style>
+:root{--bg:#1d2321;--panel:#262e2b;--ink:#e8ece9;--dim:#9aa7a1;--acc:#f2c14e;--me:#4a8fe7;--foe:#e5534b}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.35 system-ui,sans-serif;display:flex;height:100vh;overflow:hidden}
+#left{flex:1;position:relative;min-width:0} canvas{display:block;width:100%;height:100%;cursor:crosshair}
+#hud{position:absolute;left:10px;top:8px;display:flex;gap:14px;align-items:center;background:#0008;padding:6px 10px;border-radius:6px}
+#hud b{color:var(--acc)} #mode{position:absolute;left:10px;bottom:10px;background:#0009;padding:6px 10px;border-radius:6px;max-width:70%}
+#side{width:390px;background:var(--panel);overflow-y:auto;padding:10px 12px;border-left:1px solid #000}
+h3{margin:12px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
+button{background:#3a4541;color:var(--ink);border:1px solid #556;border-radius:4px;padding:4px 8px;cursor:pointer;font-size:12px}
+button:hover{background:#4a5853} button.on{background:var(--acc);color:#222} button:disabled{opacity:.45;cursor:default}
+select,input,textarea{background:#1b201e;color:var(--ink);border:1px solid #556;border-radius:4px;padding:4px;font:inherit}
+textarea{width:100%;height:52px;resize:vertical} .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}
+.small{color:var(--dim);font-size:11.5px} .card{background:#1f2624;border:1px solid #3a4541;border-radius:6px;padding:7px;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:11.5px} td,th{padding:1px 4px;text-align:right} td:first-child,th:first-child{text-align:left}
+#log{font-size:11.5px;color:#cfd8d3;white-space:pre-wrap;max-height:190px;overflow-y:auto} .bar{height:7px;background:#111;border-radius:3px;overflow:hidden}
+.bar>div{height:100%;background:var(--acc)} .tag{display:inline-block;padding:0 5px;border-radius:3px;background:#3a4541;margin-right:3px}
+</style></head><body>
+<div id="left"><canvas id="cv"></canvas>
+ <div id="hud"><span>Wood <b id="wood">0</b></span><span>Wave <b id="wave">0</b></span><span>Next raid in <b id="raid">-</b></span>
+  <span id="val"></span><button id="pause">Pause</button>
+  <select id="speed"><option value="2">slow</option><option value="4" selected>normal</option><option value="8">fast</option></select>
+  <button id="raidnow" title="call the next raid now">Raid now</button><button id="newgame">New game</button></div>
+ <div id="mode"></div></div>
+<div id="side">
+ <h3>Build</h3>
+ <div class="row"><button id="bworker">Worker (10 wood)</button><button id="bwarrior">Warrior (15 wood)</button></div>
+ <h3>Selected</h3>
+ <div id="selinfo" class="small">Click a unit, or drag a box around yours. Shift adds.</div>
+ <div class="row"><button id="selwar">All warriors</button><button id="selwork">All workers</button><button id="selnone">None</button></div>
+ <div class="row"><button id="oguard">Guard area (G)</button><button id="oattack">Attack area (A)</button><button id="ogather">Gather area (W)</button><button id="ostop">Stop (S)</button></div>
+ <div class="row small">Orders: press a button, then drag a circle on the map: press at the centre, drag out the radius. Tight = stand on that spot, wide = patrol.</div>
+ <div class="row">Brain <select id="brainsel"></select><button id="brainset">Give to selected warriors</button></div>
+ <h3>Barracks: research a warrior</h3>
+ <div class="row"><label><input type="radio" name="obj" value="guard" checked> Guard</label><label><input type="radio" name="obj" value="attack"> Attack</label>
+   <span class="small">minutes</span><input id="rmin" type="number" value="2.5" min="0.5" max="10" step="0.5" style="width:56px"></div>
+ <textarea id="rtext" placeholder="e.g. guard the base, chase off anything that comes close, protect the granary first"></textarea>
+ <div class="row">Spar vs <select id="rvs"></select><button id="rgo">Start research</button></div>
+ <div class="small">Drills are built from your base as it is now: 1/3 exact copies, 1/3 tweaked (a building missing or moved, walls moved), 1/3 random bases. The game keeps running while it trains.</div>
+ <div id="rstat" class="card" style="display:none"></div>
+ <h3>Trained warriors</h3>
+ <div id="brains"></div>
+ <h3>Log</h3>
+ <div id="log"></div>
+</div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const cv = $("#cv"), cx = cv.getContext("2d");
+let S = null, prevS = null, tState = 0, tickMs = 250, size = 20, ox = 0, oy = 0, dpr = 1;
+let glide = {}, sel = new Set(), mode = null, drag = null, brains = [], groundCache = null, groundKey = "";
+const SQ3 = Math.sqrt(3);
+function resize() { dpr = window.devicePixelRatio || 1; const r = cv.getBoundingClientRect(); cv.width = r.width * dpr; cv.height = r.height * dpr; groundKey = ""; }
+window.addEventListener("resize", resize); resize();
+function layout() { const R = S ? S.R : 8; size = Math.min(cv.width / (SQ3 * (2 * R + 2)), cv.height / (3 * R + 3.5)); ox = cv.width / 2; oy = cv.height / 2 + size * 0.3; }
+function px(q, r) { return [ox + size * SQ3 * (q + r / 2), oy + size * 1.5 * r]; }
+function toHex(x, y) { x = (x - ox) / size; y = (y - oy) / size; let q = SQ3 / 3 * x - y / 3, r = 2 / 3 * y, s = -q - r;
+  let rq = Math.round(q), rr = Math.round(r), rs = Math.round(s); const dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s);
+  if (dq > dr && dq > ds) rq = -rr - rs; else if (dr > ds) rr = -rq - rs; return [rq, rr]; }
+function hd(a, b) { const dq = a[0] - b[0], dr = a[1] - b[1]; return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2; }
+function hexPath(x, y, s) { cx.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 30); const X = x + s * Math.cos(a), Y = y + s * Math.sin(a); k ? cx.lineTo(X, Y) : cx.moveTo(X, Y); } cx.closePath(); }
+function noise(q, r) { const v = Math.sin(q * 12.9898 + r * 78.233) * 43758.5453; return v - Math.floor(v); }
+async function api(path, body) { const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}); return r.json(); }
+
+// ---------------------------------------------------------------- drawing
+function drawGround() {
+  const key = `${cv.width}x${cv.height}`;
+  if (groundKey !== key) {
+    groundCache = document.createElement("canvas"); groundCache.width = cv.width; groundCache.height = cv.height;
+    const g = groundCache.getContext("2d"), R = S.R;
+    g.fillStyle = "#1d2321"; g.fillRect(0, 0, cv.width, cv.height);
+    for (let q = -R; q <= R; q++) for (let r = -R; r <= R; r++) { if (hd([q, r], [0, 0]) > R) continue;
+      const [x, y] = px(q, r), n = noise(q, r); g.beginPath();
+      for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 30); const X = x + size * 1.04 * Math.cos(a), Y = y + size * 1.04 * Math.sin(a); k ? g.lineTo(X, Y) : g.moveTo(X, Y); }
+      g.closePath(); g.fillStyle = "#77a35a"; g.fill(); g.strokeStyle = "#77a35a"; g.lineWidth = 1.5; g.stroke(); }
+    for (let i = 0; i < 90; i++) { const q = (noise(i, 11) * 2 - 1) * R, r = (noise(13, i) * 2 - 1) * R;  // soft blotches, not tied to hexes
+      if (hd([Math.round(q), Math.round(r)], [0, 0]) > R - 1) continue; const [x, y] = px(q, r), rr = size * (1 + 2.5 * noise(i, 5));
+      const gr = g.createRadialGradient(x, y, 0, x, y, rr); const c = noise(i, 17) < 0.5 ? "120,165,95" : "100,140,75";
+      gr.addColorStop(0, `rgba(${c},.45)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); }
+    for (let i = 0; i < 260; i++) { const q = Math.floor(noise(i, 3) * (2 * R + 1)) - R, r = Math.floor(noise(7, i) * (2 * R + 1)) - R;
+      if (hd([q, r], [0, 0]) > R - 0.5) continue; const [x, y] = px(q + noise(i, i) - 0.5, r + noise(i, 2 * i) - 0.5);
+      g.strokeStyle = "rgba(60,95,45,.5)"; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 2, y - 5); g.stroke(); }
+    groundKey = key;
+  }
+  cx.drawImage(groundCache, 0, 0);
+}
+function shadow(x, y, w) { cx.fillStyle = "rgba(0,0,0,.25)"; cx.beginPath(); cx.ellipse(x, y + size * 0.35, w, w * 0.4, 0, 0, 7); cx.fill(); }
+function drawTree(q, r, wood) { const [x, y] = px(q, r), k = 0.55 + 0.45 * Math.min(1, wood / 8), s = size * k;
+  shadow(x, y, s * 0.7); cx.fillStyle = "#6b4a2b"; cx.fillRect(x - s * 0.09, y - s * 0.25, s * 0.18, s * 0.5);
+  const lift = size * 0.55; [[0, -0.55, 0.5, "#2f6b33"], [-0.28, -0.4, 0.38, "#3a7d3c"], [0.28, -0.42, 0.38, "#357538"], [0.05, -0.75, 0.33, "#4c9a4a"]].forEach(([dx, dy, rr, c]) => {
+    cx.fillStyle = c; cx.beginPath(); cx.arc(x + dx * s, y + dy * s - lift * 0.2, rr * s, 0, 7); cx.fill(); }); }
+function drawRock(q, r) { const [x, y] = px(q, r), s = size * 0.75; shadow(x, y, s * 0.75);
+  cx.fillStyle = "#7d7f84"; cx.beginPath(); cx.moveTo(x - s * 0.7, y + s * 0.25); cx.lineTo(x - s * 0.45, y - s * 0.45); cx.lineTo(x + s * 0.1, y - s * 0.65);
+  cx.lineTo(x + s * 0.65, y - s * 0.2); cx.lineTo(x + s * 0.55, y + s * 0.3); cx.closePath(); cx.fill();
+  cx.fillStyle = "#a3a6ab"; cx.beginPath(); cx.moveTo(x - s * 0.45, y - s * 0.45); cx.lineTo(x + s * 0.1, y - s * 0.65); cx.lineTo(x + s * 0.2, y - s * 0.2); cx.lineTo(x - s * 0.25, y - s * 0.1); cx.closePath(); cx.fill(); }
+function drawWall(q, r) { const [x, y] = px(q, r), s = size * 0.95; shadow(x, y, s * 0.8);
+  cx.fillStyle = "#7c7f86"; cx.fillRect(x - s * 0.8, y - s * 0.55, s * 1.6, s * 0.9); cx.fillStyle = "#a9adb5"; cx.fillRect(x - s * 0.8, y - s * 0.75, s * 1.6, s * 0.3);
+  cx.strokeStyle = "#5e6168"; cx.lineWidth = 1; for (let i = -1; i <= 1; i++) { cx.beginPath(); cx.moveTo(x + i * s * 0.5, y - s * 0.45); cx.lineTo(x + i * s * 0.5, y + s * 0.3); cx.stroke(); } }
+function drawBuilding(b) { const [x, y] = px(b.q, b.r), s = size, mine = b.team === 0, col = mine ? "#4a8fe7" : "#e5534b", dead = b.hp <= 0;
+  cx.globalAlpha = dead ? 0.35 : 1; shadow(x, y, s * 0.85);
+  if (b.kind === "tent") { cx.fillStyle = "#c9b28a"; cx.beginPath(); cx.moveTo(x - s * 0.8, y + s * 0.4); cx.lineTo(x, y - s * 0.9); cx.lineTo(x + s * 0.8, y + s * 0.4); cx.closePath(); cx.fill();
+    cx.fillStyle = col; cx.beginPath(); cx.moveTo(x - s * 0.15, y + s * 0.4); cx.lineTo(x, y - s * 0.2); cx.lineTo(x + s * 0.15, y + s * 0.4); cx.fill(); }
+  else if (b.kind === "granary") { cx.fillStyle = "#d7c48f"; cx.fillRect(x - s * 0.5, y - s * 0.5, s, s * 0.9); cx.fillStyle = col; cx.beginPath(); cx.ellipse(x, y - s * 0.5, s * 0.5, s * 0.35, 0, Math.PI, 0); cx.fill();
+    cx.strokeStyle = "#9c8a59"; cx.beginPath(); cx.moveTo(x - s * 0.5, y - s * 0.1); cx.lineTo(x + s * 0.5, y - s * 0.1); cx.stroke(); }
+  else { const w = b.kind === "hall" ? 0.85 : 0.55; cx.fillStyle = "#e3d6b8"; cx.fillRect(x - s * w, y - s * 0.35, 2 * s * w, s * 0.75);
+    cx.fillStyle = col; cx.beginPath(); cx.moveTo(x - s * (w + 0.15), y - s * 0.3); cx.lineTo(x, y - s * (b.kind === "hall" ? 1.1 : 0.85)); cx.lineTo(x + s * (w + 0.15), y - s * 0.3); cx.closePath(); cx.fill();
+    cx.fillStyle = "#5b4a35"; cx.fillRect(x - s * 0.12, y, s * 0.24, s * 0.4);
+    if (b.kind === "hall") { cx.strokeStyle = "#222"; cx.beginPath(); cx.moveTo(x, y - s * 1.1); cx.lineTo(x, y - s * 1.5); cx.stroke(); cx.fillStyle = col; cx.fillRect(x, y - s * 1.5, s * 0.35, s * 0.22); } }
+  cx.globalAlpha = 1;
+  if (!dead) { cx.fillStyle = "#111"; cx.fillRect(x - s * 0.6, y + s * 0.5, s * 1.2, 4); cx.fillStyle = mine ? "#6c6" : "#e88"; cx.fillRect(x - s * 0.6, y + s * 0.5, s * 1.2 * b.hp / b.max, 4); }
+  cx.fillStyle = "#f2c14e"; cx.beginPath(); cx.arc(x + s * 0.7, y - s * 0.6, s * 0.28, 0, 7); cx.fill(); cx.fillStyle = "#222"; cx.font = `bold ${Math.round(s * 0.36)}px system-ui`;
+  cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(b.value, x + s * 0.7, y - s * 0.58); }
+function unitPos(u, now) { const g = glide[u.id]; if (!g) return px(u.q, u.r); const f = Math.min(1, (now - tState) / tickMs);
+  const a = px(g.from[0], g.from[1]), b = px(u.q, u.r); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
+function drawUnit(u, now) { const [x, y] = unitPos(u, now), s = size, mine = u.team === 0, w = u.kind === "warrior", rad = s * (w ? 0.42 : 0.32);
+  cx.fillStyle = "rgba(0,0,0,.3)"; cx.beginPath(); cx.ellipse(x, y + rad * 0.8, rad, rad * 0.4, 0, 0, 7); cx.fill();
+  const trained = !["dummy", "worker", "raider"].includes(u.brain);
+  if (trained) { cx.strokeStyle = "#f2c14e"; cx.lineWidth = 3; cx.beginPath(); cx.arc(x, y - rad * 0.3, rad + 3, 0, 7); cx.stroke(); }
+  cx.fillStyle = mine ? "#4a8fe7" : (u.brain === "raider" ? "#c0392b" : "#e5534b"); cx.beginPath(); cx.arc(x, y - rad * 0.3, rad, 0, 7); cx.fill();
+  cx.strokeStyle = "#111"; cx.lineWidth = 1.2; cx.stroke();
+  if (w) { cx.strokeStyle = "#eee"; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x + rad * 0.2, y - rad * 0.9); cx.lineTo(x + rad * 0.9, y - rad * 1.6); cx.stroke(); }
+  else if (u.carry > 0) { cx.fillStyle = "#8b5a2b"; cx.fillRect(x - rad * 0.9, y - rad * 1.4, rad * 1.8, rad * 0.5); }
+  if (trained) { cx.fillStyle = "#222"; cx.font = `bold ${Math.round(rad * 0.9)}px system-ui`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(u.brain[0].toUpperCase(), x, y - rad * 0.3); }
+  if (sel.has(u.id)) { cx.strokeStyle = "#fff"; cx.lineWidth = 2; cx.beginPath(); cx.ellipse(x, y + rad * 0.6, rad * 1.3, rad * 0.55, 0, 0, 7); cx.stroke(); }
+  if (u.hp < u.maxhp) { cx.fillStyle = "#111"; cx.fillRect(x - rad, y - rad * 1.9, rad * 2, 3); cx.fillStyle = mine ? "#6c6" : "#e88"; cx.fillRect(x - rad, y - rad * 1.9, rad * 2 * u.hp / u.maxhp, 3); } }
+function areaCircle(q, r, rad, col, dash) { const [x, y] = px(q, r); cx.strokeStyle = col; cx.lineWidth = 2; cx.setLineDash(dash ? [6, 5] : []);
+  cx.beginPath(); cx.arc(x, y, size * SQ3 * (rad + 0.5), 0, 7); cx.stroke(); cx.setLineDash([]); }
+const VCOL = { guard: "#7fb3ff", attack: "#ff8a7a", gather: "#d9a066" };
+function draw() {
+  requestAnimationFrame(draw);
+  if (!S) return; layout(); const now = performance.now();
+  drawGround();
+  const items = [];
+  S.terrain.tree.forEach(t => items.push([t[1], () => drawTree(t[0], t[1], t[2])]));
+  S.terrain.rock.forEach(t => items.push([t[1], () => drawRock(t[0], t[1])]));
+  S.terrain.wall.forEach(t => items.push([t[1], () => drawWall(t[0], t[1])]));
+  S.buildings.forEach(b => items.push([b.r, () => drawBuilding(b)]));
+  const done = new Set();
+  S.units.filter(u => sel.has(u.id) && u.verb !== "none").forEach(u => { const k = `${u.verb}${u.oq},${u.orr},${u.orad}`; if (done.has(k)) return; done.add(k); areaCircle(u.oq, u.orr, u.orad, VCOL[u.verb], true); });
+  S.units.forEach(u => items.push([u.r + 0.1, () => drawUnit(u, now)]));
+  items.sort((a, b) => a[0] - b[0]).forEach(i => i[1]());
+  const f = Math.min(1, (now - tState) / tickMs);
+  S.hits.forEach(([q1, r1, q2, r2, d]) => { const [x1, y1] = px(q1, r1), [x2, y2] = px(q2, r2); cx.globalAlpha = 1 - f * 0.7;
+    cx.strokeStyle = d >= 2 ? "#ffdd55" : "#ffb070"; cx.lineWidth = d >= 2 ? 4 : 2; cx.setLineDash(d >= 2 ? [] : [5, 4]);
+    cx.beginPath(); cx.moveTo(x1, y1 - size * 0.2); cx.lineTo(x2, y2 - size * 0.2); cx.stroke(); cx.setLineDash([]); cx.globalAlpha = 1; });
+  if (drag && drag.box) { cx.strokeStyle = "#fff"; cx.setLineDash([4, 3]); cx.strokeRect(drag.x0, drag.y0, drag.x1 - drag.x0, drag.y1 - drag.y0); cx.setLineDash([]); }
+  if (drag && drag.circle) { areaCircle(drag.c[0], drag.c[1], drag.rad, VCOL[mode] || "#fff", false);
+    const [x, y] = px(drag.c[0], drag.c[1]); cx.fillStyle = "#fff"; cx.font = `${Math.round(size * 0.6)}px system-ui`; cx.fillText(`${mode} r=${drag.rad}`, x + 8, y - 10); }
+  if (S.status !== "playing") { cx.fillStyle = "#000a"; cx.fillRect(0, cv.height / 2 - 40, cv.width, 80); cx.fillStyle = "#fff"; cx.font = "bold 32px system-ui"; cx.textAlign = "center"; cx.fillText(S.status === "won" ? "You won!" : "You lost", cv.width / 2, cv.height / 2 + 10); }
+}
+requestAnimationFrame(draw);
+
+// ---------------------------------------------------------------- input
+function canvasXY(ev) { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) * dpr, (ev.clientY - r.top) * dpr]; }
+function setMode(m) { mode = m; document.querySelectorAll("#oguard,#oattack,#ogather").forEach(b => b.classList.remove("on"));
+  if (m) $("#o" + m).classList.add("on");
+  $("#mode").textContent = m ? `${m.toUpperCase()}: press at the centre of the area and drag out the radius. Esc cancels.` : "Left-click / drag a box to select your units. Then G (guard), A (attack), W (gather) and drag a circle."; }
+setMode(null);
+cv.addEventListener("mousedown", ev => { if (!S) return; const [x, y] = canvasXY(ev);
+  if (mode) { drag = { circle: true, c: toHex(x, y), rad: 0 }; } else drag = { box: true, x0: x, y0: y, x1: x, y1: y, shift: ev.shiftKey }; });
+cv.addEventListener("mousemove", ev => { if (!drag) return; const [x, y] = canvasXY(ev);
+  if (drag.circle) drag.rad = Math.min(8, Math.round(hd(toHex(x, y), drag.c))); else { drag.x1 = x; drag.y1 = y; } });
+window.addEventListener("mouseup", async ev => { if (!drag) return; const d = drag; drag = null;
+  if (d.circle) { const ids = [...sel]; if (!ids.length) { flash("select units first"); return; }
+    const r = await api("/api/cmd", { type: "order", ids, verb: mode, q: d.c[0], r: d.c[1], rad: d.rad }); if (!r.ok) flash(r.msg); setMode(null); return; }
+  if (!d.shift) sel.clear();
+  const now = performance.now(), small = Math.abs(d.x1 - d.x0) < 6 && Math.abs(d.y1 - d.y0) < 6;
+  if (small) { let best = null; S.units.forEach(u => { if (u.team !== 0) return; const [x, y] = unitPos(u, now); const dd = Math.hypot(x - d.x0, y - size * 0.15 - d.y0); if (dd < size * 0.8 && (!best || dd < best[0])) best = [dd, u.id]; }); if (best) sel.add(best[1]); }
+  else { const [xa, xb] = [Math.min(d.x0, d.x1), Math.max(d.x0, d.x1)], [ya, yb] = [Math.min(d.y0, d.y1), Math.max(d.y0, d.y1)];
+    S.units.forEach(u => { if (u.team !== 0) return; const [x, y] = unitPos(u, now); if (x >= xa && x <= xb && y >= ya && y <= yb) sel.add(u.id); }); }
+  updSel(); });
+window.addEventListener("keydown", ev => { if (ev.target.tagName === "TEXTAREA" || ev.target.tagName === "INPUT") return;
+  const k = ev.key.toLowerCase(); if (k === "g") setMode("guard"); else if (k === "a") setMode("attack"); else if (k === "w") setMode("gather");
+  else if (k === "s") order("stop"); else if (k === "escape") setMode(null); else if (k === " ") { ev.preventDefault(); $("#pause").click(); } });
+function flash(msg) { $("#mode").textContent = msg; setTimeout(() => setMode(mode), 2500); }
+async function order(verb) { if (verb === "stop") { await api("/api/cmd", { type: "order", ids: [...sel], verb: "stop", q: 0, r: 0, rad: 0 }); return; } setMode(verb); }
+$("#oguard").onclick = () => setMode("guard"); $("#oattack").onclick = () => setMode("attack"); $("#ogather").onclick = () => setMode("gather"); $("#ostop").onclick = () => order("stop");
+$("#selwar").onclick = () => { sel = new Set(S.units.filter(u => u.team === 0 && u.kind === "warrior").map(u => u.id)); updSel(); };
+$("#selwork").onclick = () => { sel = new Set(S.units.filter(u => u.team === 0 && u.kind === "worker").map(u => u.id)); updSel(); };
+$("#selnone").onclick = () => { sel.clear(); updSel(); };
+$("#bworker").onclick = async () => { const r = await api("/api/cmd", { type: "build", kind: "worker" }); if (!r.ok) flash(r.msg); };
+$("#bwarrior").onclick = async () => { const r = await api("/api/cmd", { type: "build", kind: "warrior" }); if (!r.ok) flash(r.msg); };
+$("#pause").onclick = () => api("/api/cmd", { type: "pause" });
+$("#speed").onchange = () => api("/api/cmd", { type: "speed", tps: +$("#speed").value });
+$("#raidnow").onclick = () => api("/api/cmd", { type: "raid" });
+$("#newgame").onclick = () => { if (confirm("Start a new game? (trained warriors are kept)")) { sel.clear(); api("/api/cmd", { type: "new" }); } };
+$("#brainset").onclick = async () => { const r = await api("/api/cmd", { type: "brain", ids: [...sel], brain: $("#brainsel").value }); if (!r.ok) flash(r.msg); };
+$("#rgo").onclick = async () => { const obj = document.querySelector("input[name=obj]:checked").value, text = $("#rtext").value.trim();
+  if (!text) { flash("write what the warrior should do"); return; }
+  const r = await api("/api/research", { objective: obj, text, minutes: +$("#rmin").value, vs: $("#rvs").value }); if (!r.ok) flash(r.msg || r.error); };
+document.querySelectorAll("input[name=obj]").forEach(x => x.onchange = fillVs);
+function updSel() { if (!S) return; const us = S.units.filter(u => sel.has(u.id)); if (!us.length) { $("#selinfo").textContent = "Nothing selected. Click a unit, or drag a box around yours. Shift adds."; return; }
+  const by = {}; us.forEach(u => { const k = `${u.kind} (${u.brain})${u.verb !== "none" ? `, ${u.verb} r=${u.orad}` : ""}`; by[k] = (by[k] || 0) + 1; });
+  $("#selinfo").innerHTML = Object.entries(by).map(([k, n]) => `<span class="tag">${n} x ${k}</span>`).join(" "); }
+
+// ---------------------------------------------------------------- panels
+function pct(x) { return (100 * x).toFixed(0) + "%"; }
+function fmtW(w, p) { let s = Object.entries(w).map(([k, v]) => `${k} ${v > 0 ? "+" : ""}${v}`).join(", "); if (p && Object.keys(p).length) s += " | priority " + Object.entries(p).map(([k, v]) => `${k} x${v}`).join(", "); return s; }
+function evalTable(u) { const rows = [["trained", u.eval], ["dummy", u.dummy_eval], ["instructor", u.instructor_eval]].filter(r => r[1]);
+  const keys = u.objective === "guard" ? [["success", "held (no building lost)", pct], ["timeout", "stalemate at time-out", pct], ["value_lost", "building value lost", x => x.toFixed(2)], ["enemies_killed", "raiders killed", x => x.toFixed(2)], ["units_lost", "own warriors lost", x => x.toFixed(2)]]
+    : [["success", "area taken", pct], ["timeout", "timed out (never took it)", pct], ["value_razed", "value razed", x => x.toFixed(2)], ["turns", "turns", x => x.toFixed(1)], ["units_lost", "own warriors lost", x => x.toFixed(2)]];
+  return `<table><tr><th></th>${rows.map(r => `<th>${r[0]}</th>`).join("")}</tr>` + keys.map(([k, lbl, f]) => `<tr><td>${lbl}</td>${rows.map(r => `<td>${f(r[1][k])}</td>`).join("")}</tr>`).join("")
+    + `<tr><td>walked / idle per drill</td>${rows.map(r => `<td>${r[1].counts.walked.toFixed(0)} / ${r[1].counts.idle.toFixed(0)}</td>`).join("")}</tr></table>`; }
+function fillBrains() { const cur = $("#brainsel").value; $("#brainsel").innerHTML = `<option value="dummy">dummy (scripted: walk at nearest enemy, hit it)</option>` +
+    brains.filter(b => b.side !== "enemy").map(b => `<option value="${b.name}">${b.name} (${b.objective})</option>`).join(""); if (cur) $("#brainsel").value = cur || "dummy";
+  $("#brains").innerHTML = brains.filter(b => b.side !== "enemy" || (S && S.met.includes(b.name))).map(b => `<div class="card"><b>${b.name}</b> <span class="tag">${b.objective}</span>${b.side === "enemy" ? '<span class="tag">enemy, met</span>' : ""}
+    <div class="small">"${b.text || ""}"<br>${fmtW(b.weights, b.priority)}<br><i>${b.explanation || ""}</i><br>sparred vs ${b.vs}, ${b.trained_seconds}s</div>${evalTable(b)}</div>`).join("") || '<div class="small">None yet. Research one in the barracks.</div>'; fillVs(); }
+function fillVs() { const obj = document.querySelector("input[name=obj]:checked").value, cur = $("#rvs").value;
+  const opp = obj === "guard" ? "attack" : "guard"; let o = obj === "guard" ? `<option value="raider,dummy">raider + dummy bots (scripted)</option><option value="dummy">dummy bots</option>` : `<option value="dummy">dummy guards (scripted)</option>`;
+  brains.filter(b => b.objective === opp && (b.side !== "enemy" || (S && S.met.includes(b.name)))).forEach(b => o += `<option value="${b.name}">${b.side === "enemy" ? "enemy" : "your"} ${opp}er: ${b.name}</option>`);
+  $("#rvs").innerHTML = o; if ([...$("#rvs").options].some(x => x.value === cur)) $("#rvs").value = cur; }
+function spark(xs) { if (!xs || xs.length < 2) return ""; const W = 340, H = 40, lo = Math.min(...xs), hi = Math.max(...xs);
+  return `<svg width="${W}" height="${H}"><polyline fill="none" stroke="#f2c14e" stroke-width="1.5" points="${xs.map((v, i) => `${(i / (xs.length - 1) * W).toFixed(1)},${(H - 2 - (v - lo) / (hi - lo + 1e-9) * (H - 4)).toFixed(1)}`).join(" ")}"/></svg>`; }
+let lastResearch = "";
+function showResearch(r) { const el = $("#rstat"); if (!r || r.state === "idle") { el.style.display = "none"; $("#rgo").disabled = false; return; }
+  el.style.display = "block"; $("#rgo").disabled = r.state === "running";
+  let h = `<b>${r.name || "(naming…)"}</b> <span class="tag">${r.objective}</span> <span class="tag">${r.state}${r.state === "running" ? ": " + r.stage : ""}</span><div class="small">"${r.text}" · spar vs ${r.vs}</div>`;
+  if (r.weights) h += `<div class="small">weights: ${fmtW(r.weights, r.priority)}<br><i>${r.explanation}</i>${(r.notes || []).map(n => "<br>note: " + n).join("")}</div>`;
+  else if (r.state === "running") h += `<div class="small">asking the LLM for menu weights…</div>`;
+  if (r.train) { const f = Math.min(1, r.train.seconds / r.train.budget); h += `<div class="bar"><div style="width:${100 * f}%"></div></div><div class="small">${r.train.seconds.toFixed(0)}s / ${r.train.budget.toFixed(0)}s · ${(r.train.steps / 1e6).toFixed(1)}M steps · drills won ${pct(r.train.success)} · reward ${r.train.reward.toFixed(2)}</div>${spark(r.curve)}`; }
+  if (r.stage === "eval") h += `<div class="small">testing on held-out drills against the dummy…</div>`;
+  if (r.unit) h += `<div class="small">Held-out drills on your base (exact / tweaked / random):</div>${evalTable(r.unit)}<div class="small">Select warriors, choose <b>${r.unit.name}</b> as brain, give a ${r.unit.objective} order.</div>`;
+  if (r.error) h += `<pre class="small">${r.error.replace(/</g, "&lt;")}</pre>`;
+  el.innerHTML = h; if (r.state === "done" && lastResearch !== r.name) { lastResearch = r.name; loadBrains(); } }
+async function loadBrains() { brains = await api("/api/brains"); fillBrains(); }
+
+// ---------------------------------------------------------------- poll
+async function poll() {
+  try { const st = await api("/api/state"); const now = performance.now();
+    if (S) { const f = Math.min(1, (now - tState) / tickMs); const old = {}; S.units.forEach(u => old[u.id] = u);
+      glide = {}; st.units.forEach(u => { const o = old[u.id]; if (o) { const g0 = (prevGlide[u.id] || { from: [o.q, o.r] }).from; glide[u.id] = { from: [g0[0] + (o.q - g0[0]) * f, g0[1] + (o.r - g0[1]) * f] }; } }); }
+    prevGlide = glide; prevS = S; S = st; tState = now; tickMs = 1000 / st.tps;
+    $("#wood").textContent = st.bank.toFixed(0); $("#wave").textContent = st.wave; $("#raid").textContent = st.paused ? "paused" : st.next_raid;
+    $("#val").textContent = `Buildings: yours ${st.value[0]} · enemy ${st.value[1]}`; $("#pause").textContent = st.paused ? "Resume" : "Pause";
+    $("#log").textContent = st.log.slice().reverse().join("\n"); $("#bworker").disabled = st.bank < st.cost.worker; $("#bwarrior").disabled = st.bank < st.cost.warrior;
+    showResearch(st.research); updSel(); sel.forEach(id => { if (!st.units.some(u => u.id === id)) sel.delete(id); });
+  } catch (e) { $("#mode").textContent = "server not reachable: " + e; }
+  setTimeout(poll, Math.max(80, tickMs * 0.9));
+}
+let prevGlide = {};
+loadBrains(); poll(); setInterval(loadBrains, 15000);
+</script></body></html>

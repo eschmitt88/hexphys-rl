@@ -1,0 +1,40 @@
+asking the LLM to turn "take the enemy camp: push in together and burn the tents" into attack weights ...
+unit 'stormer' (attack): near_allies +2, in_area +1, damage_dealt +1, objective +2 | priority tent x3
+  why: Taking the camp raises the objective weight and pays for time inside the area; pushing in together rewards staying near allies; burning the tents triples the tent priority and rewards dealing damage.
+  drills: attack on the given base (exact / tweaked / random layouts), sparring vs dummy
+researching for 2.5 min (fine-tune of the attack drill instructor) ...
+  [    2s / 150s]   0.2M steps  reward/drill  31.40  success 79%  (dealt 29.2, walked 57.9, idle 9.7, in_area 16.6)
+  [   17s / 150s]   2.0M steps  reward/drill  32.41  success 72%  (dealt 27.4, walked 61.3, idle 10.1, in_area 16.8)
+  [   33s / 150s]   3.8M steps  reward/drill  35.98  success 81%  (dealt 29.8, walked 53.7, idle 13.0, in_area 20.6)
+  [   48s / 150s]   5.7M steps  reward/drill  38.94  success 87%  (dealt 30.5, walked 52.5, idle 11.5, in_area 21.6)
+  [   64s / 150s]   7.5M steps  reward/drill  41.35  success 87%  (dealt 30.2, walked 52.3, idle 13.5, in_area 23.3)
+  [   80s / 150s]   9.1M steps  reward/drill  41.62  success 92%  (dealt 31.9, walked 48.0, idle 11.4, in_area 23.8)
+  [   95s / 150s]  10.8M steps  reward/drill  43.40  success 90%  (dealt 31.7, walked 50.0, idle 10.3, in_area 25.1)
+  [  110s / 150s]  12.6M steps  reward/drill  42.74  success 94%  (dealt 32.0, walked 49.5, idle 11.3, in_area 25.3)
+  [  125s / 150s]  14.4M steps  reward/drill  42.88  success 95%  (dealt 32.2, walked 46.4, idle 9.9, in_area 25.0)
+  [  141s / 150s]  16.2M steps  reward/drill  43.24  success 94%  (dealt 32.0, walked 45.6, idle 10.6, in_area 24.8)
+
+done: stormer trained 151s, 17.3M agent-steps
+held-out attack drills vs dummy:
+                         stormer         dummy    instructor
+  success                    94%           49%           70%
+  timeout                     5%           31%           28%
+  value_lost                0.00          0.00          0.00
+  value_razed               8.25          3.68          7.06
+  turns                    72.10         67.00         90.60
+  units_lost                0.54          1.63          1.20
+  enemies_killed            2.39          1.89          2.10
+    damage_dealt           32.17         18.66         27.77
+    damage_taken            3.82          8.16          6.65
+    kills                   0.85          0.96          0.70
+    alive                  67.51         49.99         78.94
+    in_area                24.76         28.75         15.70
+    near_allies            19.61         41.75          5.10
+    walked                 46.48         27.23         59.85
+    idle                   10.46         17.06         10.22
+    objective              11.31          3.40          7.46
+  granary_lost               98%           43%           84%
+  granary_first              38%            6%           34%
+  success exact              96%           47%           76%
+  success tweaked            96%           46%           68%
+  success random             91%           52%           67%

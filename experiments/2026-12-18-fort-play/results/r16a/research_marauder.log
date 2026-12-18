@@ -1,0 +1,40 @@
+asking the LLM to turn "raid their base: burn the granary first, then everything else" into attack weights ...
+unit 'marauder' (attack): damage_dealt +1, objective +2 | priority granary x3
+  why: Raid emphasizes building damage (objective 2, some damage_dealt); granary priority 3 burns it first, other buildings stay at default so everything else still counts.
+  drills: attack on the given base (exact / tweaked / random layouts), sparring vs dummy
+researching for 2.5 min (fine-tune of the attack drill instructor) ...
+  [    2s / 150s]   0.2M steps  reward/drill  31.74  success 78%  (dealt 29.0, walked 58.2, idle 9.7, in_area 16.1)
+  [   18s / 150s]   2.1M steps  reward/drill  28.94  success 65%  (dealt 26.5, walked 63.0, idle 11.9, in_area 15.7)
+  [   33s / 150s]   3.9M steps  reward/drill  30.42  success 65%  (dealt 26.8, walked 60.6, idle 15.9, in_area 17.2)
+  [   49s / 150s]   5.8M steps  reward/drill  33.29  success 78%  (dealt 28.4, walked 55.5, idle 15.7, in_area 19.6)
+  [   65s / 150s]   7.7M steps  reward/drill  36.21  success 84%  (dealt 30.1, walked 53.7, idle 14.0, in_area 22.1)
+  [   80s / 150s]   9.5M steps  reward/drill  37.56  success 86%  (dealt 30.2, walked 55.2, idle 12.5, in_area 21.9)
+  [   96s / 150s]  11.4M steps  reward/drill  38.45  success 86%  (dealt 30.6, walked 52.3, idle 13.7, in_area 24.0)
+  [  112s / 150s]  13.3M steps  reward/drill  40.72  success 93%  (dealt 31.9, walked 49.1, idle 11.9, in_area 23.4)
+  [  127s / 150s]  15.1M steps  reward/drill  39.33  success 90%  (dealt 31.7, walked 49.1, idle 12.3, in_area 24.9)
+  [  143s / 150s]  17.0M steps  reward/drill  39.62  success 93%  (dealt 31.9, walked 47.8, idle 10.9, in_area 24.0)
+
+done: marauder trained 151s, 17.9M agent-steps
+held-out attack drills vs dummy:
+                        marauder         dummy    instructor
+  success                    90%           48%           73%
+  timeout                     7%           31%           26%
+  value_lost                0.00          0.00          0.00
+  value_razed               8.09          3.60          7.00
+  turns                    75.00         67.10         90.00
+  units_lost                0.66          1.63          1.20
+  enemies_killed            2.35          1.88          2.10
+    damage_dealt           31.49         18.48         27.54
+    damage_taken            4.21          8.17          6.70
+    kills                   0.82          0.96          0.70
+    alive                  69.40         50.28         78.50
+    in_area                23.82         28.96         15.52
+    near_allies            13.06         42.67          4.72
+    walked                 48.12         27.22         59.52
+    idle                   10.99         17.42         10.20
+    objective              10.78          3.33          7.41
+  granary_lost               97%           42%           83%
+  granary_first              39%            5%           35%
+  success exact              96%           48%           78%
+  success tweaked            88%           43%           69%
+  success random             87%           52%           72%

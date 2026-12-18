@@ -1,0 +1,102 @@
+{
+ "name": "marauder",
+ "objective": "attack",
+ "text": "raid their base: burn the granary first, then everything else",
+ "weights": {
+  "damage_dealt": 1.0,
+  "objective": 2.0
+ },
+ "priority": {
+  "granary": 3.0
+ },
+ "explanation": "Raid emphasizes building damage (objective 2, some damage_dealt); granary priority 3 burns it first, other buildings stay at default so everything else still counts.",
+ "notes": [],
+ "llm": "claude -p --model opus",
+ "vs": "dummy",
+ "side": "enemy",
+ "minutes": 2.5,
+ "trained_seconds": 151,
+ "agent_steps": 17891328,
+ "created": "2026-12-18T21:32:01",
+ "eval": {
+  "success": 0.905,
+  "timeout": 0.073,
+  "value_lost": 0.0,
+  "value_razed": 8.09,
+  "turns": 75.0,
+  "units_lost": 0.66,
+  "enemies_killed": 2.35,
+  "counts": {
+   "damage_dealt": 31.49,
+   "damage_taken": 4.21,
+   "kills": 0.82,
+   "alive": 69.4,
+   "in_area": 23.82,
+   "near_allies": 13.06,
+   "walked": 48.12,
+   "idle": 10.99,
+   "objective": 10.78
+  },
+  "granary_lost": 0.966,
+  "granary_first": 0.387,
+  "by_layout": {
+   "exact": 0.961,
+   "tweaked": 0.884,
+   "random": 0.873
+  }
+ },
+ "dummy_eval": {
+  "success": 0.479,
+  "timeout": 0.314,
+  "value_lost": 0.0,
+  "value_razed": 3.6,
+  "turns": 67.1,
+  "units_lost": 1.63,
+  "enemies_killed": 1.88,
+  "counts": {
+   "damage_dealt": 18.48,
+   "damage_taken": 8.17,
+   "kills": 0.96,
+   "alive": 50.28,
+   "in_area": 28.96,
+   "near_allies": 42.67,
+   "walked": 27.22,
+   "idle": 17.42,
+   "objective": 3.33
+  },
+  "granary_lost": 0.417,
+  "granary_first": 0.051,
+  "by_layout": {
+   "exact": 0.483,
+   "tweaked": 0.429,
+   "random": 0.523
+  }
+ },
+ "instructor_eval": {
+  "success": 0.728,
+  "timeout": 0.261,
+  "value_lost": 0.0,
+  "value_razed": 7.0,
+  "turns": 90.0,
+  "units_lost": 1.2,
+  "enemies_killed": 2.1,
+  "counts": {
+   "damage_dealt": 27.54,
+   "damage_taken": 6.7,
+   "kills": 0.7,
+   "alive": 78.5,
+   "in_area": 15.52,
+   "near_allies": 4.72,
+   "walked": 59.52,
+   "idle": 10.2,
+   "objective": 7.41
+  },
+  "granary_lost": 0.826,
+  "granary_first": 0.354,
+  "by_layout": {
+   "exact": 0.778,
+   "tweaked": 0.687,
+   "random": 0.72
+  }
+ }
+}

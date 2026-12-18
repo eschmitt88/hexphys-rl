@@ -1,38 +1,40 @@
 asking the LLM to turn "raid their base: burn the granary first, then everything else" into attack weights ...
-unit 'marauder' (attack): damage_dealt +1, objective +2 | priority granary x4
-  why: Raid means push the objective and deal damage. The granary gets top priority so it burns first, and every other building stays at the default so it still counts afterwards.
+unit 'marauder' (attack): damage_dealt +1, objective +2 | priority granary x3
+  why: The order is a raid, so the objective is raised to 2 and damage_dealt is rewarded. Granary priority is 3 so it gets burned first, and the hall, hut and tent stay at 1 so everything else still counts afterward.
   drills: attack on the given base (exact / tweaked / random layouts), sparring vs dummy
 researching for 2.5 min (fine-tune of the attack drill instructor) ...
-  [    1s / 150s]   0.1M steps  reward/drill  46.91  success 99%  (dealt 32.8, walked 15.6, idle 3.5, in_area 13.8)
-  [   16s / 150s]   2.3M steps  reward/drill  47.57  success 99%  (dealt 32.5, walked 16.3, idle 3.5, in_area 14.1)
-  [   31s / 150s]   4.4M steps  reward/drill  47.78  success 99%  (dealt 32.9, walked 17.0, idle 3.9, in_area 14.8)
-  [   47s / 150s]   6.6M steps  reward/drill  48.94  success 99%  (dealt 33.1, walked 16.5, idle 4.3, in_area 14.6)
-  [   62s / 150s]   8.7M steps  reward/drill  47.71  success 98%  (dealt 32.4, walked 16.7, idle 4.1, in_area 14.1)
-  [   77s / 150s]  10.9M steps  reward/drill  47.63  success 98%  (dealt 32.4, walked 17.0, idle 4.6, in_area 14.7)
-  [   92s / 150s]  13.1M steps  reward/drill  48.73  success 98%  (dealt 32.3, walked 17.2, idle 4.2, in_area 14.5)
-  [  108s / 150s]  15.2M steps  reward/drill  46.37  success 98%  (dealt 32.4, walked 17.1, idle 3.6, in_area 13.8)
-  [  123s / 150s]  17.4M steps  reward/drill  47.11  success 98%  (dealt 32.4, walked 17.0, idle 4.2, in_area 14.9)
-  [  138s / 150s]  19.6M steps  reward/drill  47.81  success 99%  (dealt 32.9, walked 16.9, idle 3.2, in_area 13.3)
+  [    2s / 150s]   0.2M steps  reward/drill  52.31  success 99%  (dealt 34.5, walked 35.7, idle 4.6, in_area 25.6)
+  [   18s / 150s]   2.1M steps  reward/drill  50.84  success 100%  (dealt 34.5, walked 36.0, idle 4.7, in_area 25.5)
+  [   33s / 150s]   3.9M steps  reward/drill  50.34  success 99%  (dealt 34.1, walked 36.4, idle 4.5, in_area 25.3)
+  [   49s / 150s]   5.8M steps  reward/drill  50.48  success 99%  (dealt 34.0, walked 37.6, idle 4.1, in_area 25.7)
+  [   65s / 150s]   7.7M steps  reward/drill  50.94  success 99%  (dealt 34.0, walked 37.0, idle 3.8, in_area 25.6)
+  [   80s / 150s]   9.5M steps  reward/drill  51.00  success 100%  (dealt 33.9, walked 37.4, idle 3.7, in_area 25.0)
+  [   96s / 150s]  11.4M steps  reward/drill  51.54  success 99%  (dealt 34.4, walked 37.2, idle 4.0, in_area 25.2)
+  [  112s / 150s]  13.3M steps  reward/drill  52.31  success 99%  (dealt 34.6, walked 37.1, idle 3.8, in_area 25.3)
+  [  127s / 150s]  15.1M steps  reward/drill  51.00  success 99%  (dealt 34.1, walked 37.0, idle 4.0, in_area 25.5)
+  [  143s / 150s]  17.0M steps  reward/drill  51.78  success 100%  (dealt 33.9, walked 36.3, idle 3.7, in_area 24.8)
 
-done: marauder trained 151s, 21.3M agent-steps
+done: marauder trained 151s, 17.9M agent-steps
 held-out attack drills vs dummy:
                         marauder         dummy    instructor
-  success                    98%           23%           99%
-  timeout                     1%           66%            1%
+  success                   100%           33%          100%
+  timeout                     0%           27%            0%
   value_lost                0.00          0.00          0.00
-  value_razed               8.41          1.75          8.38
-  turns                    36.40         53.70         34.90
-  units_lost                0.31          1.18          0.30
-  enemies_killed            2.50          1.03          2.50
-    damage_dealt           32.47          9.87         32.39
-    damage_taken            2.70          5.32          2.69
-    kills                   1.23          0.57          1.30
-    alive                  34.91         40.73         33.42
-    in_area                14.68         12.97         14.51
-    near_allies            26.45         39.39         27.51
-    walked                 17.51          9.68         15.84
-    idle                    3.39         27.64          3.56
-    objective              12.35          1.89         12.30
-  success exact              99%           22%          100%
-  success tweaked            99%           25%          100%
-  success random             97%           23%           97%
+  value_razed               8.36          2.50          8.36
+  turns                    52.60         60.50         52.10
+  units_lost                0.08          1.96          0.11
+  enemies_killed            2.95          1.87          2.95
+    damage_dealt           33.97         15.80         34.09
+    damage_taken            1.64          9.37          1.88
+    kills                   1.11          0.92          1.10
+    alive                  52.08         46.26         51.36
+    in_area                24.81         25.20         24.60
+    near_allies            16.07         38.60         18.26
+    walked                 36.49         26.41         35.40
+    idle                    3.57         15.22          4.16
+    objective              16.03          2.86         15.92
+  granary_lost               99%           31%           99%
+  granary_first              33%            4%           33%
+  success exact             100%           30%          100%
+  success tweaked           100%           34%          100%
+  success random            100%           35%          100%

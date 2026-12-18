@@ -1,0 +1,60 @@
+{
+ "stormer": {
+  "mean": {
+   "razed_all": 1.0,
+   "end_tick": 58.875,
+   "value_razed": 9.0,
+   "warriors_left": 5.0
+  },
+  "games": [
+   {
+    "razed_all": true,
+    "end_tick": 56,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": true,
+    "end_tick": 58,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": true,
+    "end_tick": 58,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": true,
+    "end_tick": 59,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": true,
+    "end_tick": 60,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": true,
+    "end_tick": 61,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": true,
+    "end_tick": 59,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": true,
+    "end_tick": 60,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   }
+  ]
+ }
+}

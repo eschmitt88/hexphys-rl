@@ -1,0 +1,60 @@
+{
+ "name": "instructor",
+ "objective": "attack",
+ "weights": {
+  "damage_dealt": 0.5,
+  "objective": 1.0
+ },
+ "vs": "dummy",
+ "minutes": 6.0,
+ "eval": {
+  "success": 0.982,
+  "timeout": 0.018,
+  "value_lost": 0.0,
+  "value_razed": 8.34,
+  "turns": 35.1,
+  "units_lost": 0.28,
+  "enemies_killed": 2.49,
+  "counts": {
+   "damage_dealt": 32.45,
+   "damage_taken": 2.68,
+   "kills": 1.28,
+   "alive": 33.71,
+   "in_area": 14.58,
+   "near_allies": 28.02,
+   "walked": 15.86,
+   "idle": 3.81,
+   "objective": 12.34
+  },
+  "by_layout": {
+   "exact": 0.979,
+   "tweaked": 0.983,
+   "random": 0.986
+  }
+ },
+ "dummy_eval": {
+  "success": 0.215,
+  "timeout": 0.645,
+  "value_lost": 0.0,
+  "value_razed": 1.58,
+  "turns": 52.4,
+  "units_lost": 1.25,
+  "enemies_killed": 1.05,
+  "counts": {
+   "damage_dealt": 9.5,
+   "damage_taken": 5.54,
+   "kills": 0.58,
+   "alive": 39.85,
+   "in_area": 12.62,
+   "near_allies": 38.67,
+   "walked": 9.78,
+   "idle": 26.85,
+   "objective": 1.82
+  },
+  "by_layout": {
+   "exact": 0.189,
+   "tweaked": 0.18,
+   "random": 0.275
+  }
+ }
+}

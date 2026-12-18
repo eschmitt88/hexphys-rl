@@ -1,0 +1,1 @@
+assault stormer          razed_all 1.0  end_tick 58.875  value_razed 9.0  warriors_left 5.0

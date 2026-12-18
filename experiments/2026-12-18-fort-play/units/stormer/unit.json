@@ -4,94 +4,101 @@
  "text": "take the enemy camp: push in together and burn the tents",
  "weights": {
   "near_allies": 1.5,
-  "damage_dealt": 1.0,
+  "in_area": 1.0,
+  "damage_dealt": 0.5,
   "objective": 2.0
  },
  "priority": {
   "tent": 3.0
  },
- "explanation": "\"Take the camp\" raises the objective weight to 2. \"Push in together\" rewards staying near allies and \"burn\" rewards dealing damage. \"The tents\" sets tent priority to 3.",
+ "explanation": "A higher objective weight and in_area reward taking the camp, near_allies rewards pushing in together, and the tent priority of 3 plus a damage bonus focus the attack on burning the tents.",
  "notes": [],
  "llm": "claude -p --model opus",
  "vs": "dummy",
  "side": "player",
  "minutes": 2.5,
  "trained_seconds": 151,
- "agent_steps": 21233664,
- "created": "2026-12-18T19:17:19",
+ "agent_steps": 17891328,
+ "created": "2026-12-18T22:02:21",
  "eval": {
-  "success": 0.983,
-  "timeout": 0.016,
+  "success": 0.997,
+  "timeout": 0.001,
   "value_lost": 0.0,
-  "value_razed": 8.42,
-  "turns": 35.9,
-  "units_lost": 0.28,
-  "enemies_killed": 2.49,
+  "value_razed": 8.29,
+  "turns": 52.9,
+  "units_lost": 0.1,
+  "enemies_killed": 2.95,
   "counts": {
-   "damage_dealt": 32.51,
-   "damage_taken": 2.52,
-   "kills": 1.31,
-   "alive": 34.59,
-   "in_area": 14.82,
-   "near_allies": 31.05,
-   "walked": 16.44,
-   "idle": 3.98,
-   "objective": 12.39
+   "damage_dealt": 33.85,
+   "damage_taken": 1.54,
+   "kills": 1.14,
+   "alive": 52.21,
+   "in_area": 25.21,
+   "near_allies": 21.36,
+   "walked": 35.82,
+   "idle": 4.22,
+   "objective": 15.89
   },
+  "granary_lost": 0.966,
+  "granary_first": 0.273,
   "by_layout": {
-   "exact": 0.991,
-   "tweaked": 0.988,
-   "random": 0.971
+   "exact": 0.997,
+   "tweaked": 1.0,
+   "random": 0.994
   }
  },
  "dummy_eval": {
-  "success": 0.23,
-  "timeout": 0.664,
+  "success": 0.337,
+  "timeout": 0.254,
   "value_lost": 0.0,
-  "value_razed": 1.75,
-  "turns": 53.7,
-  "units_lost": 1.18,
-  "enemies_killed": 1.03,
+  "value_razed": 2.54,
+  "turns": 59.5,
+  "units_lost": 1.97,
+  "enemies_killed": 1.89,
   "counts": {
-   "damage_dealt": 9.87,
-   "damage_taken": 5.32,
-   "kills": 0.57,
-   "alive": 40.73,
-   "in_area": 12.97,
-   "near_allies": 39.39,
-   "walked": 9.68,
-   "idle": 27.64,
-   "objective": 1.89
+   "damage_dealt": 15.97,
+   "damage_taken": 9.47,
+   "kills": 0.92,
+   "alive": 45.6,
+   "in_area": 24.41,
+   "near_allies": 37.4,
+   "walked": 26.43,
+   "idle": 14.48,
+   "objective": 2.94
   },
+  "granary_lost": 0.31,
+  "granary_first": 0.051,
   "by_layout": {
-   "exact": 0.216,
-   "tweaked": 0.246,
-   "random": 0.228
+   "exact": 0.3,
+   "tweaked": 0.333,
+   "random": 0.376
   }
  },
  "instructor_eval": {
-  "success": 0.983,
-  "timeout": 0.015,
+  "success": 0.998,
+  "timeout": 0.002,
   "value_lost": 0.0,
   "value_razed": 8.35,
-  "turns": 34.9,
-  "units_lost": 0.3,
-  "enemies_killed": 2.5,
+  "turns": 52.3,
+  "units_lost": 0.1,
+  "enemies_killed": 2.95,
   "counts": {
-   "damage_dealt": 32.41,
-   "damage_taken": 2.68,
-   "kills": 1.28,
-   "alive": 33.41,
-   "in_area": 14.65,
-   "near_allies": 27.24,
-   "walked": 15.81,
-   "idle": 3.59,
-   "objective": 12.28
+   "damage_dealt": 34.18,
+   "damage_taken": 1.86,
+   "kills": 1.1,
+   "alive": 51.61,
+   "in_area": 24.86,
+   "near_allies": 18.79,
+   "walked": 35.39,
+   "idle": 4.4,
+   "objective": 15.95
   },
+  "granary_lost": 0.984,
+  "granary_first": 0.32,
   "by_layout": {
-   "exact": 0.991,
-   "tweaked": 0.988,
-   "random": 0.971
+   "exact": 1.0,
+   "tweaked": 0.994,
+   "random": 1.0
   }
  }
 }

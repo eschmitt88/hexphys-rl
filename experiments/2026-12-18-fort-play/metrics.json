@@ -633,5 +633,590 @@
    "warden_drill_success": 0.922,
    "gatekeeper_drill_success": 0.694
   }
- }
+ },
+ "r16_playtest_round": {
+  "map": {
+   "R": 16,
+   "hexes": 817,
+   "before": {
+    "R": 8,
+    "hexes": 217
+   }
+  },
+  "units": {
+   "gatekeeper": {
+    "objective": "guard",
+    "side": "player",
+    "text": "hold the base against the marauders",
+    "weights": {
+     "in_area": 1.0,
+     "damage_dealt": 1.0,
+     "kills": 1.0,
+     "objective": 2.0
+    },
+    "priority": {},
+    "vs": "marauder",
+    "eval": {
+     "success": 0.807,
+     "timeout": 0.018,
+     "value_lost": 0.32,
+     "value_razed": 0.0,
+     "turns": 69.8,
+     "units_lost": 0.0,
+     "enemies_killed": 2.95,
+     "counts": {
+      "damage_dealt": 8.35,
+      "damage_taken": 0.16,
+      "kills": 1.17,
+      "alive": 69.83,
+      "in_area": 34.53,
+      "near_allies": 29.35,
+      "walked": 44.4,
+      "idle": 15.43,
+      "objective": 12.12
+     },
+     "granary_lost": 0.027,
+     "granary_first": 0.024,
+     "by_layout": {
+      "exact": 0.859,
+      "tweaked": 0.861,
+      "random": 0.702
+     }
+    },
+    "dummy_eval": {
+     "success": 0.052,
+     "timeout": 0.447,
+     "value_lost": 7.46,
+     "value_razed": 0.0,
+     "turns": 94.9,
+     "units_lost": 1.35,
+     "enemies_killed": 0.42,
+     "counts": {
+      "damage_dealt": 2.55,
+      "damage_taken": 5.73,
+      "kills": 0.21,
+      "alive": 84.98,
+      "in_area": 74.13,
+      "near_allies": 155.63,
+      "walked": 16.71,
+      "idle": 67.86,
+      "objective": 1.47
+     },
+     "granary_lost": 0.811,
+     "granary_first": 0.425,
+     "by_layout": {
+      "exact": 0.024,
+      "tweaked": 0.038,
+      "random": 0.092
+     }
+    },
+    "instructor_eval": {
+     "success": 0.164,
+     "timeout": 0.296,
+     "value_lost": 1.47,
+     "value_razed": 0.0,
+     "turns": 91.4,
+     "units_lost": 0.0,
+     "enemies_killed": 2.58,
+     "counts": {
+      "damage_dealt": 8.98,
+      "damage_taken": 0.04,
+      "kills": 1.3,
+      "alive": 91.4,
+      "in_area": 51.57,
+      "near_allies": 155.3,
+      "walked": 23.75,
+      "idle": 58.63,
+      "objective": 8.58
+     },
+     "granary_lost": 0.044,
+     "granary_first": 0.012,
+     "by_layout": {
+      "exact": 0.06,
+      "tweaked": 0.212,
+      "random": 0.217
+     }
+    }
+   },
+   "marauder": {
+    "objective": "attack",
+    "side": "enemy",
+    "text": "raid their base: burn the granary first, then everything else",
+    "weights": {
+     "damage_dealt": 1.0,
+     "objective": 2.0
+    },
+    "priority": {
+     "granary": 3.0
+    },
+    "vs": "dummy",
+    "eval": {
+     "success": 0.999,
+     "timeout": 0.001,
+     "value_lost": 0.0,
+     "value_razed": 8.36,
+     "turns": 52.6,
+     "units_lost": 0.08,
+     "enemies_killed": 2.95,
+     "counts": {
+      "damage_dealt": 33.97,
+      "damage_taken": 1.64,
+      "kills": 1.11,
+      "alive": 52.08,
+      "in_area": 24.81,
+      "near_allies": 16.07,
+      "walked": 36.49,
+      "idle": 3.57,
+      "objective": 16.03
+     },
+     "granary_lost": 0.992,
+     "granary_first": 0.334,
+     "by_layout": {
+      "exact": 1.0,
+      "tweaked": 1.0,
+      "random": 0.997
+     }
+    },
+    "dummy_eval": {
+     "success": 0.331,
+     "timeout": 0.268,
+     "value_lost": 0.0,
+     "value_razed": 2.5,
+     "turns": 60.5,
+     "units_lost": 1.96,
+     "enemies_killed": 1.87,
+     "counts": {
+      "damage_dealt": 15.8,
+      "damage_taken": 9.37,
+      "kills": 0.92,
+      "alive": 46.26,
+      "in_area": 25.2,
+      "near_allies": 38.6,
+      "walked": 26.41,
+      "idle": 15.22,
+      "objective": 2.86
+     },
+     "granary_lost": 0.308,
+     "granary_first": 0.045,
+     "by_layout": {
+      "exact": 0.3,
+      "tweaked": 0.339,
+      "random": 0.353
+     }
+    },
+    "instructor_eval": {
+     "success": 0.999,
+     "timeout": 0.0,
+     "value_lost": 0.0,
+     "value_razed": 8.36,
+     "turns": 52.1,
+     "units_lost": 0.11,
+     "enemies_killed": 2.95,
+     "counts": {
+      "damage_dealt": 34.09,
+      "damage_taken": 1.88,
+      "kills": 1.1,
+      "alive": 51.36,
+      "in_area": 24.6,
+      "near_allies": 18.26,
+      "walked": 35.4,
+      "idle": 4.16,
+      "objective": 15.92
+     },
+     "granary_lost": 0.994,
+     "granary_first": 0.33,
+     "by_layout": {
+      "exact": 1.0,
+      "tweaked": 1.0,
+      "random": 0.997
+     }
+    }
+   },
+   "stormer": {
+    "objective": "attack",
+    "side": "player",
+    "text": "take the enemy camp: push in together and burn the tents",
+    "weights": {
+     "near_allies": 1.5,
+     "in_area": 1.0,
+     "damage_dealt": 0.5,
+     "objective": 2.0
+    },
+    "priority": {
+     "tent": 3.0
+    },
+    "vs": "dummy",
+    "eval": {
+     "success": 0.997,
+     "timeout": 0.001,
+     "value_lost": 0.0,
+     "value_razed": 8.29,
+     "turns": 52.9,
+     "units_lost": 0.1,
+     "enemies_killed": 2.95,
+     "counts": {
+      "damage_dealt": 33.85,
+      "damage_taken": 1.54,
+      "kills": 1.14,
+      "alive": 52.21,
+      "in_area": 25.21,
+      "near_allies": 21.36,
+      "walked": 35.82,
+      "idle": 4.22,
+      "objective": 15.89
+     },
+     "granary_lost": 0.966,
+     "granary_first": 0.273,
+     "by_layout": {
+      "exact": 0.997,
+      "tweaked": 1.0,
+      "random": 0.994
+     }
+    },
+    "dummy_eval": {
+     "success": 0.337,
+     "timeout": 0.254,
+     "value_lost": 0.0,
+     "value_razed": 2.54,
+     "turns": 59.5,
+     "units_lost": 1.97,
+     "enemies_killed": 1.89,
+     "counts": {
+      "damage_dealt": 15.97,
+      "damage_taken": 9.47,
+      "kills": 0.92,
+      "alive": 45.6,
+      "in_area": 24.41,
+      "near_allies": 37.4,
+      "walked": 26.43,
+      "idle": 14.48,
+      "objective": 2.94
+     },
+     "granary_lost": 0.31,
+     "granary_first": 0.051,
+     "by_layout": {
+      "exact": 0.3,
+      "tweaked": 0.333,
+      "random": 0.376
+     }
+    },
+    "instructor_eval": {
+     "success": 0.998,
+     "timeout": 0.002,
+     "value_lost": 0.0,
+     "value_razed": 8.35,
+     "turns": 52.3,
+     "units_lost": 0.1,
+     "enemies_killed": 2.95,
+     "counts": {
+      "damage_dealt": 34.18,
+      "damage_taken": 1.86,
+      "kills": 1.1,
+      "alive": 51.61,
+      "in_area": 24.86,
+      "near_allies": 18.79,
+      "walked": 35.39,
+      "idle": 4.4,
+      "objective": 15.95
+     },
+     "granary_lost": 0.984,
+     "granary_first": 0.32,
+     "by_layout": {
+      "exact": 1.0,
+      "tweaked": 0.994,
+      "random": 1.0
+     }
+    }
+   },
+   "warden": {
+    "objective": "guard",
+    "side": "player",
+    "text": "guard the base, chase off anything that comes close, protect the granary first",
+    "weights": {
+     "damage_dealt": 1.5,
+     "kills": 1.0,
+     "in_area": 0.5,
+     "objective": 1.5
+    },
+    "priority": {
+     "granary": 3.0
+    },
+    "vs": "raider,dummy",
+    "eval": {
+     "success": 0.933,
+     "timeout": 0.0,
+     "value_lost": 0.22,
+     "value_razed": 0.0,
+     "turns": 45.1,
+     "units_lost": 0.28,
+     "enemies_killed": 2.96,
+     "counts": {
+      "damage_dealt": 11.65,
+      "damage_taken": 3.19,
+      "kills": 2.53,
+      "alive": 44.21,
+      "in_area": 22.4,
+      "near_allies": 70.47,
+      "walked": 17.94,
+      "idle": 18.76,
+      "objective": 12.0
+     },
+     "granary_lost": 0.024,
+     "granary_first": 0.021,
+     "by_layout": {
+      "exact": 0.952,
+      "tweaked": 0.954,
+      "random": 0.893
+     }
+    },
+    "dummy_eval": {
+     "success": 0.508,
+     "timeout": 0.129,
+     "value_lost": 4.47,
+     "value_razed": 0.0,
+     "turns": 64.1,
+     "units_lost": 1.8,
+     "enemies_killed": 1.87,
+     "counts": {
+      "damage_dealt": 8.69,
+      "damage_taken": 8.45,
+      "kills": 1.07,
+      "alive": 48.06,
+      "in_area": 43.95,
+      "near_allies": 79.88,
+      "walked": 8.77,
+      "idle": 36.96,
+      "objective": 5.13
+     },
+     "granary_lost": 0.485,
+     "granary_first": 0.284,
+     "by_layout": {
+      "exact": 0.52,
+      "tweaked": 0.533,
+      "random": 0.471
+     }
+    },
+    "instructor_eval": {
+     "success": 0.951,
+     "timeout": 0.0,
+     "value_lost": 0.12,
+     "value_razed": 0.0,
+     "turns": 47.3,
+     "units_lost": 0.29,
+     "enemies_killed": 2.96,
+     "counts": {
+      "damage_dealt": 11.84,
+      "damage_taken": 3.18,
+      "kills": 2.42,
+      "alive": 46.14,
+      "in_area": 26.38,
+      "near_allies": 73.38,
+      "walked": 15.32,
+      "idle": 23.67,
+      "objective": 12.16
+     },
+     "granary_lost": 0.008,
+     "granary_first": 0.007,
+     "by_layout": {
+      "exact": 0.991,
+      "tweaked": 0.945,
+      "random": 0.919
+     }
+    }
+   }
+  },
+  "in_game": {
+   "defend_dummy": {
+    "survived": 0.0,
+    "end_tick": 989.833,
+    "value_lost": 7.833,
+    "waves": 5.75,
+    "raids_held": 4.583,
+    "raids_over": 4.75,
+    "enemy_killed": 23.667,
+    "warriors_lost": 33.083
+   },
+   "defend_warden": {
+    "survived": 1.0,
+    "end_tick": 1200.0,
+    "value_lost": 0.0,
+    "waves": 7.0,
+    "raids_held": 6.917,
+    "raids_over": 6.917,
+    "enemy_killed": 19.167,
+    "warriors_lost": 0.333
+   },
+   "defend_gatekeeper": {
+    "survived": 0.917,
+    "end_tick": 1182.25,
+    "value_lost": 0.667,
+    "waves": 6.917,
+    "raids_held": 6.75,
+    "raids_over": 6.833,
+    "enemy_killed": 34.25,
+    "warriors_lost": 10.25
+   },
+   "assault_dummy": {
+    "razed_all": 0.917,
+    "end_tick": 72.333,
+    "value_razed": 8.25,
+    "warriors_left": 3.0
+   },
+   "assault_stormer": {
+    "razed_all": 1.0,
+    "end_tick": 51.083,
+    "value_razed": 9.0,
+    "warriors_left": 5.833
+   },
+   "assault_marauder": {
+    "razed_all": 1.0,
+    "end_tick": 50.083,
+    "value_razed": 9.0,
+    "warriors_left": 6.0
+   }
+  },
+  "instructors": {
+   "guard": {
+    "eval": {
+     "success": 0.94,
+     "timeout": 0.0,
+     "value_lost": 0.16,
+     "value_razed": 0.0,
+     "turns": 47.4,
+     "units_lost": 0.33,
+     "enemies_killed": 2.96,
+     "counts": {
+      "damage_dealt": 11.88,
+      "damage_taken": 3.28,
+      "kills": 2.39,
+      "alive": 46.05,
+      "in_area": 26.44,
+      "near_allies": 73.77,
+      "walked": 15.12,
+      "idle": 23.74,
+      "objective": 11.95
+     },
+     "granary_lost": 0.013,
+     "granary_first": 0.01,
+     "by_layout": {
+      "exact": 0.982,
+      "tweaked": 0.939,
+      "random": 0.902
+     }
+    },
+    "dummy_eval": {
+     "success": 0.513,
+     "timeout": 0.122,
+     "value_lost": 4.4,
+     "value_razed": 0.0,
+     "turns": 63.6,
+     "units_lost": 1.79,
+     "enemies_killed": 1.89,
+     "counts": {
+      "damage_dealt": 8.75,
+      "damage_taken": 8.42,
+      "kills": 1.09,
+      "alive": 47.81,
+      "in_area": 43.63,
+      "near_allies": 79.27,
+      "walked": 8.75,
+      "idle": 36.71,
+      "objective": 5.21
+     },
+     "granary_lost": 0.48,
+     "granary_first": 0.294,
+     "by_layout": {
+      "exact": 0.547,
+      "tweaked": 0.519,
+      "random": 0.474
+     }
+    }
+   },
+   "attack": {
+    "eval": {
+     "success": 0.996,
+     "timeout": 0.004,
+     "value_lost": 0.0,
+     "value_razed": 8.33,
+     "turns": 52.3,
+     "units_lost": 0.11,
+     "enemies_killed": 2.95,
+     "counts": {
+      "damage_dealt": 34.09,
+      "damage_taken": 1.92,
+      "kills": 1.11,
+      "alive": 51.54,
+      "in_area": 24.71,
+      "near_allies": 18.92,
+      "walked": 35.43,
+      "idle": 4.32,
+      "objective": 15.88
+     },
+     "granary_lost": 0.98,
+     "granary_first": 0.34,
+     "by_layout": {
+      "exact": 0.997,
+      "tweaked": 1.0,
+      "random": 0.991
+     }
+    },
+    "dummy_eval": {
+     "success": 0.343,
+     "timeout": 0.252,
+     "value_lost": 0.0,
+     "value_razed": 2.59,
+     "turns": 59.5,
+     "units_lost": 1.98,
+     "enemies_killed": 1.89,
+     "counts": {
+      "damage_dealt": 16.11,
+      "damage_taken": 9.48,
+      "kills": 0.93,
+      "alive": 45.41,
+      "in_area": 24.13,
+      "near_allies": 37.25,
+      "walked": 26.44,
+      "idle": 14.24,
+      "objective": 2.94
+     },
+     "granary_lost": 0.31,
+     "granary_first": 0.04,
+     "by_layout": {
+      "exact": 0.315,
+      "tweaked": 0.365,
+      "random": 0.347
+     }
+    }
+   }
+  },
+  "r8_units_on_r16_map_before_raid_scaling": {
+   "defend_dummy": {
+    "survived": 1.0,
+    "end_tick": 1200.0,
+    "value_lost": 0.0,
+    "waves": 7.0,
+    "raids_held": 6.625,
+    "raids_over": 6.625,
+    "enemy_killed": 14.375,
+    "warriors_lost": 7.875
+   },
+   "assault_stormer": {
+    "razed_all": 1.0,
+    "end_tick": 58.875,
+    "value_razed": 9.0,
+    "warriors_left": 5.0
+   },
+   "defend_warden": {
+    "survived": 1.0,
+    "end_tick": 1200.0,
+    "value_lost": 0.0,
+    "waves": 7.0,
+    "raids_held": 7.0,
+    "raids_over": 7.0,
+    "enemy_killed": 10.625,
+    "warriors_lost": 0.0
+   }
+  }
+ },
+ "r8_round_moved_to": "results/r8 (units, logs, in-game json of the R = 8 round)"
 }

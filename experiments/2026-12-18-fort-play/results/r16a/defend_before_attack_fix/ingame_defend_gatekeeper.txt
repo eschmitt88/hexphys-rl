@@ -1,0 +1,1 @@
+defend gatekeeper       survived 0.917  end_tick 1182.083  value_lost 0.75  waves 6.917  raids_held 6.167  raids_over 6.167  enemy_killed 33.083  warriors_lost 9.917

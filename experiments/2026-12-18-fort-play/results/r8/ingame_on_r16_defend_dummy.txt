@@ -1,0 +1,1 @@
+defend dummy            survived 1.0  end_tick 1200.0  value_lost 0.0  waves 7.0  raids_held 6.625  raids_over 6.625  enemy_killed 14.375  warriors_lost 7.875

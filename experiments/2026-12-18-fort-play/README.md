@@ -108,6 +108,66 @@ raiders were still alive at time-out but no building was lost.
   own building. The wardens no longer go more than 6 hexes from the hall (0 of the warrior-turns
   in 3 traced games) and leave the camp alone. They now beat the dummy in the game.
 
+## Play-test round (Eric: "pathing is pretty shit", "too manual", "everything just gets jammed up")
+
+**The stuck wood collector, reproduced headless before any change** (`tests/fort_soak.py`): six
+workers delivered 10 wood in 1,500 ticks. Every unit blocked every other, and a unit stepped only
+if a free neighbour was strictly closer. New workers spawned in the pocket between the hall, a hut
+and the palisade and never moved. Loaded workers then couldn't reach the hall, because every hex
+next to it was taken by stuck workers. It was a permanent deadlock. Once that was fixed, a second
+cause appeared: trees never regrew, so six workers stripped the map in about 100 ticks and stood
+idle.
+
+**What changed** (details in ADR 0011's update):
+- **Stacking rule:** at most one warrior per hex, friend or foe. Workers pass through their own
+  side's units. Enemy units, buildings, rocks, trees and walls block.
+- **Movement:**
+  - Paths follow a walking-distance field across the whole map.
+  - A unit blocked by other units sidesteps.
+  - When several warriors want the same hex, the lowest slot gets it.
+  - A dummy warrior fills its order circle from the middle and makes room for waiting allies.
+- **Workers gather by default** with no orders, walking by path to a tree, then to the hall.
+- **Trees regrow.**
+- **The map is 2× larger:** radius 8 → 16, 217 → 817 hexes, with the bases, woods and camp spread
+  out.
+- **Pacing:** raids every 160 ticks, growing to 2+n raiders.
+- **Page:** a status for every unit; one-click defend and attack-camp buttons; zoom and pan.
+- **Drills scaled to match.** Attack drills gained 2–4 defenders and a sooner-is-better capture
+  bonus.
+
+**Worker soak** (`make fort-check`): 8 workers, 800–1,200 ticks, warriors marching through the
+base. No worker is ever stuck, the longest a load is held is 41–54 ticks, and about 1,000 wood is
+delivered per 800 ticks. The same holds with raids on.
+
+**Warrior pathing:**
+- 10 warriors ordered to radius-3 circles across the map all arrive in 21–26 ticks.
+- Radius-2 circles that contain trees or the hall leave 1–3 of 10 at the edge marked
+  "waiting: area full", sometimes even with a few hexes still free inside. This is a known
+  limitation.
+
+**Retrained at R = 16** (`retrain_r16.sh`, `retrain_attack_r16.sh`; the R = 8 round is in
+`results/r8`):
+- **Drills:**
+  - Warden holds 93%; dummy guards hold 51%.
+  - Gatekeeper holds 81% against the marauder; dummy guards hold 5%.
+  - Stormer and marauder take the area 100% of the time; dummy attackers take it 34%.
+- **In the game, 12 games:**
+
+  | test | dummy | warden | gatekeeper | stormer | marauder |
+  |---|---|---|---|---|---|
+  | defend, survived 1,200 ticks | 0/12 (falls ~tick 990) | 12/12 | 11/12 | | |
+  | building value lost | 7.8 | 0 | 0.7 | | |
+  | raids held | 4.6/4.8 | 6.9/6.9 | 6.75/6.8 | | |
+  | warriors lost | 33 | 0.3 | 10 | | |
+  | assault, camp razed | 11/12 in 72 ticks | | | 12/12 in 51 ticks | 12/12 in 50 ticks |
+  | warriors left of 6 | 3 | | | 5.8 | 6 |
+
+- The first R = 16 attackers (before the attack fix) beat dummies 94% to 49% in drills but
+  milled around 7–20 hexes from the camp in the game. Taking the area ended the drill, which also
+  ended per-turn rewards such as `near_allies`. Archived in `results/r16a`.
+- The R = 8 units still ran on the new map but don't read its orders the same way (radius
+  normalisation changed), so they were retrained.
+
 ## Interpretation
 
 - **Objectives fix camping.** An attacker that never goes earns nothing. A guard that sits still

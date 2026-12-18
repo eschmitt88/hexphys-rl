@@ -1,0 +1,248 @@
+{
+ "dummy": {
+  "mean": {
+   "razed_all": 1.0,
+   "end_tick": 49.917,
+   "value_razed": 9.0,
+   "warriors_left": 2.833
+  },
+  "games": [
+   {
+    "razed_all": true,
+    "end_tick": 43,
+    "value_razed": 9.0,
+    "warriors_left": 3
+   },
+   {
+    "razed_all": true,
+    "end_tick": 48,
+    "value_razed": 9.0,
+    "warriors_left": 3
+   },
+   {
+    "razed_all": true,
+    "end_tick": 53,
+    "value_razed": 9.0,
+    "warriors_left": 2
+   },
+   {
+    "razed_all": true,
+    "end_tick": 47,
+    "value_razed": 9.0,
+    "warriors_left": 3
+   },
+   {
+    "razed_all": true,
+    "end_tick": 58,
+    "value_razed": 9.0,
+    "warriors_left": 2
+   },
+   {
+    "razed_all": true,
+    "end_tick": 48,
+    "value_razed": 9.0,
+    "warriors_left": 2
+   },
+   {
+    "razed_all": true,
+    "end_tick": 50,
+    "value_razed": 9.0,
+    "warriors_left": 3
+   },
+   {
+    "razed_all": true,
+    "end_tick": 45,
+    "value_razed": 9.0,
+    "warriors_left": 4
+   },
+   {
+    "razed_all": true,
+    "end_tick": 59,
+    "value_razed": 9.0,
+    "warriors_left": 3
+   },
+   {
+    "razed_all": true,
+    "end_tick": 48,
+    "value_razed": 9.0,
+    "warriors_left": 3
+   },
+   {
+    "razed_all": true,
+    "end_tick": 56,
+    "value_razed": 9.0,
+    "warriors_left": 3
+   },
+   {
+    "razed_all": true,
+    "end_tick": 44,
+    "value_razed": 9.0,
+    "warriors_left": 3
+   }
+  ]
+ },
+ "stormer": {
+  "mean": {
+   "razed_all": 0.75,
+   "end_tick": 173.917,
+   "value_razed": 6.75,
+   "warriors_left": 5.417
+  },
+  "games": [
+   {
+    "razed_all": true,
+    "end_tick": 94,
+    "value_razed": 9.0,
+    "warriors_left": 6
+   },
+   {
+    "razed_all": true,
+    "end_tick": 144,
+    "value_razed": 9.0,
+    "warriors_left": 6
+   },
+   {
+    "razed_all": true,
+    "end_tick": 90,
+    "value_razed": 9.0,
+    "warriors_left": 4
+   },
+   {
+    "razed_all": false,
+    "end_tick": 300,
+    "value_razed": 0.0,
+    "warriors_left": 6
+   },
+   {
+    "razed_all": false,
+    "end_tick": 300,
+    "value_razed": 0.0,
+    "warriors_left": 6
+   },
+   {
+    "razed_all": true,
+    "end_tick": 102,
+    "value_razed": 9.0,
+    "warriors_left": 6
+   },
+   {
+    "razed_all": true,
+    "end_tick": 116,
+    "value_razed": 9.0,
+    "warriors_left": 6
+   },
+   {
+    "razed_all": false,
+    "end_tick": 300,
+    "value_razed": 0.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": true,
+    "end_tick": 226,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": true,
+    "end_tick": 89,
+    "value_razed": 9.0,
+    "warriors_left": 6
+   },
+   {
+    "razed_all": true,
+    "end_tick": 160,
+    "value_razed": 9.0,
+    "warriors_left": 4
+   },
+   {
+    "razed_all": true,
+    "end_tick": 166,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   }
+  ]
+ },
+ "marauder": {
+  "mean": {
+   "razed_all": 0.833,
+   "end_tick": 167.667,
+   "value_razed": 7.667,
+   "warriors_left": 4.917
+  },
+  "games": [
+   {
+    "razed_all": true,
+    "end_tick": 213,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": true,
+    "end_tick": 194,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": true,
+    "end_tick": 98,
+    "value_razed": 9.0,
+    "warriors_left": 6
+   },
+   {
+    "razed_all": true,
+    "end_tick": 89,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": true,
+    "end_tick": 87,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": true,
+    "end_tick": 111,
+    "value_razed": 9.0,
+    "warriors_left": 4
+   },
+   {
+    "razed_all": false,
+    "end_tick": 300,
+    "value_razed": 2.0,
+    "warriors_left": 4
+   },
+   {
+    "razed_all": true,
+    "end_tick": 144,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": true,
+    "end_tick": 169,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": true,
+    "end_tick": 102,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": false,
+    "end_tick": 300,
+    "value_razed": 0.0,
+    "warriors_left": 5
+   },
+   {
+    "razed_all": true,
+    "end_tick": 205,
+    "value_razed": 9.0,
+    "warriors_left": 5
+   }
+  ]
+ }
+}

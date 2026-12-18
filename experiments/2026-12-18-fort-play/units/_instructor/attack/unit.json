@@ -6,55 +6,59 @@
   "objective": 1.0
  },
  "vs": "dummy",
- "minutes": 6.0,
+ "minutes": 10.0,
  "eval": {
-  "success": 0.982,
-  "timeout": 0.018,
+  "success": 0.996,
+  "timeout": 0.004,
   "value_lost": 0.0,
-  "value_razed": 8.34,
-  "turns": 35.1,
-  "units_lost": 0.28,
-  "enemies_killed": 2.49,
+  "value_razed": 8.33,
+  "turns": 52.3,
+  "units_lost": 0.11,
+  "enemies_killed": 2.95,
   "counts": {
-   "damage_dealt": 32.45,
-   "damage_taken": 2.68,
-   "kills": 1.28,
-   "alive": 33.71,
-   "in_area": 14.58,
-   "near_allies": 28.02,
-   "walked": 15.86,
-   "idle": 3.81,
-   "objective": 12.34
+   "damage_dealt": 34.09,
+   "damage_taken": 1.92,
+   "kills": 1.11,
+   "alive": 51.54,
+   "in_area": 24.71,
+   "near_allies": 18.92,
+   "walked": 35.43,
+   "idle": 4.32,
+   "objective": 15.88
   },
+  "granary_lost": 0.98,
+  "granary_first": 0.34,
   "by_layout": {
-   "exact": 0.979,
-   "tweaked": 0.983,
-   "random": 0.986
+   "exact": 0.997,
+   "tweaked": 1.0,
+   "random": 0.991
   }
  },
  "dummy_eval": {
-  "success": 0.215,
-  "timeout": 0.645,
+  "success": 0.343,
+  "timeout": 0.252,
   "value_lost": 0.0,
-  "value_razed": 1.58,
-  "turns": 52.4,
-  "units_lost": 1.25,
-  "enemies_killed": 1.05,
+  "value_razed": 2.59,
+  "turns": 59.5,
+  "units_lost": 1.98,
+  "enemies_killed": 1.89,
   "counts": {
-   "damage_dealt": 9.5,
-   "damage_taken": 5.54,
-   "kills": 0.58,
-   "alive": 39.85,
-   "in_area": 12.62,
-   "near_allies": 38.67,
-   "walked": 9.78,
-   "idle": 26.85,
-   "objective": 1.82
+   "damage_dealt": 16.11,
+   "damage_taken": 9.48,
+   "kills": 0.93,
+   "alive": 45.41,
+   "in_area": 24.13,
+   "near_allies": 37.25,
+   "walked": 26.44,
+   "idle": 14.24,
+   "objective": 2.94
   },
+  "granary_lost": 0.31,
+  "granary_first": 0.04,
   "by_layout": {
-   "exact": 0.189,
-   "tweaked": 0.18,
-   "random": 0.275
+   "exact": 0.315,
+   "tweaked": 0.365,
+   "random": 0.347
   }
  }
 }

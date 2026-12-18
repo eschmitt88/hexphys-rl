@@ -6,59 +6,59 @@
   "objective": 1.0
  },
  "vs": "raider,dummy",
- "minutes": 6.0,
+ "minutes": 8.0,
  "eval": {
-  "success": 0.942,
-  "timeout": 0.116,
-  "value_lost": 0.18,
+  "success": 0.94,
+  "timeout": 0.0,
+  "value_lost": 0.16,
   "value_razed": 0.0,
-  "turns": 32.5,
-  "units_lost": 0.31,
-  "enemies_killed": 2.76,
+  "turns": 47.4,
+  "units_lost": 0.33,
+  "enemies_killed": 2.96,
   "counts": {
-   "damage_dealt": 10.48,
-   "damage_taken": 3.25,
-   "kills": 2.28,
-   "alive": 31.64,
-   "in_area": 18.04,
-   "near_allies": 50.97,
-   "walked": 7.54,
-   "idle": 17.32,
-   "objective": 7.37
+   "damage_dealt": 11.88,
+   "damage_taken": 3.28,
+   "kills": 2.39,
+   "alive": 46.05,
+   "in_area": 26.44,
+   "near_allies": 73.77,
+   "walked": 15.12,
+   "idle": 23.74,
+   "objective": 11.95
   },
-  "granary_lost": 0.026,
-  "granary_first": 0.021,
+  "granary_lost": 0.013,
+  "granary_first": 0.01,
   "by_layout": {
-   "exact": 0.991,
-   "tweaked": 0.968,
-   "random": 0.87
+   "exact": 0.982,
+   "tweaked": 0.939,
+   "random": 0.902
   }
  },
  "dummy_eval": {
-  "success": 0.471,
-  "timeout": 0.328,
-  "value_lost": 4.49,
+  "success": 0.513,
+  "timeout": 0.122,
+  "value_lost": 4.4,
   "value_razed": 0.0,
-  "turns": 46.8,
-  "units_lost": 1.76,
-  "enemies_killed": 1.31,
+  "turns": 63.6,
+  "units_lost": 1.79,
+  "enemies_killed": 1.89,
   "counts": {
-   "damage_dealt": 5.66,
-   "damage_taken": 7.76,
-   "kills": 0.84,
-   "alive": 33.25,
-   "in_area": 27.3,
-   "near_allies": 54.25,
-   "walked": 2.11,
-   "idle": 29.05,
-   "objective": 2.99
+   "damage_dealt": 8.75,
+   "damage_taken": 8.42,
+   "kills": 1.09,
+   "alive": 47.81,
+   "in_area": 43.63,
+   "near_allies": 79.27,
+   "walked": 8.75,
+   "idle": 36.71,
+   "objective": 5.21
   },
-  "granary_lost": 0.494,
-  "granary_first": 0.244,
+  "granary_lost": 0.48,
+  "granary_first": 0.294,
   "by_layout": {
-   "exact": 0.52,
-   "tweaked": 0.458,
-   "random": 0.436
+   "exact": 0.547,
+   "tweaked": 0.519,
+   "random": 0.474
   }
  }
 }

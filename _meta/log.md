@@ -86,3 +86,4 @@ skills; read by `/lint`.
 2026-12-02 wrap base->worker signals (ADR 0009): posted numbers raise bank 916->984 (A+B 991) via the workers' critic, not by being read (ablations ~0, critic-only 982); dials never learned; team pay restrains but banks 811; viewer readout + dial timeline
 2026-12-18 17:08 new-experiment text-units
 2026-12-18 wrap text-prompted units prototype (branch text-units, ADR 0010 proposed): LLM -> menu weights -> 2.5-min fine-tune; farmer 0% stripped / 22 delivered, anti-berserker 82% vs berserker, archer camps
+2026-12-18 18:46 new-experiment fort-play

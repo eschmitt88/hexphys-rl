@@ -64,6 +64,8 @@ Eulerian track:
 
 ## Active experiments
 
+- `experiments/2026-12-18-fort-play/`
+
 (list of `experiments/YYYY-MM-DD-<slug>/` folders currently in flight)
 
 

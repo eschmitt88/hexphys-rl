@@ -61,10 +61,10 @@ Eulerian track:
 - `experiments/2026-11-30-gather-rung2-shared-workers/`: eight workers; selfish pay strips patches, team pay keeps them alive
 - `experiments/2026-12-02-gather-fertility-field/`: smooth fertility-field maps (ADR 0008); every rung retrained; buying game still at the threshold (Careful best 7, trained 4); trained base 919 vs buy-to-4 899 / never 424 / ASAP 117
 - `experiments/2026-12-18-text-units/`: text-prompted units (LLM -> reward-menu weights -> 2.5-min PPO fine-tune; ADR 0010); farmer strips 0% but delivers 22 (base 90), anti-berserker beats berserker 82% (base 62%), archer camps instead of kiting
+- `experiments/2026-12-18-fort-play/`: playable fort (ADR 0011): hand-commanded blank units, guard/attack objectives decide the drills; stormer razes the camp 12/12 (dummy 1/12); v4 guards hold 3.5-3.9 raids vs dummy 2.3 after three sim-to-game reward fixes
 
 ## Active experiments
 
-- `experiments/2026-12-18-fort-play/`
 
 (list of `experiments/YYYY-MM-DD-<slug>/` folders currently in flight)
 

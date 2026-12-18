@@ -216,3 +216,50 @@ next_candidates:
   - "spar fine-tunes against a mix (named partner + base pool) to keep counters general"
   - "two bases on one map so gatherer types compete"
 ```
+
+## 2026-12-18 — Fort: a playable round (branch `fort-play`, off `text-units`)
+
+### Did
+- At Eric's request (voice design chat, relayed; go-ahead given), built a playable hex RTS in `hexgather/fort/`.
+  - Blank hand-commanded units: a dummy warrior walks at the nearest enemy and hits it; a worker chops and carries wood.
+  - Orders are a verb plus an area, given by dragging a circle.
+  - GUARD and ATTACK objectives decide the drills. Buildings have visible values and text-set priorities.
+  - Drills are built on the player's current base: exact, tweaked and random layouts.
+  - In the barracks, text goes to the LLM, which returns weights, an objective weight and priorities; 2.5 min of PPO follow.
+  - The enemy raids, and from wave 4 sends its trained `marauder`. Met enemy units become sparring partners.
+  - The page has a hidden grid, gliding units and raised tree and rock sprites.
+- The sim runs on the server with the same env as the drills (`env.py`), and the page only draws, so orders are identical in play and in training. Stdlib server (`server.py`); research runs as a GPU subprocess.
+- `make fort-serve` (Tailscale 100.70.9.10:8765, http://aiserver2026:8765/) is left running in tmux session `fort`; `make fort-check`.
+- Experiment `experiments/2026-12-18-fort-play/`:
+  - Drill instructors, guard and attack, 6 min each.
+  - Pretrained `marauder` (enemy), `warden`, `stormer` and `gatekeeper` (trained against the marauder).
+  - An in-game comparison (`ingame_compare.py`) and ADR 0011 (Eric's design accepted; implementation choices to confirm).
+
+### Findings
+- **Attack, in the game:** the stormer razes the whole enemy camp in 12 of 12 games (~56 ticks); 6 dummies manage 1 of 12.
+- **Guard v4, in the game (12 games):** the warden and gatekeeper hold 3.5 and 3.9 raids and last 591 and 642 ticks; the dummy holds 2.3 and lasts 427.
+- **Drills:** 94–99% success against the dummy's 23–53%. Draws (timeouts) fall from 33–66% to 1–14%, so objectives fix camping.
+- **Sim-to-game:** guard v1–v3 beat the dummy in drills (94–96%) but lost sooner in the game.
+  - They crusaded to the enemy camp.
+  - With a penalty-only objective, dying was free.
+  - The damage and kill terms paid for distant kills.
+  - The fixes: far sentries and late raiders, a standing wage, and damage and kills counted only near home (v4). Only playing the real game revealed each of these.
+- **Text** moves the instructor only where it pulls against the objective (in_area, camping). Granary ×4 priority barely changes what an attacker burns first (36% vs 34%).
+
+### Next
+- **Eric:** play at http://aiserver2026:8765/. Decide whether to make the hall the most valuable building: it decides the game but is worth 3, against the granary's 5. Confirm ADR 0011's implementation choices. ADR 0010 and the merges to main stay his decision.
+- Show in-game numbers (a few headless games on the player's map) in the barracks result card, not just drill numbers.
+- Raid as a third objective, with workers in the drills.
+
+### Structured
+```yaml
+intended_effect_confirmed: yes
+leakage_check: "held-out drill seeds 777000 + separate layout pool; in-game eval is the real game; the start map is one of the exact-copy layouts by design"
+overfitting_signal: "guard v1-v3: 94-96% in drills but lost sooner than dummies in the game; v4 closes the gap (591-642 vs 427 ticks)"
+delta_from_prior: "vs text-units: camper-vs-camper draws 100% -> drill timeouts 1-14%"
+unexpected_findings: "trained guards crusaded to the enemy camp; penalty-only objective makes dying free; priorities barely change targeting"
+next_candidates:
+  - "hall worth the most (or lose on total value lost), then re-test 'protect the granary first'"
+  - "in-game numbers in the barracks result card"
+  - "raid objective with workers in drills"
+```

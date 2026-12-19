@@ -109,18 +109,32 @@ itself when no page is open. Code is in `hexgather/fort/`; see ADR 0011 and
   and everything jammed. The bases, woods and enemy camp are spread out with wide lanes.
   - Zoom with the mouse wheel; pan with right-drag or the arrow keys; **Fit** (F) shows the
     whole map.
-- **Workers run themselves.** New and starting workers walk by path to the nearest tree with a full
-  log, chop, haul the wood to the hall and repeat. Trees regrow. **Gather area (W)** is an
-  optional override.
-- **Warriors you command.** New warriors rally on the hall. Select them (click, or drag a box),
-  press **G** (guard) or **A** (attack), and drag a circle: its centre and radius are the order.
-  - **D** sends all warriors to defend the base.
-  - **Attack enemy camp** sends the selected warriors (or all of them) at the camp.
-- **Stacking:**
-  - At most one warrior per hex, friend or foe.
-  - Workers share hexes and pass through their own side's units.
-  - Enemy units, buildings, rocks, trees and walls block.
-  - Stacked units fan out on screen with a count badge.
+- **Workers run themselves.** New and starting workers each claim a tree (nearest, with a penalty
+  for trees other workers have claimed, so they fan out), chop, haul to the hall and repeat. Trees
+  regrow.
+- **New warriors need no clicks.** They get the default brain ("New warriors use", dummy or a
+  trained guard) and walk to the rally point (flag; select the hall, then right-click to move it)
+  to guard it with radius 3.
+- **Controls follow RTS conventions** (press **?** in the game for the full list):
+  - **Selecting:**
+    - Left-click selects; shift-click adds or removes.
+    - Double-click or ctrl-click selects all units of that type on screen.
+    - Left-drag box-selects.
+  - **Right-click sends the selection:**
+    - Ground: warriors guard there with radius 3; workers walk there, then gather.
+    - An enemy: attack around it with radius 4.
+    - A tree: workers gather there.
+    - Right-drag sets your own radius.
+  - **Order keys:**
+    - **G** / **A** + click or drag: guard area / attack-move.
+    - **S** stop, **H** hold.
+    - **Q** / **E** build a worker / a warrior.
+    - **W** selects all warriors, **I** the next idle worker (Shift+I all idle workers), **D**
+      sends all warriors to defend.
+  - **Control groups:** Ctrl or Shift + **1–9** saves the selection; **1–9** recalls it, and a
+    double tap centres the view on it.
+  - **Camera:** wheel zoom; middle-drag, arrows or the screen edge pan; minimap click looks there;
+    **Space** jumps to the base, **F** fits the map, **P** pauses, **Esc** cancels or deselects.
 - **Status:** every unit shows what it is doing ("chopping", "hauling wood home", "waiting:
   trees regrowing", "guarding", "waiting: area full", "stuck: …"). Hover over a unit or select it
   to see its status; the panel groups the selected units by status.

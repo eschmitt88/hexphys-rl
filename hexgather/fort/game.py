@@ -23,7 +23,7 @@ import torch
 
 from ..env import hex_dist
 from .bots import PLANS, finish
-from .env import ATTACK, BKIND, BNAME, CARRY, GATHER, GUARD, NONE, TREE, VERBS, WARRIOR, WORKER, Fort, FortConfig, UNIT_HP
+from .env import ATTACK, BKIND, BNAME, CARRY, GATHER, GUARD, MOVE, NONE, TREE, VERBS, WARRIOR, WORKER, Fort, FortConfig, UNIT_HP
 from .train import all_units, load_net, unit_dir
 from .world import default_world, tensorize
 
@@ -31,6 +31,10 @@ COST = {"worker": 10, "warrior": 15}
 FIRST_RAID, RAID_EVERY, RAID_MAX_TICKS = 160, 160, 170  # R = 16: raiders walk ~25 hexes
 U_SLOTS, B_SLOTS = 40, 10
 RALLY_R, RAID_R, CAMP_R, RAID_SPAWN_DIST = 6, 6, 5, 20  # order radii and raid spawn distance (R = 16)
+# default radii for one-click orders (inside the ranges the trained warriors saw in drills: guard 0-8,
+# attack 4-8): right-click ground = guard there with GUARD_R, right-click an enemy = attack around it with
+# ATTACK_R; new warriors guard the rally point with GUARD_R
+GUARD_R, ATTACK_R, GATHER_R = 3, 4, 3
 CAMP_GUARDS = 4
 STUCK_TICKS = 8  # a unit that wants to move but makes no progress this long shows as stuck
 MARAUDERS_FROM = 4  # the enemy sends its trained attackers from this wave on
@@ -52,6 +56,8 @@ class Game:
         self.uid = [0] * U
         self.next_id = 1
         self.raid_of = [0] * U
+        self.rally = None             # rally point for new warriors (None: the hall)
+        self.default_brain = "dummy"  # brain new warriors get
         self.ustatus = [""] * U  # what each unit is doing (self.status is the game's playing/won/lost)
         self.still = [0] * U
         self.bank = [25.0, 0.0]
@@ -68,7 +74,7 @@ class Game:
         for _ in range(2):
             self.spawn(0, WORKER, hall, "worker")
         for _ in range(2):
-            self.spawn(0, WARRIOR, hall, "dummy", ("guard", hall, RALLY_R))
+            self.spawn(0, WARRIOR, hall, "dummy", ("guard", hall, GUARD_R))
         self.camp = self.camp_centre()
         for _ in range(CAMP_GUARDS):
             self.spawn(1, WARRIOR, self.camp, "dummy", ("guard", self.camp, CAMP_R))
@@ -159,8 +165,9 @@ class Game:
             if self.bank[0] < COST[kind]:
                 return f"not enough wood for a {kind} ({COST[kind]})"
             hall = self.hall(0)
-            i = (self.spawn(0, WORKER, hall, "worker") if kind == "worker"
-                 else self.spawn(0, WARRIOR, hall, "dummy", ("guard", hall, RALLY_R)))  # rally: guard around the hall
+            rally = self.rally if self.rally is not None else hall
+            i = (self.spawn(0, WORKER, hall, "worker") if kind == "worker"   # workers gather on their own
+                 else self.spawn(0, WARRIOR, hall, self.default_brain, ("guard", rally, GUARD_R)))  # warriors: rally point
             if i is None:
                 return "no room to build"
             self.bank[0] -= COST[kind]
@@ -179,6 +186,32 @@ class Game:
             ok = [i for i in sl if (verb == "gather") == (int(e.ukind[0, i]) == WORKER)]
             self.set_order(ok, verb, cell, max(0, min(e.cfg.R, int(c["rad"]))))
             return "ok" if ok else f"no selected unit can {verb}"
+        if t == "rally":  # set the rally point new warriors walk to and guard (right-click with the hall selected)
+            cell = e.cell(int(c["q"]), int(c["r"]))
+            if not bool(e.valid[cell]):
+                return "outside the map"
+            self.rally = cell
+            return "ok"
+        if t == "default_brain":  # which brain newly built warriors get
+            name = c["brain"]
+            if name != "dummy":
+                self.net(name)
+            self.default_brain = name
+            return "ok"
+        if t == "context":  # right-click: the natural order for what's under the cursor
+            return self.context_order(c)
+        if t == "hold":  # warriors guard the hex they stand on (radius 1)
+            for i in self.slots_of(c["ids"]):
+                if int(e.ukind[0, i]) == WARRIOR:
+                    self.set_order([i], "guard", int(e.upos[0, i]), 1)
+            return "ok"
+        if t == "stop":  # warriors: stand your ground (guard where you are, default radius); workers: back to gathering
+            for i in self.slots_of(c["ids"]):
+                if int(e.ukind[0, i]) == WARRIOR:
+                    self.set_order([i], "guard", int(e.upos[0, i]), GUARD_R)
+                else:
+                    e.overb[0, i] = NONE
+            return "ok"
         if t == "brain":
             sl = [i for i in self.slots_of(c["ids"]) if int(e.ukind[0, i]) == WARRIOR]
             name = c["brain"]
@@ -205,6 +238,44 @@ class Game:
             self.set_order(ws, "attack", self.camp_centre(), CAMP_R)
             return "ok"
         return f"unknown command {t}"
+
+    def context_order(self, c):
+        """Right-click on (q, r) with units selected. Warriors: an enemy unit or building there -> attack an
+        area around it (radius ATTACK_R); anything else -> go there and guard it (radius GUARD_R). Workers:
+        a tree -> gather there; an own building -> back to normal gathering (drop off first); ground ->
+        walk there, then gather again. A dragged radius (c["rad"]) replaces the default."""
+        e = self.env
+        cell = e.cell(int(c["q"]), int(c["r"]))
+        if not bool(e.valid[cell]):
+            return "outside the map"
+        sl = self.slots_of(c.get("ids", []))
+        if not sl:
+            return "select your units first"
+        q, r = int(c["q"]), int(c["r"])
+        near = lambda p: int(hex_dist(e.cq[p] - q, e.cr[p] - r)) <= 1
+        enemy_u = any(bool(e.ualive[0, j]) and int(e.uteam[0, j]) == 1 and near(int(e.upos[0, j])) for j in range(e.U))
+        enemy_b = any(int(e.bkind[0, k]) > 0 and float(e.bhp[0, k]) > 0 and int(e.bteam[0, k]) == 1 and int(e.bpos[0, k]) == cell for k in range(e.NB))
+        own_b = any(int(e.bkind[0, k]) > 0 and float(e.bhp[0, k]) > 0 and int(e.bteam[0, k]) == 0 and int(e.bpos[0, k]) == cell for k in range(e.NB))
+        tree = int(e.terrain[0, cell]) == TREE
+        rad = c.get("rad")
+        ws = [i for i in sl if int(e.ukind[0, i]) == WARRIOR]
+        wk = [i for i in sl if int(e.ukind[0, i]) == WORKER]
+        if ws:
+            if enemy_u or enemy_b:
+                self.set_order(ws, "attack", cell, max(ATTACK_R, int(rad)) if rad is not None else ATTACK_R)
+            else:
+                self.set_order(ws, "guard", cell, int(rad) if rad is not None else GUARD_R)
+        if wk:
+            if tree:
+                self.set_order(wk, "gather", cell, int(rad) if rad is not None else GATHER_R)
+            elif own_b:
+                for i in wk:
+                    e.overb[0, i] = NONE
+            elif rad:  # a dragged circle: gather in that area
+                self.set_order(wk, "gather", cell, int(rad))
+            else:
+                self.set_order(wk, "move", cell, 0)
+        return "ok"
 
     def export_layout(self):
         """The current map as a drill layout (standing buildings only)."""
@@ -359,6 +430,8 @@ class Game:
                     st, prog = ("waiting: trees regrowing" if int(p["why_idle"][0, i]) == 1 else "idle: no hall to drop at"), True
                 elif p is not None and not bool(p["reachable"][0, i]):
                     st, prog = "stuck: no path to " + ("the hall" if float(e.ucarry[0, i]) > 0 else "trees"), False
+                elif moved and verb == MOVE:
+                    st, prog = "walking where you sent it", True
                 elif moved:
                     st, prog = ("hauling wood home" if float(e.ucarry[0, i]) > 0 and (home or bool(p["drop"][0, i]) or
                                 not bool(p["hit"][0, i])) and float(e.ucarry[0, i]) >= CARRY - 1e-6 else
@@ -400,8 +473,12 @@ class Game:
             units.append(dict(id=self.uid[i], q=q, r=r, team=int(e.uteam[0, i]),
                               kind="worker" if int(e.ukind[0, i]) == WORKER else "warrior",
                               hp=round(float(e.uhp[0, i]), 1), maxhp=UNIT_HP[int(e.ukind[0, i])], brain=self.brain[i],
-                              verb=["none", "guard", "attack", "gather"][verb], oq=oq, orr=orr, orad=int(e.orad[0, i]),
+                              verb=["none", "guard", "attack", "gather", "move"][verb], oq=oq, orr=orr, orad=int(e.orad[0, i]),
                               carry=round(float(e.ucarry[0, i]), 1), status=self.ustatus[i]))
+        hall = self.hall(0)
+        rally = self.rally if self.rally is not None else hall
+        idle = [u["id"] for u in units if u["team"] == 0 and u["kind"] == "worker"
+                and (u["status"].startswith(("waiting", "idle", "stuck", "blocked")))]
         blds = []
         for k in range(e.NB):
             kind = int(e.bkind[0, k])
@@ -422,4 +499,6 @@ class Game:
         return dict(tick=self.tick, R=e.cfg.R, bank=round(self.bank[0], 1), wave=self.wave,
                     next_raid=max(0, self.next_raid - self.tick), status=self.status, units=units,
                     buildings=blds, terrain=terrain, hits=self.hits, log=list(self.log)[-14:], met=self.met,
-                    value=[self.value(0), self.value(1)], cost=COST)
+                    value=[self.value(0), self.value(1)], cost=COST,
+                    rally=list(self.qr(rally)) if rally is not None else None, hall=list(self.qr(hall)) if hall is not None else None,
+                    default_brain=self.default_brain, idle_workers=idle, radii=dict(guard=GUARD_R, attack=ATTACK_R))

@@ -34,8 +34,8 @@ from ..env import DIRS, hex_dist, sector_of
 
 GROUND, ROCK, TREE, WALL = 0, 1, 2, 3
 WARRIOR, WORKER = 0, 1
-NONE, GUARD, ATTACK, GATHER = 0, 1, 2, 3
-VERBS = {"none": NONE, "guard": GUARD, "attack": ATTACK, "gather": GATHER}
+NONE, GUARD, ATTACK, GATHER, MOVE = 0, 1, 2, 3, 4
+VERBS = {"none": NONE, "guard": GUARD, "attack": ATTACK, "gather": GATHER, "move": MOVE}  # move: workers only
 A_WAIT, A_HIT, A_SHOOT = 0, 7, 8
 N_ACTIONS = 9
 # kind: (name, value, max hp)
@@ -115,6 +115,7 @@ class Fort:
         zb = torch.zeros(B, U, dtype=torch.bool, device=dev)
         self.moved, self.hit, self.shot = zb, zb.clone(), zb.clone()
         self.chopped = torch.zeros(B, U, device=dev)
+        self.wclaim = torch.full((B, U), -1, dtype=torch.long, device=dev)  # tree a worker has claimed (bots.plan_worker)
         self.dropped = torch.zeros(B, U, device=dev)
         self.t = 0
 

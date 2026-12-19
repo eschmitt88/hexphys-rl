@@ -22,7 +22,7 @@ from __future__ import annotations
 import torch
 
 from ..env import hex_dist
-from .env import A_HIT, A_SHOOT, ATTACK, BNAME, CARRY, GATHER, GUARD, NONE, SHOT_RANGE, TREE, WARRIOR, Fort
+from .env import A_HIT, A_SHOOT, ATTACK, BNAME, CARRY, GATHER, GUARD, NONE, SHOT_RANGE, TREE, WARRIOR, WORKER, MOVE, Fort
 
 
 def _plan(tcell, go, hit, shoot, drop=None):
@@ -104,11 +104,17 @@ def plan_raider(env: Fort):
 
 
 def plan_worker(env: Fort):
-    """Gathering is a worker's default job: no order needed. Walk (by path, around anything) to the
-    nearest reachable tree, chop until carrying 5, walk to the nearest own hall, drop, repeat. A gather
+    """Gathering is a worker's default job: no order needed. Claim a tree (nearest, with a penalty for
+    trees other workers have claimed, so they fan out), walk to it by path, chop until carrying 5, walk
+    to the nearest own hall, drop, repeat. A gather
     order narrows the trees to its area; when the area has no trees left it falls back to any tree."""
     B, U, n, dev = env.B, env.U, env.n, env.device
     pos = env.upos
+    # a move order (right-click on the ground): walk there, then go back to gathering on arrival
+    moving = env.overb == MOVE
+    arrived = moving & (hex_dist(env.cq[pos] - env.cq[env.ocell], env.cr[pos] - env.cr[env.ocell]) <= 1)
+    env.overb = torch.where(arrived, torch.zeros_like(env.overb), env.overb)
+    moving = moving & ~arrived
     tree = (env.terrain == TREE) & (env.wood >= 1.0)  # a tree with a full log ready
     cq, cr = env.cq, env.cr
     dc = hex_dist(cq[None, None, :] - cq[env.ocell][..., None], cr[None, None, :] - cr[env.ocell][..., None])
@@ -121,17 +127,65 @@ def plan_worker(env: Fort):
     hcells = env.bpos[:, None, :].expand(B, U, env.NB)
     hmask.scatter_(2, torch.where(own_hall, hcells, torch.zeros_like(hcells)), own_hall)
     home = (env.ucarry >= CARRY - 1e-6) | ((env.ucarry > 0) & ~any_tree)
-    tmask = torch.where(home[..., None], hmask, tmask_tree)
+    # spread out: each worker claims one tree and goes for it; a tree already claimed by others costs
+    # CLAIM_PENALTY hexes per claimant, so a group fans out over the wood instead of chasing one tree
+    claim = _claim_trees(env, tmask_tree)
+    has_claim = claim >= 0
+    cmask = torch.zeros(B, U, n, dtype=torch.bool, device=dev).scatter_(2, claim.clamp(min=0)[..., None], True) & has_claim[..., None]
+    gather_mask = torch.where(has_claim[..., None], cmask, tmask_tree)
+    tmask = torch.where(home[..., None], hmask, gather_mask)
+    mmask = torch.zeros(B, U, n, dtype=torch.bool, device=dev).scatter_(2, env.ocell[..., None], True)
+    tmask = torch.where(moving[..., None], mmask, tmask)
     nb = pos[..., None] + env.nbr_off
-    adj_tree = tmask_tree.gather(2, nb).any(-1)
+    adj_tree = gather_mask.gather(2, nb).any(-1)
     adj_hall = hmask.gather(2, nb).any(-1)
-    go = home | any_tree
-    hit = ~home & adj_tree
-    drop = home & adj_hall
+    go = home | any_tree | moving
+    hit = ~home & adj_tree & ~moving
+    drop = home & adj_hall & ~moving
     p = _plan(pos, go, hit, torch.zeros_like(go), drop)
     p["tmask"] = tmask
     p["why_idle"] = torch.where(~go, torch.where(env.ucarry > 0, 2, 1), 0)  # 1 no tree ready, 2 no hall to drop at
     return p
+
+
+CLAIM_PENALTY = 3.0
+
+
+def _claim_trees(env: Fort, ok: torch.Tensor):
+    """Keep each worker's claimed tree while it is still choppable (ok [B, U, n]: trees it may use);
+    give workers without a valid claim the tree minimising hex distance + CLAIM_PENALTY x (workers
+    already claiming it). Claims persist in env.wclaim (also while hauling, so others leave the tree)."""
+    from ..env import hex_dist as hd
+    wk = (env.ukind == WORKER) & env.ualive
+    claim = env.wclaim
+    if not bool(wk.any()):
+        return claim
+    claim = torch.where(wk, claim, torch.full_like(claim, -1))
+    valid = (claim >= 0) & ok.gather(2, claim.clamp(min=0)[..., None]).squeeze(-1)
+    claim = torch.where(valid, claim, torch.full_like(claim, -1))
+    for b in range(env.B):
+        need = (wk[b] & (claim[b] < 0)).nonzero().squeeze(1).tolist()
+        if not need:
+            continue
+        cells = ok[b].any(0).nonzero().squeeze(1)
+        if len(cells) == 0:
+            continue
+        count = torch.zeros(len(cells), device=env.device)
+        held = claim[b][claim[b] >= 0]
+        if len(held):
+            count += (cells[:, None] == held[None]).float().sum(1)
+        for i in need:
+            okc = ok[b, i, cells]
+            if not bool(okc.any()):
+                continue
+            p = env.upos[b, i]
+            d = hd(env.cq[cells] - env.cq[p], env.cr[cells] - env.cr[p]).float()
+            score = torch.where(okc, d + CLAIM_PENALTY * count, torch.full_like(d, 1e9))
+            j = int(score.argmin())
+            claim[b, i] = cells[j]
+            count[j] += 1
+    env.wclaim = claim
+    return claim
 
 
 PLANS = {"dummy": plan_dummy, "raider": plan_raider, "worker": plan_worker}

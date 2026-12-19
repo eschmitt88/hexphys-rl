@@ -101,3 +101,23 @@ Implemented by Claude (choices for Eric to confirm):
     "guarding", "waiting: area full", "stuck: …").
   - One-click "All warriors: defend base (D)" and "Attack enemy camp" buttons.
   - Zoom and pan; stacked units fan out with a count badge.
+
+## Update 2026-12-19 (third play-test: "I have to assign each warrior", workers clump "like kids chasing a soccer ball", "standard gaming conventions")
+
+UI and behaviour only; the warriors' sim and training were not changed.
+
+- **New warriors need no clicks.** They get the default brain (a dropdown: dummy or any trained
+  guard) and guard the rally point with radius 3. The rally point is the hall unless moved:
+  select the hall and right-click.
+- **Default radii for one-click orders**, chosen inside the ranges the trained warriors saw in
+  drills:
+  - Right-click on the ground: guard there with radius 3 (guard drills used 0–8).
+  - Right-click on an enemy: attack around it with radius 4 (attack drills used 4–8).
+  - Right-drag, or G/A + drag, sets a custom radius.
+- **Workers claim trees:** the nearest tree, plus a 3-hex penalty for each other worker already
+  claiming it. A right-click on bare ground gives workers a new `move` order (walk there, then
+  gather again). Warriors never get `move`, so trained policies see no new input.
+- **Page controls follow RTS conventions:** click, shift-click, double- or ctrl-click, box-select,
+  right-click context orders, G/A/S/H, Q/E build, W/I/D, control groups (Ctrl or Shift + 1–9),
+  Space/F/P/Esc, edge and arrow pan, a minimap, a "?" help overlay and an idle-worker count.
+  Ctrl+1–9 may switch browser tabs, so Shift+1–9 also saves a group.

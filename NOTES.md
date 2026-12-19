@@ -292,3 +292,33 @@ next_candidates:
   - "in-game numbers in the barracks result card"
   - "raid objective with workers in the drills"
 ```
+
+### Did (later, 2026-12-19: Fort round 3, branch `fort-play`)
+- Eric's third play-test: "I have to assign each warrior", workers clump "like kids chasing a soccer ball", standard RTS controls, right-click to send. This was a UI and behaviour round only; the warriors' sim was not changed, so nothing was retrained.
+- **New warriors:** they get the default brain (new dropdown) and guard the rally point with radius 3 (select the hall and right-click to move it).
+- **Workers** claim trees, with a penalty for trees other workers have already claimed.
+- **Right-click context orders:**
+  - Ground: warriors guard there with radius 3; workers walk there, then gather.
+  - An enemy: attack around it with radius 4.
+  - A tree: workers gather there.
+  - Right-drag sets a custom radius.
+- **Other controls:** double- or ctrl-click selects all of a type; shift-click toggles; control groups; G/A/S/H; Q/E; W/I/D; Space/F/P/Esc; edge pan; a minimap; a "?" help overlay; an idle-worker count.
+- **Tests:** `tests/fort_controls*.mjs` drives the page headless (23 checks). The soak fails on clumping.
+- The server was restarted in tmux `fort`.
+
+### Findings
+- **Clumping, before → after** (8 workers, 800 ticks):
+  - Other gathering workers within 2 hexes: 3.8 → 0.64.
+  - Mean pairwise distance: 1.6 → 9.2 hexes.
+  - Choppers on distinct hexes: 36% → 97%.
+  - Wood: about 970 → 1,165 (+20%).
+- **A bug found by driving the page:** the minimap canvas inherited the full-size canvas CSS and swallowed every left-click on the map.
+
+### Next
+- **Eric:** play. Possible decisions:
+  - Whether right-click on a friendly warrior or building should mean "follow / guard it".
+  - Ctrl+1–9 may switch browser tabs; Shift+1–9 also works.
+- **Still left:**
+  - "Waiting: area full" with free hexes left inside small circles.
+  - Trained-brain jitter.
+  - In-game numbers in the barracks card.

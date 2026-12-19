@@ -89,3 +89,4 @@ skills; read by `/lint`.
 2026-12-18 18:46 new-experiment fort-play
 2026-12-18 wrap fort-play: playable hex RTS (server :8765 in tmux 'fort'), guard/attack objectives + drills on the player's base; trained beat dummy in game after 3 guard-reward fixes (crusade)
 2026-12-18 wrap fort play-test fixes: worker deadlock fixed (stacking rule + path walking + renewable trees), map R 8->16, statuses/one-click orders/zoom; R16 retrain: warden 12/12 survived vs dummy 0/12, stormer razes camp 12/12
+2026-12-19 wrap fort round 3: zero-click warriors (rally + default brain), tree claims end worker clumping (crowding 3.8 -> 0.64, wood +20%), RTS controls + minimap + help; server restarted

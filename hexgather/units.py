@@ -365,11 +365,11 @@ def llm_weights(text: str, kind: str, model: str = "opus") -> dict:
         try:
             import anthropic  # optional
             client = anthropic.Anthropic()
-            r = client.messages.create(model="claude-opus-5-5", max_tokens=2000,
+            r = client.messages.create(model="claude-opus-5-6", max_tokens=2000,
                                        output_config={"effort": "low"},
                                        messages=[{"role": "user", "content": prompt}])
             raw = "".join(b.text for b in r.content if b.type == "text")
-            via = "anthropic-sdk:claude-opus-5-5"
+            via = "anthropic-sdk:claude-opus-5-6"
         except ImportError:
             pass
     if raw is None:
